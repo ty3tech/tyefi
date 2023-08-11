@@ -4,6 +4,12 @@ from gpiozero import Button, RotaryEncoder
 import oap.Api_pb2 as oap_api
 from oap.Client import Client, ClientEventHandler
 
+# GPIO CONNECTIONS:
+# 2,3: i2c oled display
+# 23: mute button
+# 24,25: volume rotary
+# 6: temp sensor
+
 
 # oap_api.KeyEvent.KEY_TYPE_UP
 # oap_api.KeyEvent.KEY_TYPE_DOWN
@@ -113,10 +119,10 @@ def main():
     client.set_event_handler(event_handler)
     client.connect('127.0.0.1', 44405)
 
-    mute_btn = Button(23) #GPIO23
+    mute_btn = Button(23)
     mute_btn.when_pressed = toggle_mute
     
-    rotor = RotaryEncoder(17, 18, .1)
+    rotor = RotaryEncoder(24, 25, .1)
     rotor.when_rotated = change_volume
 
     active: bool = True
