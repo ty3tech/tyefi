@@ -9,6 +9,7 @@ from oap.Client import Client, ClientEventHandler
 # 23: mute button
 # 24,25: volume rotary
 # 6: temp sensor
+# 16: fan pwn control
 
 
 # oap_api.KeyEvent.KEY_TYPE_UP
