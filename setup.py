@@ -13,7 +13,7 @@ packages=find_packages(),
 install_requires=[
         'beget',
         'beget_pi',
-        'protobuf',
+        # 'protobuf',
         'gpiozero',
     ],
 zip_safe=False)
