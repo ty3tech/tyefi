@@ -3,6 +3,10 @@ import json
 from gpiozero import Button, RotaryEncoder
 import oap.Api_pb2 as oap_api
 from oap.Client import Client, ClientEventHandler
+from beget.core.events import EventArgs
+from common.serial import PayloadEventArgs
+from hub_host import HubHost
+from common.dto import *
 
 # GPIO CONNECTIONS:
 # 2,3: i2c oled display
@@ -44,7 +48,7 @@ from oap.Client import Client, ClientEventHandler
 # oap_api.KeyEvent.KEY_TYPE_BRING_TO_FRONT
 
 
-class AudioEventHandler(ClientEventHandler):
+class TyefiEventHandler(ClientEventHandler):
     def __init__(self):
         self._id: int = 0
         self._duck: bool = False
@@ -104,9 +108,9 @@ class AudioEventHandler(ClientEventHandler):
     def get_timer(self):
         return self._timer
 
-
 client = Client("tyefi")
-event_handler = AudioEventHandler()
+event_handler = TyefiEventHandler()
+hub = HubHost()
 
 def toggle_mute():
     print("mute pressed")
@@ -115,16 +119,27 @@ def toggle_mute():
 def change_volume(values, a, b):
     print("rotary changed")
     print(json.dump(values))
+    
+def hub_message_received(e: PayloadEventArgs):
+    type = e.payload["dto_type"]
+    
+    if type == DtoTypes.media_action:
+        dto = MediaAction(**e.payload)
+        if dto.action == MediaActions.NextTrack:
+            event_handler.send_input_key(oap_api.KeyEvent.KEY_TYPE_NEXT_TRACK)
 
 def main():
     client.set_event_handler(event_handler)
     client.connect('127.0.0.1', 44405)
-
-    mute_btn = Button(23)
-    mute_btn.when_pressed = toggle_mute
     
-    rotor = RotaryEncoder(24, 25, .1)
-    rotor.when_rotated = change_volume
+    hub.received.subscribe(hub, hub_message_received)
+    hub.start_listening(True)
+
+    # mute_btn = Button(23)
+    # mute_btn.when_pressed = toggle_mute
+    
+    # rotor = RotaryEncoder(24, 25, .1)
+    # rotor.when_rotated = change_volume
 
     active: bool = True
     
