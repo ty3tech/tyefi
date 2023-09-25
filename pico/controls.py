@@ -19,12 +19,12 @@ class Button(Control):
         self.was_released: bool = False
         self.is_held: bool = self.is_down
         self.press_elapsed = 0
-        
+    
     def update(self, elapsed):
         self.is_down = self.pin.value() == 1
-        self.is_held = self.was_pressed == False and self.is_down == True
-        self.was_released = self.is_down == False and (self.was_pressed or self.is_held)
         self.was_pressed = self.is_down == True and (self.was_pressed == False and self.is_held == False)
+        self.was_released = self.is_down == False and (self.was_pressed or self.is_held)
+        self.is_held = self.was_pressed == False and self.is_down == True
         
         if self.was_pressed:
             self.press_elapsed = 0
