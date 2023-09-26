@@ -1,12 +1,16 @@
-import threading
+from threading import Thread
 import json
+from time import sleep
+from typing import Any, Callable, Iterable, Mapping
 from gpiozero import Button, RotaryEncoder
 import oap.Api_pb2 as oap_api
 from oap.Client import Client, ClientEventHandler
 from beget.core.events import EventArgs
-from common.serial import PayloadEventArgs
-from hub_host import HubHost
-from common.dto import *
+from subprocess import call
+from tyefi.common.serial import PayloadEventArgs
+from tyefi.hub_host import HubHost
+from tyefi.common.dto import *
+from beget.core.logging import ILogWriter, ConsoleLogWriter, LogSeverities
 
 # GPIO CONNECTIONS:
 # 2,3: i2c oled display
@@ -47,10 +51,22 @@ from common.dto import *
 # oap_api.KeyEvent.KEY_TYPE_BRIGHTNESS_DOWN
 # oap_api.KeyEvent.KEY_TYPE_BRING_TO_FRONT
 
+class ThreadInterruptError(Exception):
+    pass        
+
+class InterruptableThread(Thread):
+    def __init__(self, target:Callable[(...), object]=None, name:str=None, args:Iterable[Any]=(), 
+                 kwargs:Mapping[str,Any]=None, daemon:bool=None):
+        super().__init__(target=target, name=name, args=args, kwargs=kwargs, daemon=daemon)
+        
+    def interrupt(self):
+        raise ThreadInterruptError()
+
 
 class TyefiEventHandler(ClientEventHandler):
-    def __init__(self):
+    def __init__(self, client):
         self._id: int = 0
+        self.client = client
         self._duck: bool = False
         self._timer = None
 
@@ -95,11 +111,11 @@ class TyefiEventHandler(ClientEventHandler):
         key_event.key_type = input_key
 
         key_event.event_type = oap_api.KeyEvent.EVENT_TYPE_PRESS
-        client.send(oap_api.MESSAGE_KEY_EVENT, 0,
+        self.client.send(oap_api.MESSAGE_KEY_EVENT, 0,
                     key_event.SerializeToString())
 
         key_event.event_type = oap_api.KeyEvent.EVENT_TYPE_RELEASE
-        client.send(oap_api.MESSAGE_KEY_EVENT, 0,
+        self.client.send(oap_api.MESSAGE_KEY_EVENT, 0,
                     key_event.SerializeToString())
 
     def get_audio_focus_receiver_id(self):
@@ -108,58 +124,100 @@ class TyefiEventHandler(ClientEventHandler):
     def get_timer(self):
         return self._timer
 
-client = Client("tyefi")
-event_handler = TyefiEventHandler()
-hub = HubHost()
 
 def toggle_mute():
     print("mute pressed")
-    event_handler.toggle_duck(client)
+    # event_handler.toggle_duck(client)
     
 def change_volume(values, a, b):
     print("rotary changed")
     print(json.dump(values))
     
-def hub_message_received(e: PayloadEventArgs):
-    type = e.payload["dto_type"]
+class TyefiClient:
+    def __init__(self):
+        self.log: ILogWriter = ConsoleLogWriter(TyefiClient.__name__, LogSeverities.DEBUG)
+        self.active: bool = True
+        self.client = Client("tyefi")
+        self.event_handler = TyefiEventHandler(self.client)
+        self.msg_thread: InterruptableThread = InterruptableThread(target=self.message_loop) 
+        self.mute_btn = Button(27, hold_time=.2, hold_repeat=False, bounce_time=.25)
+        self.power_btn = Button(22, hold_time=1, hold_repeat=False)
     
-    if type == DtoTypes.media_action:
-        dto = MediaAction(**e.payload)
-        if dto.action == MediaActions.NextTrack:
-            event_handler.send_input_key(oap_api.KeyEvent.KEY_TYPE_NEXT_TRACK)
+    def message_loop(self):
+        self.log.info("Starting API message loop")
+        
+        while self.active:
+            try:
+                self.active = self.client.wait_for_message()
+                sleep(.05)
+            except ThreadInterruptError:
+                self.log.notify("Message loop was aborted")
+                break
+            except KeyboardInterrupt:
+                self.log.warn("Keyboard interrupt detected")
+                break
+            
+    def hub_message_received(self, e: PayloadEventArgs):
+        type = e.payload["dto_type"]
+        
+        if type == DtoTypes.media_action:
+            dto = MediaAction(**e.payload)
+            if dto.action == MediaActions.NextTrack:
+                self.event_handler.send_input_key(oap_api.KeyEvent.KEY_TYPE_NEXT_TRACK)
+    
+    def __connect_api_client(self):
+        self.log.info("Connecting client to OAP API...")
+        self.client.set_event_handler(self.event_handler)
+        
+        while self.active and not self.client._connected:
+            try:
+                self.client.connect('127.0.0.1', 44405)
+                if self.client._connected:
+                    self.log.info("Successfully connected to API client")
+                    self.msg_thread.start()
+                    break
+            except Exception as ex:
+                self.log.info("Failed to connect API client, retrying in 3 seconds...", ex)
+                
+    def shutdown(self):
+        self.log.notice("Performing system shutdown")
+        self.active = False
+        call("sudo shutdown -h now", shell=True)
+        
+    def run(self):
+        try:
+            self.__connect_api_client()
+
+            # hub.received.subscribe(hub, hub_message_received)
+            # hub.start_listening(True)
+            
+            self.power_btn.when_held = self.shutdown
+            
+            while self.active:
+                try:
+                    sleep(.1)
+                except KeyboardInterrupt:
+                    break
+
+            if self.event_handler.get_timer() is not None:
+                self.event_handler.get_timer().cancel()
+
+            if self.event_handler.get_audio_focus_receiver_id() is not None:
+                unregister_audio_focus_receiver = oap_api.UnregisterAudioFocusReceiver()
+                unregister_audio_focus_receiver.id = self.event_handler.get_audio_focus_receiver_id()
+                self.client.send(oap_api.MESSAGE_UNREGISTER_AUDIO_FOCUS_RECEIVER, 0,
+                            unregister_audio_focus_receiver.SerializeToString())
+        except Exception as ex:
+            self.log.error("Unhandled exception in TyefiClient.run", ex)
+        finally:
+            self.active = False
+            self.msg_thread.interrupt()
+            self.client.disconnect()
+
 
 def main():
-    client.set_event_handler(event_handler)
-    client.connect('127.0.0.1', 44405)
-    
-    hub.received.subscribe(hub, hub_message_received)
-    hub.start_listening(True)
-
-    # mute_btn = Button(23)
-    # mute_btn.when_pressed = toggle_mute
-    
-    # rotor = RotaryEncoder(24, 25, .1)
-    # rotor.when_rotated = change_volume
-
-    active: bool = True
-    
-    while active:
-        try:
-            active = client.wait_for_message()
-        except KeyboardInterrupt:
-            break
-
-    if event_handler.get_timer() is not None:
-        event_handler.get_timer().cancel()
-
-    if event_handler.get_audio_focus_receiver_id() is not None:
-        unregister_audio_focus_receiver = oap_api.UnregisterAudioFocusReceiver()
-        unregister_audio_focus_receiver.id = event_handler.get_audio_focus_receiver_id()
-        client.send(oap_api.MESSAGE_UNREGISTER_AUDIO_FOCUS_RECEIVER, 0,
-                    unregister_audio_focus_receiver.SerializeToString())
-
-    client.disconnect()
-
+    client = TyefiClient()
+    client.run()
 
 if __name__ == "__main__":
     main()

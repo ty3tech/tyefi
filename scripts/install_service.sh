@@ -1,0 +1,1 @@
+sudo cp /home/pi/src/begotten/tyefi/scripts/tyefi.service /etc/systemd/system
