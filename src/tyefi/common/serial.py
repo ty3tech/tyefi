@@ -1,5 +1,5 @@
 from typing import Any
-from dto import Dto
+from tyefi.common.dto import Dto
 from beget.core.events import Event, EventArgs
 
 class SerialException(Exception):

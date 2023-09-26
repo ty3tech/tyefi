@@ -1,0 +1,12 @@
+[Unit]
+Description=tyefi service
+Requires=local-fs.target
+After=local-fs.target
+
+[Service]
+User=pi
+Type=simple
+ExecStart=/bin/bash /home/pi/src/begotten/tyefi/scripts/tyefi_start.sh
+
+[Install]
+WantedBy=multi-user.target
