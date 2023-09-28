@@ -1,3 +1,4 @@
+from os import getcwd
 from threading import Thread
 import json
 from time import sleep
@@ -66,6 +67,7 @@ class InterruptableThread(Thread):
 class TyefiEventHandler(ClientEventHandler):
     def __init__(self, client):
         self._id: int = 0
+        self._notification_channel_id = 0
         self.client = client
         self._duck: bool = False
         self._timer = None
@@ -78,11 +80,17 @@ class TyefiEventHandler(ClientEventHandler):
                     message.api_version.minor))
 
         register_audio_focus_receiver_request = oap_api.RegisterAudioFocusReceiverRequest()
-        register_audio_focus_receiver_request.name = "audio focus example"
+        register_audio_focus_receiver_request.name = "Audio"
         register_audio_focus_receiver_request.category = oap_api.RegisterAudioFocusReceiverRequest.AUDIO_STREAM_CATEGORY_ENTERTAINMENT
         client.send(oap_api.MESSAGE_REGISTER_AUDIO_FOCUS_RECEIVER_REQUEST, 0,
                     register_audio_focus_receiver_request.SerializeToString())
-
+        
+        register_notification_channel_request = oap_api.RegisterNotificationChannelRequest()
+        register_notification_channel_request.name = "Notifications"
+        register_notification_channel_request.description = "Notification channel from API example"
+        client.send(oap_api.MESSAGE_REGISTER_NOTIFICATION_CHANNEL_REQUEST, 0,
+                    register_notification_channel_request.SerializeToString())
+        
     def on_register_audio_focus_receiver_response(self, client, message) -> None:
         print("register audio focus receiver response, result: {}, id: {}".
               format(message.result, message.id))
@@ -91,6 +99,33 @@ class TyefiEventHandler(ClientEventHandler):
     def on_audio_focus_change_response(self, client, message) -> None:
         print("audio focus change response, result: {}, id: {}".format(
             message.result, message.id))
+        
+    def on_register_notification_channel_response(self, client, message):
+        print("register notification channel response, result: {}, icon id: {}".format(message.result, message.id))
+        self._notification_channel_id = message.id
+
+        if message.result == oap_api.RegisterNotificationChannelResponse.REGISTER_NOTIFICATION_CHANNEL_RESULT_OK:
+            print("notification channel successfully registered")
+            
+    def show_notification(self, title:str, description:str, *, single_line:str = None, icon_file_path:str = "/home/pi/src/begotten/tyefi/assets/notification_icon.svg", sound_wav_path:str = None):
+        show_notification = oap_api.ShowNotification()
+        show_notification.channel_id = self._notification_channel_id
+        show_notification.title = title
+        show_notification.description = description
+        show_notification.single_line = single_line if single_line else description
+
+        if icon_file_path is not None:
+            # with open("assets/notification_icon.svg", 'rb') as icon_file:
+            with open(icon_file_path, 'rb') as icon_file:
+                show_notification.icon = icon_file.read()
+
+        if sound_wav_path is not None:
+            # with open("assets/notification_sound.wav", 'rb') as sound_file:
+            with open(sound_wav_path, 'rb') as sound_file:
+                show_notification.sound_pcm = sound_file.read()
+
+        self.client.send(oap_api.MESSAGE_SHOW_NOTIFICATION, 0,
+                    show_notification.SerializeToString())
 
     def toggle_duck(self, client) -> None:
         self._duck = not self._duck
@@ -120,19 +155,14 @@ class TyefiEventHandler(ClientEventHandler):
 
     def get_audio_focus_receiver_id(self):
         return self._id
+    
+    def get_notification_channel_id(self):
+        return self._notification_channel_id
 
     def get_timer(self):
         return self._timer
 
 
-def toggle_mute():
-    print("mute pressed")
-    # event_handler.toggle_duck(client)
-    
-def change_volume(values, a, b):
-    print("rotary changed")
-    print(json.dump(values))
-    
 class TyefiClient:
     def __init__(self):
         self.log: ILogWriter = ConsoleLogWriter(TyefiClient.__name__, LogSeverities.DEBUG)
@@ -140,8 +170,10 @@ class TyefiClient:
         self.client = Client("tyefi")
         self.event_handler = TyefiEventHandler(self.client)
         self.msg_thread: InterruptableThread = InterruptableThread(target=self.message_loop) 
-        self.mute_btn = Button(27, hold_time=.2, hold_repeat=False, bounce_time=.25)
+        self.mute_btn = Button(16, hold_repeat=False)
+        self.back_btn = Button(27)
         self.power_btn = Button(22, hold_time=1, hold_repeat=False)
+        print(f"CWD: {getcwd()}")
     
     def message_loop(self):
         self.log.info("Starting API message loop")
@@ -178,24 +210,37 @@ class TyefiClient:
                     break
             except Exception as ex:
                 self.log.info("Failed to connect API client, retrying in 3 seconds...", ex)
+            
+            sleep(3)
                 
     def shutdown(self):
         self.log.notice("Performing system shutdown")
         self.active = False
         call("sudo shutdown -h now", shell=True)
         
+    def navigate_back(self):
+        self.event_handler.send_input_key(oap_api.KeyEvent.KEY_TYPE_BACK)
+        
+    def toggleMute(self):
+        self.log.info("Mute toggled")
+        self.event_handler.send_input_key(oap_api.KeyEvent.KEY_TYPE_TOGGLE_MUTE)
+        # self.mute_btn.when_held = self.toggleMute
+        # self.event_handler.show_notification("Mute", "Mute has been toggled")
+        
     def run(self):
-        try:
+        try: 
             self.__connect_api_client()
 
             # hub.received.subscribe(hub, hub_message_received)
             # hub.start_listening(True)
             
+            self.back_btn.when_activated = self.navigate_back
+            self.mute_btn.when_activated = self.toggleMute
             self.power_btn.when_held = self.shutdown
             
             while self.active:
                 try:
-                    sleep(.1)
+                    sleep(.01)
                 except KeyboardInterrupt:
                     break
 
