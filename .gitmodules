@@ -1,0 +1,12 @@
+[submodule "hifiberry/dsptoolkit"]
+	path = hifiberry/dsptoolkit
+	url = git@github.com:tye-begotten/hifiberry-dsp.git
+[submodule "lib/beget_ui"]
+	path = lib/beget_ui
+	url = git@github.com:tye-begotten/beget_ui.git
+[submodule "lib/beget"]
+	path = lib/beget
+	url = git@github.com:tye-begotten/beget.git
+[submodule "lib/beget_pi"]
+	path = lib/beget_pi
+	url = git@github.com:tye-begotten/beget_pi.git
