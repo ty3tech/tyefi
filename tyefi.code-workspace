@@ -1,9 +1,11 @@
 {
 	"folders": [
 		{
+			"name": "tyefi",
 			"path": "."
 		},
 		{
+			"name": "hifiberry-dsp",
 			"path": "../hifiberry-dsp"
 		}
 	],
