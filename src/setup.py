@@ -2,9 +2,9 @@ from setuptools import setup, find_packages
 
 setup(name='tyefi',
     version='0.0.1',
-    description='tyefi DSP toolkit',
+    description='tyefi car stereo-like thing',
     long_description='Components, tools, and utilities to configure tyefi DSP boards and program them from SigmaStudio', 
-    url='https://github.com/tye-begotten/hifiberry-dsp',
+    url='https://github.com/tye-begotten/tyefi',
     author='Tye Jones',
     author_email='tye@begottenmedia.com',
     license='None',
@@ -20,15 +20,14 @@ setup(name='tyefi',
         'spidev', 
         'pyalsaaudio', 
         'requests',
-        'RPi.GPIO'
+        'RPi.GPIO',
+        'beget',
     ],
     scripts=[
-        'bin/dsptoolkit',
-        'bin/sigmatcpserver',
-        'bin/mergeparameters',
-        'bin/optimizer-client',
-        'bin/spdifclockgen'
+        'bin/selfboot',
+        'bin/tyefi',
     ],
     
     keywords='audio raspberrypi dsp',
-      zip_safe=False)
+    zip_safe=False
+)

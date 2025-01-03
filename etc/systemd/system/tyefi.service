@@ -1,0 +1,13 @@
+[Unit]
+Description=tyefi service
+After=network.target
+OnFailure=tyefi-failure.service
+
+
+[Service]
+Type=simple
+ExecStart=/home/tye/src/tyefi/.venv/bin/python3 /home/tye/src/tyefi/tyefi.py
+
+
+[Install]
+WantedBy=multi-user.target
