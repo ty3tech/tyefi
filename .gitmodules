@@ -1,6 +1,3 @@
-[submodule "hifiberry/dsptoolkit"]
-	path = hifiberry/dsptoolkit
-	url = git@github.com:tye-begotten/hifiberry-dsp.git
 [submodule "lib/beget_ui"]
 	path = lib/beget_ui
 	url = git@github.com:tye-begotten/beget_ui.git
@@ -10,3 +7,12 @@
 [submodule "lib/beget_pi"]
 	path = lib/beget_pi
 	url = git@github.com:tye-begotten/beget_pi.git
+[submodule "dsp/profiles"]
+	path = dsp/profiles
+	url = https://github.com/hifiberry/dspprofiles.git
+[submodule "lib/carplay"]
+	path = lib/carplay
+	url = git@github.com:tye-begotten/react-carplay.git
+[submodule "lib/hifiberry-dsp"]
+	path = lib/hifiberry-dsp
+	url = git@github.com:tye-begotten/hifiberry-dsp.git
