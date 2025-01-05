@@ -19,3 +19,9 @@
 [submodule "src/utils"]
 	path = src/utils
 	url = git@github.com:tye-begotten/utils-py.git
+[submodule "src/tyefi/utils"]
+	path = src/tyefi/utils
+	url = git@github.com:tye-begotten/utils-py.git
+[submodule "lib/beget_micro"]
+	path = lib/beget_micro
+	url = git@github.com:tye-begotten/beget_micro.git
