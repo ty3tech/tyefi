@@ -101,4 +101,4 @@ fi
 CARPLAY_ROOT="$CWD/carplay"
 
 echo "installing react carplay package"
-import "$CARPLAY_ROOT/setup-pi.sh"
+import "$CARPLAY_ROOT/setup-tyefi.sh"

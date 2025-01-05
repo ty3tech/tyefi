@@ -5,8 +5,7 @@
 			"path": "."
 		},
 		{
-			"name": "hifiberry-dsp",
-			"path": "../hifiberry-dsp"
+			"path": "../../../../var/www"
 		}
 	],
 	"settings": {}
