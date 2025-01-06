@@ -5,20 +5,22 @@ import json
 
 
 class MPD:
-    def __init__(self, port=6600, address="localhost"):
+    def __init__(self, port=6600, address="localhost", cache_status=False, cache_stats=False):
         self.__client = MPDClient()
         self.__port = port
         self.__address = address
         self.volume_step = 2
         self.__status = None
         self.__stats = None
+        self.__cache_status = cache_status
+        self.__cache_stats = cache_stats
 
     @property
     def is_connected(self):
         return self.__client.connected
     
     async def get_volume(self):
-        status = self.__status if self.__status else await self.get_status()
+        status = self.__status if self.__cache_status and self.__status else await self.get_status()
         if status is None:
             error("failed to get MPD status")
             return -1
