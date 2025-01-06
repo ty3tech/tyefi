@@ -21,11 +21,19 @@ ALSA_CARD_STATE_OPEN_PLAYBACK = 1
 ALSA_CARD_STATE_OPEN_CAPTURE = 2
 ALSA_CARD_STATE_UNKNOWN = 3
 
+class ALSA_MixerUnit(Enum):
+    RAW = alsaaudio.VOLUME_UNITS_RAW
+    PERCENTAGE = alsaaudio.VOLUME_UNITS_PERCENTAGE
+    DB = alsaaudio.VOLUME_UNITS_DB
+
 
 class ALSA_Volcap(Enum):
     VOLUME = "Volume"
-
-
+    JOINED_VOLUME = "Joined Volume"
+    PLAYBACK_VOLUME = "Playback Volume"
+    CAPTURE_VOLUME = "Capture Volume"
+    JOINED_CAPTURE_VOLUME = "Joined Capture Volume"
+    
 
 def list_cards():
     print("Available sound cards:")
@@ -117,6 +125,22 @@ class ALSA_Card:
         return f"{self.__index}: {self.__name}, mixers={self.__mixers}"
 
 
+class ALSA_MixerControl:
+    def __init__(self, mixer: "ALSA_Mixer", volcap: ALSA_Volcap, step=2):
+        self.__mixer = mixer
+        self.__volcap = volcap
+        self.step = step
+        self.units = ALSA_MixerUnit.AUTO
+
+    @property
+    def name(self):
+        return self.__volcap.value
+    
+    def increase(self):
+        pass
+        
+    def decrease(self):
+        pass
 
 class ALSA_Mixer:
     VOLCAP_VOLUME = "Volume"
@@ -128,6 +152,8 @@ class ALSA_Mixer:
         self.__volcaps = None
         self.__swcaps = None
         self.__is_open = False
+        self.units = ALSA_MixerUnit.PERCENTAGE
+        self.step = 2
     
     @property
     def name(self):
@@ -139,11 +165,15 @@ class ALSA_Mixer:
             return False
         
         try:
-            self.__mixer = alsaaudio.Mixer(self.__name)
+            self.__mixer = alsaaudio.Mixer(control=self.__name, cardindex=self.__card.index, device='default')
             self.__volcaps = self.__mixer.volumecap()
             self.__swcaps = self.__mixer.switchcap()
             
             log(f"mixer {self.__name} has caps {self.__volcaps} and {self.__swcaps}")
+            
+            for voltype in [ALSA_MixerUnit.PERCENTAGE, ALSA_MixerUnit.DB, ALSA_MixerUnit.RAW]:
+                range = self.__mixer.getrange(pcmtype=alsaaudio.PCM_PLAYBACK, units=voltype.value)
+                log(f"range for {voltype.name}({voltype.value}) units: {range}")
             
             self.__is_open = True
             
@@ -152,16 +182,106 @@ class ALSA_Mixer:
             error(f"Failed to open mixer {self.__name}: {e}")
             self.__is_open = False
             return False
-    
-    def set_volume(self, volume):
-        if self.has_volcap(ALSA_Volcap.VOLUME):
-            self.__mixer.setvolume(volume)
+        
+    @property
+    def volume(self) -> int:
+        if self.has_any_volcap(ALSA_Volcap.VOLUME, ALSA_Volcap.PLAYBACK_VOLUME, ALSA_Volcap.JOINED_VOLUME):
+            value = self.__mixer.getvolume(pcmtype=alsaaudio.PCM_PLAYBACK, units=self.units.value)
+            if isinstance(value, list) or isinstance(value, tuple):
+                if len(value) > 1:
+                    if value[0] != value[1]:
+                        warn(f"Volume values are not equal: {value}, returning first value")
+                return value[0]
+            else:
+                return value
+                
         else:
             error(f"Mixer {self.__name} does not have volume control")
+            return -1
+    
+    @volume.setter
+    def volume(self, value: int | float):
+        self.__set_volume(value)
+    
+    def increase(self):
+        self.volume = self.volume + self.step
         
+    def decrease(self):
+        self.volume = self.volume - self.step
+        
+    def __set_volume(self, value: int | float):
+        if self.has_any_volcap(ALSA_Volcap.VOLUME, ALSA_Volcap.PLAYBACK_VOLUME, ALSA_Volcap.JOINED_VOLUME):
+            units = self.units
+            if isinstance(value, float):
+                if value < 0 or value > 1.0:
+                    error(f"Volume value out of range for float: {value} should be between 0.0 and 1.0")
+                    return
+            
+            # if isinstance(value, int):
+            #     if value < 0:
+            #         units = ALSA_MixerUnit.DB
+            #     else:
+            #         units = ALSA_MixerUnit.RAW
+            # elif isinstance(value, float):
+            #     units = ALSA_MixerUnit.PERCENTAGE
+            # else:
+            #     error(f"Invalid volume value type for ALSA_MixerUnit.AUTO {type(value)}")
+            #     return
+
+            
+            # if units == ALSA_MixerUnit.DB:
+            #     if not isinstance(value, int):
+            #         error(f"Volume value must be a int for db units")
+            #         return
+            #     if value < -100 or value > 0:
+            #         error(f"Volume value out of range for DB units: {value} should be between -100 and 0")
+            #         return
+            # elif units == ALSA_MixerUnit.PERCENTAGE:
+            #     if not isinstance(value, float):
+            #         error(f"Volume value must be a float for percentage units")
+            #         return
+            #     if value < 0 or value > 1.0:
+            #         error(f"Volume value out of range for percentage units: {value} should be between 0.0 and 1.0")
+            #         return
+            # elif units == ALSA_MixerUnit.RAW:
+            #     if not isinstance(value, int):
+            #         error(f"Volume value must be a int for raw units")
+            #         return
+                
+            range = self.__mixer.getrange(pcmtype=alsaaudio.PCM_PLAYBACK, units=self.units.value)
+            
+            if isinstance(value, float):
+                value = int(range[0] + ((range[1] - range[0]) * value))
+            
+            if value < range[0] or value > range[1]:
+                error(f"Volume value out of range for {self.units.name} units: {value} should be between {range[0]} and {range[1]}")
+                return
+                        
+            self.__mixer.setvolume(volume=value, pcmtype=alsaaudio.PCM_PLAYBACK, units=self.units.value)
+        else:
+            error(f"Mixer {self.__name} does not have volume control")
+            
     def has_volcap(self, volcap: ALSA_Volcap):
-        self.__ensure_open()
-        return volcap.value in self.__volcaps
+        if self.__ensure_open():
+            return volcap.value in self.__volcaps
+        else:
+            return False
+    
+    def has_any_volcap(self, *volcaps: list[ALSA_Volcap]):
+        if self.__ensure_open():
+            for volcap in volcaps:
+                if volcap.value in self.__volcaps:
+                    return True
+        return False
+    
+    def has_all_volcap(self, *volcaps: list[ALSA_Volcap]):
+        if self.__ensure_open():
+            for volcap in volcaps:
+                if not volcap.value in self.__volcaps:
+                    return False
+            return True
+        else:
+            return False
         
     def close(self):
         if self.__mixer == None:
@@ -242,7 +362,7 @@ class ALSA_PCM:
                     if self.device != PCM_DEVICE_NONE and self.device != value:
                         error(f"Device mismatch in PCM description {desc}: {self.device} != {value}")
                     else:
-                        self.__device = value
+                        self.__device = int(value)
         else:
             self.__name = desc
     
@@ -326,7 +446,7 @@ class ALSA_PCM:
         elif self.__capture != None:
             state = "open_capture"
         
-        return f"{self.__name}: state={state}, playback={self.__supports_playback}, capture={self.__supports_capture}, card={self.__card}"
+        return f"PCM<{self.__name}>: state={state}, playback={self.__supports_playback}, capture={self.__supports_capture}, card={self.__card}"
         
 
 class ALSA:
@@ -334,32 +454,36 @@ class ALSA:
         __cards_indices = alsaaudio.card_indexes()
         __card_names = alsaaudio.cards()
         self.cards: list[ALSA_Card] = []
-        for i in __cards_indices:
-            self.cards.append(ALSA_Card(i, __card_names[i], alsaaudio.mixers(cardindex=i)))
+        for i in range(len(__cards_indices)):
+            self.cards.append(ALSA_Card(__cards_indices[i], __card_names[i], alsaaudio.mixers(cardindex=__cards_indices[i])))
         
         __playback_pcms = alsaaudio.pcms(pcmtype=PCM_TYPE.PLAYBACK.value)
         __capture_pcms = alsaaudio.pcms(pcmtype=PCM_TYPE.CAPTURE.value)
         
-        self.pcms = dict()
+        self.pcms = []
         
         for desc in __playback_pcms:
             pcm = ALSA_PCM(desc)
             pcm.parse_desc(desc, self, PCM_TYPE.PLAYBACK)
-            self.pcms[pcm.name] = pcm
+            self.pcms.append(pcm)
         
         for desc in __capture_pcms:
-            name = ALSA_PCM.parse_name(desc)
-                
-            if name in self.pcms:
-                pcm = self.pcms[name]
-            else:
-                pcm = ALSA_PCM(desc)
-                self.pcms[pcm.name] = pcm
-        
+            pcm = ALSA_PCM(desc)
             pcm.parse_desc(desc, self, PCM_TYPE.CAPTURE)
+            self.pcms.append(pcm)
+            
+            # name = ALSA_PCM.parse_name(desc)
+                
+            # if name in self.pcms:
+            #     pcm = self.pcms[name]
+            # else:
+            #     pcm = ALSA_PCM(desc)
+            #     self.pcms[pcm.name] = pcm
         
-        for name in self.pcms:
-            print(self.pcms[name])
+            # pcm.parse_desc(desc, self, PCM_TYPE.CAPTURE)
+        
+        for pcm in self.pcms:
+            print(pcm)
         
         
     def get_card(self, index: int = -1, name: str = None):

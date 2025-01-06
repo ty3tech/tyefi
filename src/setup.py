@@ -26,6 +26,9 @@ setup(name='tyefi',
         'beget',
         'python3-xlib',
         'dotenv',
+        'python-mpd2',
+        'sqlite3',
+        # 'musicpd', # packaged used by moOde
     ],
     scripts=[
         'bin/selfboot',

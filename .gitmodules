@@ -16,9 +16,6 @@
 [submodule "lib/hifiberry-dsp"]
 	path = lib/hifiberry-dsp
 	url = git@github.com:tye-begotten/hifiberry-dsp.git
-[submodule "src/utils"]
-	path = src/utils
-	url = git@github.com:tye-begotten/utils-py.git
 [submodule "src/tyefi/utils"]
 	path = src/tyefi/utils
 	url = git@github.com:tye-begotten/utils-py.git

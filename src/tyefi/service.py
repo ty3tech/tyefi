@@ -13,8 +13,11 @@ from Xlib import X, display
 from Xlib.protocol.request import *
 from dotenv import Dotenv
 
+from tyefi.audio.alsa import ALSA_PCM, ALSA, ALSA_Volcap
+from tyefi.audio.mpd import MPD
+from tyefi.audio.moode import Moode
+import sqlite3
 
-from tyefi.audio import ALSA_PCM, ALSA, ALSA_Volcap
 
 UI_MOODE = "moode"
 UI_CARPLAY = "carplay"
@@ -103,6 +106,9 @@ class TyefiState(Enum):
 class TyefiEnv(Dotenv):
     def __init__(self):
         super().__init__(f"{TYEFI_ROOT.absolute}/.env")
+
+    def has_key(self, key: str):
+        return key in self.keys()
     
     def get_str(self, key: str, default: str = None):
         return self.get(key, default)
@@ -145,10 +151,14 @@ class Tyefi:
     def __init__(self):
         # self.display = display.Display(":0")
         # win = Xlib.protocol.request.CreateWindow(self.display.display)
+        self.__moode = Moode()
+        self.__loop = aio.get_event_loop()
+        self.__task_queue = aio.Queue()
         self.__state = TyefiState.INIT
         self.__ui_proc = None
         self.env = TyefiEnv()
-        self.__alsa = ALSA()
+        self.__alsa = None
+        self.__mpd = None
         if self.env.get_bool("VOLUME_ROT_ENABLED"):
             self.volume_rot = RotaryEncoder(
                 self.env.get_int("GPIO_VOLUME_A"),
@@ -163,37 +173,74 @@ class Tyefi:
         else:
             self.volume_rot = None
         
+        self.__alsa_card = None
+        self.__volume_mixer = None
+        self.__vol_task = None
+        
+    
+    async def __startup(self):
+        print("tyefi: starting up")
+        await self.__init_mpd()
+        
+    async def __init_mpd(self):
+        self.__mpd = MPD()
+        if not await self.__mpd.connect():
+            error("failed to connect to MPD")
+        status = await self.__mpd.get_status()
+        log(f"MPD volume: {await self.__mpd.get_volume()}")
+        await self.__mpd.get_stats()
+        
+    def __init_alsa(self):
+        self.__alsa = ALSA()
+        
         self.__alsa_card = self.__alsa.get_card(name=self.env.get_str("ALSA_CARD_NAME"), index=self.env.get_int("ALSA_CARD_INDEX", -1))
         if self.__alsa_card:
             log(f"opened sound card {self.__alsa_card.name}")
-            self.__volume_mixer = self.__alsa_card.get_mixer(self.env.get_str("ALSA_MIXER_NAME"), ALSA_Volcap.VOLUME)
+            self.__volume_mixer = self.__alsa_card.get_mixer(name=self.env.get_str("ALSA_VOLUME_MIXER_NAME"), volcap=ALSA_Volcap.VOLUME)
             if self.__volume_mixer:
-                log(f"opened volume mixer {self.__volume_mixer.name}")
+                log(f"opened volume mixer {self.__volume_mixer.name}. current volume: {self.__volume_mixer.volume}")
             else:
-                error(f"failed to open volume mixer {self.env.get_str('ALSA_MIXER_NAME')}")
+                error(f"failed to open volume mixer {self.env.get_str('ALSA_VOLUME_MIXER_NAME')}")
         else:
             error(f"failed to open sound card {self.env.get_str('ALSA_CARD_NAME')}")
+    
     async def run(self):
+        await self.__startup()
+        
         self.__state = TyefiState.RUNNING
         print("running")
 
-        if TyefiUI.is_valid(self.env.get_str("AUTOSTART")):
-            ui = TyefiUI.get_ui(self.env.get_str("AUTOSTART"))
-            log(f"autostarting {ui}")
-            self.switch_ui(ui)
+        if self.env.has_key("AUTOSTART"):
+            if TyefiUI.is_valid(self.env.get_str("AUTOSTART")):
+                ui = TyefiUI.get_ui(self.env.get_str("AUTOSTART"))
+                log(f"autostarting {ui}")
+                self.switch_ui(ui)
+            else:
+                log(f"autostart loading last ui: {self.current_ui}")
+                self.switch_ui(self.current_ui)
         else:
-            log("autostart disabled")
+            log(f"autostart disabled, loading last ui: {self.current_ui}")
 
         while self.__state.value < TyefiState.DISPOSING.value:
             try:
-                await aio.sleep(1)
+                if not self.__task_queue.empty():
+                    task = await self.__task_queue.get_nowait()
+                    log(f"executing async task {task}")
+                    try:
+                        await task()
+                    except Exception as ex:
+                        error(f"error executing task: {task}", ex)
+                    finally:
+                        self.__task_queue.task_done()
+
+                await aio.sleep(.01)
             except aio.CancelledError:
                 break
             except Exception as ex:
                 error(f"failure in main loop: {ex}", ex)
                 
         log("exiting main loop and shutting down")
-            
+
         self.__state = TyefiState.DISPOSING
         
         await self.__dispose()
@@ -203,22 +250,53 @@ class Tyefi:
         
     def __on_volume_changed(self, **kwargs):
         try:
-            value = kwargs.get("dir")
-            log(f"volume changed by: {value}")
-            # self.__volume_mixer.set_volume(value)
+            if self.__vol_task != None and not self.__vol_task.done():
+                warn("voltask is still running, ignoring volume_changed")
+                return
+            else:
+                # self.__loop.call_soon_threadsafe(aio.create_task, )
+                # self.__task_queue.put_nowait(aio.ensure_future(self.__change_volume(kwargs.get("dir")), loop=self.__loop))
+                self.__vol_task = aio.ensure_future(self.__change_volume(kwargs.get("dir")), loop=self.__loop)
+                # self.__vol_task = asyncio.create_task(self.__change_volume(kwargs.get("dir")))
         except Exception as ex:
             error(f"failed to set volume: {ex}", ex)
     
+    async def __change_volume(self, dir):
+        try:
+            log(f"volume changed by: {dir}")
+
+            
+            if dir > 0:
+                step = self.__mpd.volume_step
+                await self.__mpd.increase_volume()
+                # self.__volume_mixer.increase()
+            elif dir < 0:
+                step = -self.__mpd.volume_step
+                await self.__mpd.decrease_volume()
+                # self.__volume_mixer.decrease()
+            else:
+                log("volume change direction is zero")
+                
+            if self.current_ui == UI_MOODE:
+                self.__moode.update_volume(step, await self.__mpd.get_volume())
+        except Exception as ex:
+            error(f"failed to set volume: {ex}", ex)
+        finally:
+            self.__vol_task = None
+    
     @property
     def current_ui(self):
-        return CURRENT_UI_FILE.read_all().strip('\n')
+        if CURRENT_UI_FILE.exists:
+            return CURRENT_UI_FILE.read_all().strip('\n')
+        else:
+            return None
 
     def switch_ui(self, ui=None):
         try:
             if self.__ui_proc:
                 log("terminating current ui switch process")
                 self.__ui_proc.terminate()
-                
+            
             if TyefiUI.is_valid(ui):
                 log(f"switching ui from {self.current_ui} to {ui}")
                 self.__ui_proc = subprocess.Popen([f"{TYEFI_ROOT.absolute}/bin/switch_ui.sh", ui])
@@ -232,7 +310,10 @@ class Tyefi:
     async def __dispose(self):
         print("tyefi is disposing resources and exiting")
         gpio_dispose()
-        self.__alsa.dispose()
+        if self.__alsa:
+            self.__alsa.dispose()
+        if self.__mpd:
+            await self.__mpd.dispose()
         self.__state = TyefiState.DISPOSED
 
 

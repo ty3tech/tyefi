@@ -86,10 +86,12 @@ fi
 if [[ "$TARGET_UI" == "moode" ]]; then
     log "switching to moOde ui"
     export CURRENT_UI="moode"
+    echo "moode" > ~/.tyefi_ui
     import "$CWD/run_moode.sh"
 elif [[ "$TARGET_UI" == "carplay" ]]; then
     log "switching to carplay ui"
     export CURRENT_UI="carplay"
+    echo "carplay" > ~/.tyefi_ui
     import "$CWD/run_carplay.sh"
 else
     error "unable to determine target UI: $TARGET_UI"
