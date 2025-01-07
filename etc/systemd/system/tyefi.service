@@ -10,7 +10,7 @@ Environment="TYEFI_ROOT=/home/tye/src/tyefi"
 WorkingDirectory=/home/tye/src/tyefi/.venv/bin
 ExecStart=/home/tye/src/tyefi/.venv/bin/python3 /home/tye/src/tyefi/src/tyefi/service.py
 Restart=always
-RestartSec=1s
+RestartSec=5s
 
 
 [Install]

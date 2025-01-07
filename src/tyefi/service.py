@@ -1,26 +1,27 @@
 from math import nan
 import stat
-import Xlib.protocol
-import Xlib.xobject
+
 from tyefi.__init__ import *
 
 import asyncio as aio
 import alsaaudio
 from beget.pi.io import IOPin, IOPull, RotaryEncoder, gpio_dispose
 import subprocess
-import Xlib
-from Xlib import X, display
-from Xlib.protocol.request import *
 from dotenv import Dotenv
+
+# import Xlib
+# import Xlib.protocol
+# import Xlib.xobject
+# from Xlib import X, display
+# from Xlib.protocol.request import *
 
 from tyefi.audio.alsa import ALSA_PCM, ALSA, ALSA_Volcap
 from tyefi.audio.mpd import MPD
 from tyefi.audio.moode import Moode
-import sqlite3
+from tyefi.video.ocv import VideoCamera
+# from tyefi.video.picam import VideoCamera
 
 
-UI_MOODE = "moode"
-UI_CARPLAY = "carplay"
 
 TYEFI_ROOT = path(os.environ["TYEFI_ROOT"])
 CURRENT_UI_FILE = path(f"{os.environ['HOME']}/.tyefi_ui")
@@ -45,6 +46,7 @@ def list_pcms(kwargs):
 class TyefiUI(Enum):
     MOODE = "moode"
     CARPLAY = "carplay"
+    CAMERA = "camera"
     
     @staticmethod
     def is_valid(value):
@@ -83,7 +85,22 @@ class TyefiUI(Enum):
         return None
     
     @staticmethod
-    def get_ui(value):
+    def find_ui(value):
+        if not value:
+            return None
+        if isinstance(value, TyefiUI):
+            return value
+        if isinstance(value, str):
+            for ui in TyefiUI:
+                if ui.value == value:
+                    return ui
+        if isinstance(value, int):
+            if 0 <= value < len(TyefiUI):
+                return TyefiUI[value].value
+        return None
+    
+    @staticmethod
+    def get_ui_str(value):
         if TyefiUI.is_valid(value):
             if isinstance(value, TyefiUI):
                 return value.value
@@ -106,6 +123,13 @@ class TyefiState(Enum):
 class TyefiEnv(Dotenv):
     def __init__(self):
         super().__init__(f"{TYEFI_ROOT.absolute}/.env")
+        
+        for key in self:
+            if not key in os.environ:
+                log("adding venv var: {key}={self[key]} to os.environ")
+                os.environ[key] = self[key]
+            else:
+                log(f".env var {key} already in os.environ")
 
     def has_key(self, key: str):
         return key in self.keys()
@@ -156,6 +180,7 @@ class Tyefi:
         self.__task_queue = aio.Queue()
         self.__state = TyefiState.INIT
         self.__ui_proc = None
+        self.__backup_cam = VideoCamera(name="backup_cam")
         self.env = TyefiEnv()
         self.__alsa = None
         self.__mpd = None
@@ -176,6 +201,7 @@ class Tyefi:
         self.__alsa_card = None
         self.__volume_mixer = None
         self.__vol_task = None
+        self.__camera_task = None
         
     
     async def __startup(self):
@@ -189,6 +215,13 @@ class Tyefi:
         status = await self.__mpd.get_status()
         log(f"MPD volume: {await self.__mpd.get_volume()}")
         await self.__mpd.get_stats()
+        
+    async def __init_video(self):
+        if not self.__backup_cam.open():
+            error("failed to open backup camera")
+        else:
+            log("backup camera opened")
+            
         
     def __init_alsa(self):
         self.__alsa = ALSA()
@@ -212,15 +245,15 @@ class Tyefi:
 
         if self.env.has_key("AUTOSTART"):
             if TyefiUI.is_valid(self.env.get_str("AUTOSTART")):
-                ui = TyefiUI.get_ui(self.env.get_str("AUTOSTART"))
+                ui = TyefiUI.get_ui_str(self.env.get_str("AUTOSTART"))
                 log(f"autostarting {ui}")
                 self.switch_ui(ui)
             else:
                 log(f"autostart loading last ui: {self.current_ui}")
                 self.switch_ui(self.current_ui)
         else:
-            log(f"autostart disabled, loading last ui: {self.current_ui}")
-
+            log(f"autostart disabled, not loading any ui")
+            
         while self.__state.value < TyefiState.DISPOSING.value:
             try:
                 if not self.__task_queue.empty():
@@ -234,7 +267,7 @@ class Tyefi:
                         self.__task_queue.task_done()
 
                 await aio.sleep(.01)
-            except aio.CancelledError:
+            except aio.CancelledError or aio.exceptions.CancelledError:
                 break
             except Exception as ex:
                 error(f"failure in main loop: {ex}", ex)
@@ -245,8 +278,30 @@ class Tyefi:
         
         await self.__dispose()
         
+    def __show_camera(self):
+        if self.__camera_task != None or self.__backup_cam.is_streaming:
+            error("camera task is already running")
+            return False
+        # self.__backup_cam.begin_stream()
+        self.__camera_task = aio.ensure_future(self.__backup_cam.begin_stream(), loop=self.__loop)
+        return True
+    
+    def __hide_camera(self):
+        if self.__camera_task != None or self.__backup_cam.is_streaming:
+            self.__backup_cam.end_stream()
+            self.__camera_task = None
+            return True
+        return False
+        
+    def __toggle_camera(self):
+        if self.__backup_cam.is_streaming:
+            return self.__hide_camera()
+        else:
+            return self.__show_camera()
+        
     def __on_ui_btn_value_changed(self):
-        self.switch_ui()
+        self.__toggle_camera()
+        # self.switch_ui(TyefiUI.CAMERA)
         
     def __on_volume_changed(self, **kwargs):
         try:
@@ -263,8 +318,7 @@ class Tyefi:
     
     async def __change_volume(self, dir):
         try:
-            log(f"volume changed by: {dir}")
-
+            current_volume = await self.__mpd.get_volume()
             
             if dir > 0:
                 step = self.__mpd.volume_step
@@ -275,10 +329,13 @@ class Tyefi:
                 await self.__mpd.decrease_volume()
                 # self.__volume_mixer.decrease()
             else:
-                log("volume change direction is zero")
+                warn("volume change direction is zero")
                 
-            if self.current_ui == UI_MOODE:
-                self.__moode.update_volume(step, await self.__mpd.get_volume())
+            
+            log(f"volume changed by: {step} to {current_volume + step}")
+                
+            if self.current_ui == TyefiUI.MOODE:
+                self.__moode.update_volume(step, current_volume)
         except Exception as ex:
             error(f"failed to set volume: {ex}", ex)
         finally:
@@ -287,23 +344,25 @@ class Tyefi:
     @property
     def current_ui(self):
         if CURRENT_UI_FILE.exists:
-            return CURRENT_UI_FILE.read_all().strip('\n')
+            return TyefiUI.find_ui(CURRENT_UI_FILE.read_all().strip('\n'))
         else:
             return None
 
-    def switch_ui(self, ui=None):
+    def switch_ui(self, ui: TyefiUI | str | None=None):
         try:
+            ui = TyefiUI.find_ui(ui)
+            
             if self.__ui_proc:
                 log("terminating current ui switch process")
                 self.__ui_proc.terminate()
             
             if TyefiUI.is_valid(ui):
                 log(f"switching ui from {self.current_ui} to {ui}")
-                self.__ui_proc = subprocess.Popen([f"{TYEFI_ROOT.absolute}/bin/switch_ui.sh", ui])
+                self.__ui_proc = subprocess.Popen([f"{TYEFI_ROOT.absolute}/bin/switch_ui.sh", ui.value])
             else:
-                ui = UI_MOODE if self.current_ui == UI_CARPLAY else UI_CARPLAY
-                log(f"switching ui from {self.current_ui} to {UI_CARPLAY if self.current_ui == UI_MOODE else UI_MOODE}")
-                self.__ui_proc = subprocess.Popen([f"{TYEFI_ROOT.absolute}/bin/switch_ui.sh", ui])
+                ui = TyefiUI.MOODE if self.current_ui == TyefiUI.CARPLAY else TyefiUI.CARPLAY
+                log(f"switching ui from {self.current_ui} to {TyefiUI.CARPLAY if self.current_ui == TyefiUI.MOODE else TyefiUI.MOODE}")
+                self.__ui_proc = subprocess.Popen([f"{TYEFI_ROOT.absolute}/bin/switch_ui.sh", ui.value])
         except Exception as ex:
             error(f"failed to switch ui: {ex}", ex)
     
@@ -314,13 +373,27 @@ class Tyefi:
             self.__alsa.dispose()
         if self.__mpd:
             await self.__mpd.dispose()
+        if self.__backup_cam:
+            self.__backup_cam.dispose()
+            
+        await aio.sleep(.2)
+        
+        tasks = aio.all_tasks(self.__loop)
+        for task in tasks:
+            task.cancel()
+  
         self.__state = TyefiState.DISPOSED
 
 
 
 async def main():
-    tyefi = Tyefi()
-    await tyefi.run()
+    try:
+        tyefi = Tyefi()
+        await tyefi.run()
+    except aio.CancelledError or aio.exceptions.CancelledError:
+        log("tyefi cancelled")
+    except Exception as ex:
+        error("unhandled exception in main", ex)
     
 
 if __name__ == "__main__":

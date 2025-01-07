@@ -42,4 +42,6 @@ elif [ $DSI_SCN_TYPE = '2' ]; then
     fi
 fi
 
+echo "running carplay on DISPLAY=$DISPLAY at SCREEN_RES=$SCREEN_RES"
+
 xinit "$TYEFI_ROOT/bin/carplay.appimage" -geometry "$SCREEN_RES"
