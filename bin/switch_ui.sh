@@ -93,6 +93,11 @@ elif [[ "$TARGET_UI" == "carplay" ]]; then
     export CURRENT_UI="carplay"
     echo "carplay" > ~/.tyefi_ui
     import "$CWD/run_carplay.sh"
+elif [[ "$TARGET_UI" == "camera" ]]; then
+    log "switching to camera ui"
+    export CURRENT_UI="camera"
+    echo "camera" > ~/.tyefi_ui
+    import "$CWD/run_camera.sh"
 else
     error "unable to determine target UI: $TARGET_UI"
     export CURRENT_UI=

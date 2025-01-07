@@ -18,12 +18,12 @@ class Moode:
 
         new_volume = current_vol + step
 
-        if new_volume > volume_mpd_max:
-            new_volume = volume_mpd_max
-        
         if new_volume != absolute:
             error(f"Moode update_volume did not calculate the same volume from db state: moode_volume={new_volume}, tyefi_volume={absolute}")
 
+        if new_volume > volume_mpd_max:
+            new_volume = volume_mpd_max
+        
         if new_volume > 100:
             new_volume = 100
         elif new_volume < 0:
