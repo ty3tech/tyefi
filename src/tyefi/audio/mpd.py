@@ -14,6 +14,8 @@ class MPD:
         self.__stats = None
         self.__cache_status = cache_status
         self.__cache_stats = cache_stats
+        self.__unmute_volume = -1
+        self.__is_muted = False
 
     @property
     def is_connected(self):
@@ -47,6 +49,28 @@ class MPD:
     async def decrease_volume(self):
         current = await self.get_volume()
         return await self.set_volume(current - self.volume_step)
+    
+    async def set_mute(self, is_muted):
+        if is_muted and not self.__is_muted:
+            self.__unmute_volume = await self.get_volume()
+            self.__is_muted = True
+            await self.set_volume(0)
+            info("MPD muted")
+        elif self.__is_muted and not is_muted:
+            if self.__unmute_volume > 0:
+                await self.set_volume(self.__unmute_volume)
+            else:
+                warn(f"MPD unmute but __unmute_volume={self.__unmute_volume}")
+                await self.set_volume(self.volume_step)
+            self.__is_muted = False
+            self.__unmute_volume = -1
+            info("MPD unmuted")
+        else:
+            warn("MPD set_mute: no change")
+    
+    @property
+    def is_muted(self):
+        return self.__is_muted
     
     async def connect(self):
         try:

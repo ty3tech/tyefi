@@ -1,5 +1,25 @@
 #!/bin/bash
 
+ANSI_START="\e["
+ANSI_NORMAL="0"
+ANSI_BOLD="1"
+
+ANSI_FG_BLACK="30"
+ANSI_FG_RED="31"
+ANSI_FG_GREEN="32"
+ANSI_FG_YELLOW="33"
+ANSI_FG_BLUE="34"
+ANSI_FG_MAGENTA="35"
+ANSI_FG_CYAN="36"
+ANSI_FG_WHITE="37"
+ANSI_FG_DEFAULT="39"
+
+ANSI_FG_GRAY=240
+
+ANSI_END="m"
+ANSI_RESET="\e[0m"
+
+
 echo "loading utility functions"
 
 SCOPE_CMD=$ENTRY_CMD
@@ -10,30 +30,36 @@ log() {
         echo -n "    "
     done
 
-    echo "$*"
+    echo $*
+}
+
+verbose() {
+    if [[ ! -z "$1" ]]; then
+        log -e "\e[3;38;5;240m$1\e[0m"
+    fi
+}
+
+info() {
+    if [[ ! -z "$1" ]]; then
+        log -e "\e[0;39mINFO: $1\e[0m"
+    fi
 }
 
 warn() {
     if [[ -z "$1" ]]; then
-        log "WARNING: unexpected warning occured with no information"
+        log -e "\e[1;33mWARNING\e[0;33m: unexpected warning occured with no information\e[0m"
     else
-        log "WARNING: $1"
+        log -e "\e[1;33mWARNING\e[0;33m: $1\e[0m"
     fi
 }
 
 error() {
     if [[ -z "$1" ]]; then
-        log "ERROR: unexpected error occured with no information"
+        log -e "\e[1;31mERROR: unexpected error occured with no information\e[0m"
         envar EXIT_CODE 2
     else
-        log "$1"
-        if [[ -n "$2" ]]; then
-            envar EXIT_CODE "$2"
-        else
-            envar EXIT_CODE 1
-        fi
-
-        envar EXIT_MSG "$1"
+        log -e "\e[1;31mERROR: $1\e[0m"
+        
     fi
 
     if [[ -n "$SCOPE_CMD" ]]; then
@@ -43,13 +69,19 @@ error() {
 }
 
 fatal() {
-    if [[ -z "$1" ]]; then
-        log "FATAL: unexpected error occured with no information"
-        exit 2
+    if [[ -n "$2" ]]; then
+        envar EXIT_CODE "$2"
     else
-        log "$1"
-        exit 1
+        envar EXIT_CODE 1
     fi
+
+    if [[ -z "$1" ]]; then
+        envar EXIT_MSG "unexpected fatal error occured with no information"
+    else
+        envar EXIT_MSG "$1"
+    fi
+    log -e "\e[1;35mFATAL: $EXIT_MSG\e[0m"
+    exit $EXIT_CODE
 }
 
 tcd() {
@@ -65,16 +97,16 @@ cwd() {
 
 envar() {
     if [[ -z "$1" ]]; then
-        log "ERROR: env requires a variable name"
+        warn "ERROR: env requires a variable name"
         exit 2
     fi
     if [[ -z "$2" ]]; then
-        log "ERROR: env requires a value"
+        warn "ERROR: env requires a value"
         exit 2
     fi
     # log "this prints to the terminal" > /dev/tty
     # log "exporting envar: $1=$2" >&2
-    log "ENVAR: $1=$2"
+    verbose "ENVAR: $1=$2"
     
     export "$1"="$2"
 }
@@ -91,7 +123,7 @@ import() {
     tcd "$SCOPE_DIR"
     CWD="$SCOPE_DIR"
     export CWD
-    log "IMPORT: $SCOPE_FILE"
+    verbose "IMPORT: $SCOPE_FILE"
 
     
     export SCOPE_CMD
@@ -120,16 +152,16 @@ begin_cmd() {
         SCOPE_FILE="$1"
         SCOPE_DIR=$(dirname "$SCOPE_FILE")
         SCOPE_CMD=$(basename "$SCOPE_FILE")
-        log "begin_cmd without import, SCOPE_CMD set to: $SCOPE_CMD"
+        info "begin_cmd without import, SCOPE_CMD set to: $SCOPE_CMD"
     else
-        log "begin_cmd with import, SCOPE_CMD set to: $SCOPE_CMD"
+        info "begin_cmd with import, SCOPE_CMD set to: $SCOPE_CMD"
     fi
 
-    log "BEGIN_CMD: $SCOPE_CMD at SCOPE_DEPTH $SCOPE_DEPTH"
-    log "  [SCOPE_DEPTH]: $SCOPE_DEPTH"
-    log "  [CWD]: $CWD"
-    log "  [SCOPE_FILE]: $SCOPE_FILE"
-    log "  [SCOPE_DIR]: $SCOPE_DIR"
+    verbose "BEGIN_CMD: $SCOPE_CMD at SCOPE_DEPTH $SCOPE_DEPTH"
+    verbose "  [SCOPE_DEPTH]: $SCOPE_DEPTH"
+    verbose "  [CWD]: $CWD"
+    verbose "  [SCOPE_FILE]: $SCOPE_FILE"
+    verbose "  [SCOPE_DIR]: $SCOPE_DIR"
 }
 
 end_cmd() {
@@ -277,3 +309,4 @@ check_for_errors() {
         fi
     done
 }
+

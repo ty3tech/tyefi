@@ -50,7 +50,8 @@ else
     log "target ui specified: $1"
     export TARGET_UI="$1"
 fi
-    
+
+
 
 X11_LOCK_FILE="/tmp/.X0-lock"
 
