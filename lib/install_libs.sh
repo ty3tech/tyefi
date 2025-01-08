@@ -1,5 +1,36 @@
 #!/usr/bin/bash
 
+FORCE_BUILD=0
+SHOW_HELP=0
+EXIT_CODE=0
+
+while getopts "fh" OPTION
+do
+	case $OPTION in
+		f)
+			echo "-f force_build flat was set"
+            FORCE_BUILD=1
+			;;
+        h)
+            SHOW_HELP=1
+            ;;
+		\?)
+            SHOW_HELP=1
+			EXIT_CODE=1
+			;;
+	esac
+done
+
+if [[ "$SHOW_HELP" -eq 1 ]]; then
+    echo "rebuilds all submodules and installs them."
+    echo "usage: install_libs.sh [-f] [-h]"
+    echo "options:"
+    echo "  -f force a rebuild of the library"
+    echo "  -h show this help message"
+    exit $EXIT_CODE
+fi
+
+
 if [[ -z "$TYEFI_ROOT" ]]; then
     echo "TYEFI_ROOT is not set"
     echo "is $PWD the root of the tyefi project? (y/n)"
@@ -19,11 +50,47 @@ source "$TYEFI_ROOT/tools/util.sh"
 CWD="$TYEFI_ROOT/lib"
 BUILD_DIR="$CWD/__build"
 
-# DEPS=(asd qwe zxc)
 
-# for val in "${DEPS[@]}"; do
-#     echo "Installing $val"
-# done
+
+check_for_newer() {
+    verbose "checking for newer files in $1"
+
+    if [[ ! -d "$1" ]]; then
+        error "no directory found at $1"
+        export CANCEL_BUILD=1
+        return
+    fi
+
+    if [[ ! -f "$1/build_time" ]]; then
+        warn "no build_time file found at $2"
+        export CANCEL_BUILD=0
+        return
+    fi
+    build_file="$1/build_time"
+    build_time=$(cat "$build_file")
+    dst_files=$(find "$1" -type f -newer "$build_file" -name "*.py")
+
+    if [[ -z "$dst_files" ]]; then
+        info "no files in $1 are newer than $build_time"
+        export CANCEL_BUILD=0
+    else
+        warn "files in $1 are newer than $build_time"
+        log $dst_files
+        export CANCEL_BUILD=1
+    fi
+}
+
+
+check_for_newer "$BUILD_DIR"
+
+if [[ "$CANCEL_BUILD" -eq 1 ]]; then
+    if [[ "$FORCE_BUILD" -eq 1 ]]; then
+        warn "force build flag set, continuing build"
+    else
+        fatal "build dir is newer than source files, aborting install_libs until source files are updated.\nremove $BUILD_DIR/build_time or use -f to force a rebuild."
+    fi
+fi
+
 
 packages=("beget" "beget_ui" "beget_pi")
 
@@ -35,6 +102,8 @@ fi
 mkdir "$BUILD_DIR"
 touch "$BUILD_DIR/setup.py"
 touch "$BUILD_DIR/requirements.txt"
+
+
 
 for pkg in "${packages[@]}"; do
     echo "Installing $pkg"
@@ -54,9 +123,13 @@ for pkg in "${packages[@]}"; do
         echo "no aptdeps file found at $depsfile"
     fi
 
+    echo "checking for modified build files..."
+    build_files=$(find "$pkg_path/src" -type f -newer "$BUILD_DIR/build_time" -print)
+
     echo "merging package $pkg into build dir $BUILD_DIR"
 
     cp -r "$pkg_path/src/" "$BUILD_DIR"
+
 
     echo "adding pip dependencies to requirements.txt"
     cat "$pkg_path/pipdeps"
@@ -85,11 +158,12 @@ echo installing beget package
 
 "$TYEFI_ROOT/.venv/bin/pip3" install -r "$BUILD_DIR/requirements.txt" -e $BUILD_DIR
 
+date > "$BUILD_DIR/build_time"
+
 
 
 DSPTOOLKIT_ROOT="$TYEFI_ROOT/lib/hifiberry-dsp"
 echo "DSPTOOLKIT_ROOT set to $DSPTOOLKIT_ROOT"
-
 
 if [[ ! -d "$DSPTOOLKIT_ROOT" ]]; then
     error "hifiberry-dsp not found at $DSPTOOLKIT_ROOT. are submodules initialized?"
@@ -97,8 +171,13 @@ if [[ ! -d "$DSPTOOLKIT_ROOT" ]]; then
     git clone git@github.com:tye-begotten/hifiberry-dsp.git "$DSPTOOLKIT_ROOT"
 fi
 
+echo "installing dsptoolkit"
+"$TYEFI_ROOT/.venv/bin/pip3" install -e "$CWD/hifiberry-dsp"
+
 
 CARPLAY_ROOT="$CWD/carplay"
-
 echo "installing react carplay package"
 import "$CARPLAY_ROOT/setup-tyefi.sh"
+
+
+echo "install_libs finished"

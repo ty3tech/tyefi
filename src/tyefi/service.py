@@ -5,7 +5,7 @@ from tyefi.__init__ import *
 
 import asyncio as aio
 import alsaaudio
-from beget.pi.io import IOPin, IOPull, RotaryEncoder, gpio_dispose
+from beget.pi.io import IOPin, IOPull, IOSwitch, RotaryEncoder, IOButton, gpio_dispose
 import subprocess
 from dotenv import Dotenv
 
@@ -116,6 +116,7 @@ class TyefiState(Enum):
     INIT = 0
     RUNNING = 1
     PAUSED = 2
+    STOPPED = 2
     DISPOSING = 3
     DISPOSED = 4
     
@@ -188,15 +189,28 @@ class Tyefi:
             self.volume_rot = RotaryEncoder(
                 self.env.get_int("GPIO_VOLUME_A"),
                 self.env.get_int("GPIO_VOLUME_B"),
-                self.env.get_int("GPIO_VOLUME_SW"),
+                self.env.get_int("GPIO_MUTE_SW"),
                 rot_bounce_time=0,
                 sw_active_state=False,
                 sw_bounce_time=.05
             )
-            self.volume_rot.sw.pressed.on(self.__on_ui_btn_value_changed)
+            self.volume_rot.sw.pressed.on(self.__on_mute_pressed)
             self.volume_rot.rotate.on(self.__on_volume_changed)
         else:
             self.volume_rot = None
+        
+        self.__cam_btn = IOButton(self.env.get_int("GPIO_CAM_BTN"))
+        self.__cam_btn.pressed.on(self.__toggle_camera)
+        
+        self.__cam_sw = IOSwitch(self.env.get_int("GPIO_CAM_SW"))
+        self.__cam_sw.activated.on(self.__show_camera)
+        self.__cam_sw.deactivated.on(self.__hide_camera)
+        
+        self.__ui_btn = IOButton(self.env.get_int("GPIO_UI_BTN"))
+        self.__ui_btn.pressed.on(self.__on_ui_btn_pressed)
+        
+        self.__pwr_btn = IOButton(self.env.get_int("GPIO_PWR_BTN"))
+        self.__pwr_btn.pressed.on(self.__on_pwr_btn_pressed)
         
         self.__alsa_card = None
         self.__volume_mixer = None
@@ -254,7 +268,7 @@ class Tyefi:
         else:
             log(f"autostart disabled, not loading any ui")
             
-        while self.__state.value < TyefiState.DISPOSING.value:
+        while self.__state.value < TyefiState.STOPPED.value:
             try:
                 if not self.__task_queue.empty():
                     task = await self.__task_queue.get_nowait()
@@ -278,6 +292,9 @@ class Tyefi:
         
         await self.__dispose()
         
+    def stop(self):
+        self.__state = TyefiState.STOPPED
+        
     def __show_camera(self):
         if self.__camera_task != None or self.__backup_cam.is_streaming:
             error("camera task is already running")
@@ -298,10 +315,25 @@ class Tyefi:
             return self.__hide_camera()
         else:
             return self.__show_camera()
-        
-    def __on_ui_btn_value_changed(self):
-        self.__toggle_camera()
-        # self.switch_ui(TyefiUI.CAMERA)
+
+    async def __toggle_mute(self):
+        if self.__moode:
+            is_muted = self.__moode.toggle_mute()
+        if self.__mpd:
+            await self.__mpd.set_mute(is_muted)
+        self.__mute_task = None
+
+    def __on_mute_pressed(self):
+        self.__mute_task = aio.ensure_future(self.__toggle_mute(), loop=self.__loop)
+            
+    def __on_pwr_btn_pressed(self):
+        log("power button pressed, beginning shutdown process...")
+        subprocess.Popen([f"{TYEFI_ROOT.absolute}/bin/shutdown.sh"])
+        self.stop()
+    
+    def __on_ui_btn_pressed(self):
+        # self.__toggle_camera()
+        self.switch_ui()
         
     def __on_volume_changed(self, **kwargs):
         try:
@@ -318,24 +350,29 @@ class Tyefi:
     
     async def __change_volume(self, dir):
         try:
-            current_volume = await self.__mpd.get_volume()
-            
-            if dir > 0:
-                step = self.__mpd.volume_step
-                await self.__mpd.increase_volume()
-                # self.__volume_mixer.increase()
-            elif dir < 0:
-                step = -self.__mpd.volume_step
-                await self.__mpd.decrease_volume()
-                # self.__volume_mixer.decrease()
-            else:
-                warn("volume change direction is zero")
-                
-            
-            log(f"volume changed by: {step} to {current_volume + step}")
-                
             if self.current_ui == TyefiUI.MOODE:
-                self.__moode.update_volume(step, current_volume)
+                if dir > 0:
+                    step = self.__moode.volume_step
+                elif dir < 0:
+                    step = -self.__moode.volume_step
+                else:
+                    warn("volume change direction is zero")
+                    step = 0
+                    
+                if self.__moode.is_muted:
+                    self.__moode.set_muted(False)
+                if self.__mpd.is_muted:
+                    await self.__mpd.set_mute(False)
+                    
+                current_volume = self.__moode.update_volume(step)
+                await self.__mpd.set_volume(current_volume)
+                log(f"volume changed by: {step} to {current_volume}")
+            elif self.current_ui == TyefiUI.CARPLAY:
+                # TODO: 
+                pass 
+            elif self.current_ui == TyefiUI.CAMERA:
+                # TODO: 
+                pass 
         except Exception as ex:
             error(f"failed to set volume: {ex}", ex)
         finally:

@@ -8,8 +8,15 @@ class Moode:
         self.db.row_factory = sqlite3.Row
         self.db.text_factory = str
         self.db_cursor = self.db.cursor()
+        self.volume_step = 2
+        # "SELECT value FROM cfg_system WHERE param IN ('volknob','volmute','amixname','mpdmixer','cardnum','volume_mpd_max')"
+    
+    def get_volume(self):
+        self.db_cursor.execute("SELECT value FROM cfg_system WHERE param='volknob'")
+        row = self.db_cursor.fetchone()
+        return int(row['value'])
         
-    def update_volume(self, step, absolute):
+    def update_volume(self, step):
         self.db_cursor.execute("SELECT value FROM cfg_system WHERE param='volknob' OR param='volume_mpd_max'")
         row = self.db_cursor.fetchone()
         current_vol = int(row['value'])
@@ -18,8 +25,8 @@ class Moode:
 
         new_volume = current_vol + step
 
-        if new_volume != absolute:
-            error(f"Moode update_volume did not calculate the same volume from db state: moode_volume={new_volume}, tyefi_volume={absolute}")
+        # if new_volume != absolute:
+        #     error(f"Moode update_volume did not calculate the same volume from db state: moode_volume={new_volume}, tyefi_volume={absolute}")
 
         if new_volume > volume_mpd_max:
             new_volume = volume_mpd_max
@@ -31,3 +38,22 @@ class Moode:
 
         self.db_cursor.execute("UPDATE cfg_system SET value='" + str(new_volume) + "' WHERE param='volknob'")
         self.db.commit()
+        
+        return new_volume
+    
+    @property
+    def is_muted(self):
+        self.db_cursor.execute("SELECT value FROM cfg_system WHERE param='volmute'")
+        row = self.db_cursor.fetchone()
+        value = row['value']
+        return value == '1'
+    
+    def set_muted(self, mute: bool):
+        value = '1' if mute else '0'
+        info(f"moode {'muted' if mute else 'unmuted'}")
+        self.db_cursor.execute(f"UPDATE cfg_system SET value='{value}' WHERE param='volmute'")
+        self.db.commit()
+        return mute
+    
+    def toggle_mute(self):
+        return self.set_muted(not self.is_muted)
