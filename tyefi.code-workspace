@@ -5,6 +5,7 @@
 			"path": "."
 		},
 		{
+			"name": "moode",
 			"path": "../../../../var/www"
 		}
 	],
