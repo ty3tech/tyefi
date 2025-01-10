@@ -1,8 +1,18 @@
 #!/usr/bin/bash
 
 FORCE_BUILD=0
+INSTALL_BEGET=0
+INSTALL_DSPTOOLKIT=0
+INSTALL_CARPLAY=0
 SHOW_HELP=0
 EXIT_CODE=0
+
+if [[ -z "$package" ]]; then
+    package="install_libs.sh"
+    verbose "package set to $package"
+else
+    verbose "package is $package"
+fi
 
 while getopts "fh" OPTION
 do
@@ -21,14 +31,66 @@ do
 	esac
 done
 
-if [[ "$SHOW_HELP" -eq 1 ]]; then
-    echo "rebuilds all submodules and installs them."
-    echo "usage: install_libs.sh [-f] [-h]"
-    echo "options:"
-    echo "  -f force a rebuild of the library"
-    echo "  -h show this help message"
-    exit $EXIT_CODE
+
+TEMP=$(getopt -o 'hfbcd' --long '--help,--force,--beget,--dsptoolkit,--carplay' -n '$package' -- "$@")
+
+if [ $? -ne 0 ]; then
+    echo 'invalid arguments, terminating...' >&2
+    exit 1
 fi
+
+# Note the quotes around "$TEMP": they are essential!
+eval set -- "$TEMP"
+unset TEMP
+
+
+while test $# -gt 0; do
+    case "$1" in
+        -h|--help)
+            echo "$package - rebuilds all submodules and installs them"
+            echo " "
+            echo "$package [options] application [arguments]"
+            echo " "
+            echo "options:"
+            echo "-h, --help                show this help message"
+            echo "-f, --force               force a rebuild of the library"
+            echo "-b, --beget               install beget library"
+            echo "-d, --dsptoolkit          install dsptoolkit library"
+            echo "-c, --carplay             install carplay library"
+            exit 0
+            ;;
+        -f)
+            shift
+            FORCE_BUILD=1
+        ;;
+        -b|--beget)
+            export INSTALL_BEGET=1
+            shift
+        ;;
+        -d|--dsptoolkit)
+            export INSTALL_DSPTOOLKIT=1
+            shift
+            ;;
+            -c|--carplay)
+            export INSTALL_CARPLAY=1
+            shift
+        ;;
+        '--')
+            shift
+            break
+        ;;
+        *)
+            error "invalid option $1"
+            break
+        ;;
+    esac
+done
+
+echo 'Remaining arguments:'
+for arg; do
+        echo "--> '$arg'"
+done
+
 
 
 if [[ -z "$TYEFI_ROOT" ]]; then
@@ -47,12 +109,13 @@ fi
 echo "TYEFI_ROOT set to $TYEFI_ROOT"
 
 source "$TYEFI_ROOT/tools/util.sh"
-CWD="$TYEFI_ROOT/lib"
-BUILD_DIR="$CWD/__build"
+LIB_DIR="$TYEFI_ROOT/lib"
+BIN_DIR="$TYEFI_ROOT/bin"
+BUILD_DIR="$BIN_DIR/beget"
 PY_ENV="$TYEFI_ROOT/.venv"
 PY_BIN="$PY_ENV/bin"
-CARPLAY_ROOT="$CWD/carplay"
-DSPTOOLKIT_ROOT="$CWD/hifiberry-dsp"
+CARPLAY_ROOT="$LIB_DIR/carplay"
+DSPTOOLKIT_ROOT="$LIB_DIR/hifiberry-dsp"
 
 
 if [[ ! -d "$PY_ENV" ]]; then
@@ -110,91 +173,28 @@ if [[ "$CANCEL_BUILD" -eq 1 ]]; then
 fi
 
 
-packages=("beget" "beget_ui" "beget_pi")
-
-if [[ -d "$BUILD_DIR" ]]; then
-    echo "removing existing build dir $BUILD_DIR"
-    rm -rf "$BUILD_DIR"
+if [[ $(($INSTALL_BEGET + $INSTALL_DSPTOOLKIT + $INSTALL_CARPLAY)) -eq 0 ]]; then
+    echo "installing all packages"
+    INSTALL_BEGET=1
+    INSTALL_DSPTOOLKIT=1
+    INSTALL_CARPLAY=1
 fi
 
-mkdir "$BUILD_DIR"
-touch "$BUILD_DIR/setup.py"
-touch "$BUILD_DIR/requirements.txt"
-
-
-
-for pkg in "${packages[@]}"; do
-    echo "Installing $pkg"
-    pkg_path="$CWD/$pkg"
-    depsfile="$pkg_path/aptdeps"
-    if [ -f "$depsfile" ]; then
-        echo "loading apt dependencies"
-        apt_deps="$(cat "$depsfile")"
-
-        # for  dep in $apt_deps; do
-        #     echo "installing apt dependency $dep"
-        # done
-
-        echo "installing apt deps: $apt_deps"
-        sudo apt-get install -y $apt_deps
-    else
-        echo "no aptdeps file found at $depsfile"
-    fi
-
-    echo "checking for modified build files..."
-    build_files=$(find "$pkg_path/src" -type f -newer "$BUILD_DIR/build_time" -print)
-
-    echo "merging package $pkg into build dir $BUILD_DIR"
-
-    cp -r "$pkg_path/src/" "$BUILD_DIR"
-
-
-    echo "adding pip dependencies to requirements.txt"
-    cat "$pkg_path/pipdeps"
-    cat "$pkg_path/pipdeps" >> "$BUILD_DIR/requirements.txt"
-done
-
-echo creating setup.py for beget package
-
-cat << EOF > "$BUILD_DIR/setup.py"
-from setuptools import setup, find_packages, find_namespace_packages
-
-setup(name='beget',
-    version='0.1',
-    description='Begotten core library',
-    url='https://begottenmedia.com',
-    author='tye',
-    author_email='tye@begottenmedia.com',
-    license='MIT',
-    packages=find_namespace_packages('beget.*'),
-    package_dir={"":"src"},
-    zip_safe=False
-)
-EOF
-
-echo installing beget package
-
-"$TYEFI_ROOT/.venv/bin/pip3" install -r "$BUILD_DIR/requirements.txt" -e $BUILD_DIR
-
-date > "$BUILD_DIR/build_time"
-
-
-
-echo "DSPTOOLKIT_ROOT set to $DSPTOOLKIT_ROOT"
-
-if [[ ! -d "$DSPTOOLKIT_ROOT" ]]; then
-    error "hifiberry-dsp not found at $DSPTOOLKIT_ROOT. are submodules initialized?"
-    echo "cloning hifiberry-dsp to $DSPTOOLKIT_ROOT"
-    git clone git@github.com:tye-begotten/hifiberry-dsp.git "$DSPTOOLKIT_ROOT"
+if [[ "$INSTALL_BEGET" -eq 1 ]]; then
+    info "installing beget"
+    import "$LIB_DIR/__install_beget.sh"
 fi
 
-echo "installing dsptoolkit"
-# "$TYEFI_ROOT/.venv/bin/pip3" install -e "$CWD/hifiberry-dsp"
-import "$DSPTOOLKIT_ROOT/install-dsptoolkit"
+if [[ "$INSTALL_DSPTOOLKIT" -eq 1 ]]; then
+    info "installing dsptoolkit"
+    import "$LIB_DIR/__install_dsptoolkit.sh"
+fi
 
+if [[ "$INSTALL_CARPLAY" -eq 1 ]]; then
+    info "installing carplay"
+    import "$LIB_DIR/__install_carplay.sh"
+fi
 
-echo "installing react carplay package"
-import "$CARPLAY_ROOT/setup-tyefi.sh"
 
 
 echo "install_libs finished"

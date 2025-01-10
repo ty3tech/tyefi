@@ -1,0 +1,9 @@
+
+dtdebug=1
+dtoverlay=vc4-kms-v3d,noaudio
+dtparam=spi=on
+
+dtoverlay=hifiberry-dac
+dtparam=i2c_arm=on
+dtparam=i2s=on
+dtparam=pciex1_gen=3
