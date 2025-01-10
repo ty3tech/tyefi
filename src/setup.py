@@ -27,6 +27,7 @@ setup(name='tyefi',
         'dotenv',
         'python-mpd2',
         'imutils',
+        'rpi_ws281x',
         # 'sqlite3',
         # 'opencv-python',
         # 'musicpd', # packaged used by moOde

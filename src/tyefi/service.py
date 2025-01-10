@@ -20,6 +20,7 @@ from tyefi.audio.mpd import MPD
 from tyefi.audio.moode import Moode
 from tyefi.video.ocv import VideoCamera
 # from tyefi.video.picam import VideoCamera
+from rpi_ws281x import PixelStrip
 
 
 
@@ -196,6 +197,9 @@ class Tyefi:
             )
             self.volume_rot.sw.pressed.on(self.__on_mute_pressed)
             self.volume_rot.rotate.on(self.__on_volume_changed)
+            self.__px_strip = PixelStrip(num=8, pin=self.env.get_int("GPIO_VOLUME_LIGHTS"))
+            self.__px_strip.begin()
+            self.__update_volume_lights()
         else:
             self.volume_rot = None
         
@@ -376,10 +380,23 @@ class Tyefi:
             elif self.current_ui == TyefiUI.CAMERA:
                 # TODO: 
                 pass 
+            
+            self.__update_volume_lights()
         except Exception as ex:
             error(f"failed to set volume: {ex}", ex)
         finally:
             self.__vol_task = None
+    
+    def __update_volume_lights(self):
+        if self.current_ui == TyefiUI.MOODE:
+            current_volume = self.__moode.get_volume()
+            pct = current_volume / 100.0
+            npx = int(self.__px_strip.numPixels() * pct)
+            for i in range(self.__px_strip.numPixels()):
+                if i < npx:
+                    self.__px_strip.setPixelColor(i, 255, 255, 255)
+                else:
+                    self.__px_strip.setPixelColor(i, 0, 0, 0)
     
     @property
     def current_ui(self):
