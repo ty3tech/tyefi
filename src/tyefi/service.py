@@ -176,15 +176,15 @@ class Tyefi:
     def __init__(self):
         # self.display = display.Display(":0")
         # win = Xlib.protocol.request.CreateWindow(self.display.display)
-        self.__moode = Moode()
+        self.__moode: Moode = None
         self.__loop = aio.get_event_loop()
         self.__task_queue = aio.Queue()
         self.__state = TyefiState.INIT
         self.__ui_proc = None
-        self.__backup_cam = VideoCamera(name="backup_cam")
+        self.__backup_cam: V = None
         self.env = TyefiEnv()
-        self.__alsa = None
-        self.__mpd = None
+        self.__alsa: ALSA = None
+        self.__mpd: MPD = None
         if self.env.get_bool("VOLUME_ROT_ENABLED"):
             self.volume_rot = RotaryEncoder(
                 self.env.get_int("GPIO_VOLUME_A"),
@@ -221,22 +221,25 @@ class Tyefi:
     async def __startup(self):
         print("tyefi: starting up")
         await self.__init_mpd()
+        self.__moode = Moode(self.__mpd)
+        if self.__moode.is_muted:
+            self.__mpd.set_mute(True)
+        await self.__init_video()
         
     async def __init_mpd(self):
         self.__mpd = MPD()
         if not await self.__mpd.connect():
             error("failed to connect to MPD")
-        status = await self.__mpd.get_status()
         log(f"MPD volume: {await self.__mpd.get_volume()}")
         await self.__mpd.get_stats()
         
     async def __init_video(self):
-        if not self.__backup_cam.open():
-            error("failed to open backup camera")
-        else:
-            log("backup camera opened")
+        self.__backup_cam = VideoCamera(name="backup_cam")
+        # if not self.__backup_cam.open():
+        #     error("failed to open backup camera")
+        # else:
+        #     log("backup camera opened")
             
-        
     def __init_alsa(self):
         self.__alsa = ALSA()
         

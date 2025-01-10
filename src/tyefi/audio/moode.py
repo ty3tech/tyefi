@@ -1,14 +1,20 @@
 from tyefi.__init__ import *
+from tyefi.audio.mpd import MPD
 import sqlite3
 
 
 class Moode:
-    def __init__(self):
+    def __init__(self, mpd: MPD=None):
         self.db = sqlite3.connect('/var/local/www/db/moode-sqlite3.db')
         self.db.row_factory = sqlite3.Row
         self.db.text_factory = str
         self.db_cursor = self.db.cursor()
-        self.volume_step = 2
+        self.__mpd = mpd
+        
+        if self.__mpd:
+            self.volume_step = self.__mpd.volume_step
+        else:
+            self.volume_step = 2
         # "SELECT value FROM cfg_system WHERE param IN ('volknob','volmute','amixname','mpdmixer','cardnum','volume_mpd_max')"
     
     def get_volume(self):
