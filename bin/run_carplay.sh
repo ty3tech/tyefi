@@ -44,4 +44,5 @@ fi
 
 echo "running carplay on DISPLAY=$DISPLAY at SCREEN_RES=$SCREEN_RES"
 
-xinit "$TYEFI_ROOT/bin/carplay.appimage" -geometry "$SCREEN_RES"
+"$TYEFI_ROOT/bin/carplay.appimage"
+# xinit "$TYEFI_ROOT/bin/carplay.appimage" -geometry "$SCREEN_RES"

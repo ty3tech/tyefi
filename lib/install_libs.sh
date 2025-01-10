@@ -49,7 +49,25 @@ echo "TYEFI_ROOT set to $TYEFI_ROOT"
 source "$TYEFI_ROOT/tools/util.sh"
 CWD="$TYEFI_ROOT/lib"
 BUILD_DIR="$CWD/__build"
+PY_ENV="$TYEFI_ROOT/.venv"
+PY_BIN="$PY_ENV/bin"
+CARPLAY_ROOT="$CWD/carplay"
+DSPTOOLKIT_ROOT="$CWD/hifiberry-dsp"
 
+
+if [[ ! -d "$PY_ENV" ]]; then
+    info "installing python virtual environment at $PY_ENV"
+    sudo python3 -m venv --system-site-packages "$PY_ENV"
+else
+    verbose "python virtual environment already exists at $PY_ENV"
+fi
+
+if [[ -z "$VIRTUAL_ENV" ]]; then
+    echo "activating python virtual environment"
+    source "$PY_BIN/activate"
+else
+    echo "python virtual environment already activated"
+fi
 
 
 check_for_newer() {
@@ -162,7 +180,6 @@ date > "$BUILD_DIR/build_time"
 
 
 
-DSPTOOLKIT_ROOT="$TYEFI_ROOT/lib/hifiberry-dsp"
 echo "DSPTOOLKIT_ROOT set to $DSPTOOLKIT_ROOT"
 
 if [[ ! -d "$DSPTOOLKIT_ROOT" ]]; then
@@ -172,10 +189,10 @@ if [[ ! -d "$DSPTOOLKIT_ROOT" ]]; then
 fi
 
 echo "installing dsptoolkit"
-"$TYEFI_ROOT/.venv/bin/pip3" install -e "$CWD/hifiberry-dsp"
+# "$TYEFI_ROOT/.venv/bin/pip3" install -e "$CWD/hifiberry-dsp"
+import "$DSPTOOLKIT_ROOT/install-dsptoolkit"
 
 
-CARPLAY_ROOT="$CWD/carplay"
 echo "installing react carplay package"
 import "$CARPLAY_ROOT/setup-tyefi.sh"
 
