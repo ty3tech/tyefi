@@ -1,7 +1,6 @@
 #!/usr/bin/bash
 
 
-
 echo "DSPTOOLKIT_ROOT set to $DSPTOOLKIT_ROOT"
 
 if [[ ! -d "$DSPTOOLKIT_ROOT" ]]; then

@@ -9,7 +9,7 @@ if [[ -f /etc/systemd/system/tyefi.service ]]; then
     sudo systemctl daemon-reload
 fi
 
-sudo cp "$TYEFI_ROOT/etc/systemd/system/tyefi.service" /etc/systemd/system/tyefi.service
+sudo cp "$TYEFI_ROOT/root/etc/systemd/system/tyefi.service" /etc/systemd/system/tyefi.service
 sudo systemctl daemon-reload
 sudo systemctl enable tyefi
 sudo systemctl start tyefi

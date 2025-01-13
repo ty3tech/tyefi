@@ -7,7 +7,7 @@
         {
             "name": "sigmatcpserver",
             "type": "debugpy",
-            "python": "/home/tye/src/tyefi/lib/hifiberry-dsp/.venv/bin/python3",
+            "python": "/home/tye/src/tyefi/.venv/bin/python3",
             "envFile": "${workspaceFolder}/.env",
             "request": "launch",
             "program": "/home/tye/src/tyefi/lib/hifiberry-dsp/bin/sigmatcpserver",
