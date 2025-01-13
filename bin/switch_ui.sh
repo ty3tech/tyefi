@@ -10,9 +10,9 @@ determine_current_ui() {
     else
         warn "unable to determine current UI, looking for running processes"
 
-        MOODE_PID=$(pidof "chromium-browser")
+        MOODE_PID=$(pgrep -f chromium-browser)
         if [ -z "$MOODE_PID" ]; then
-            CARPLAY_PID=$(pidof "carplay.appimage")
+            CARPLAY_PID=$(pgrep -f carplay.appimage)
             if [ -z "$CARPLAY_PID" ]; then
                 warn "unable to find active process for chromium or carplay"
             else

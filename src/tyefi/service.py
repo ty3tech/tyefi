@@ -182,7 +182,7 @@ class Tyefi:
         self.__task_queue = aio.Queue()
         self.__state = TyefiState.INIT
         self.__ui_proc = None
-        self.__backup_cam: V = None
+        self.__backup_cam: VideoCamera = None
         self.env = TyefiEnv()
         self.__alsa: ALSA = None
         self.__mpd: MPD = None
@@ -197,9 +197,8 @@ class Tyefi:
             )
             self.volume_rot.sw.pressed.on(self.__on_mute_pressed)
             self.volume_rot.rotate.on(self.__on_volume_changed)
-            self.__px_strip = PixelStrip(num=8, pin=self.env.get_int("GPIO_VOLUME_LIGHTS"))
-            self.__px_strip.begin()
-            self.__update_volume_lights()
+            # self.__px_strip = PixelStrip(num=8, pin=self.env.get_int("GPIO_VOLUME_LIGHTS"))
+            # self.__px_strip.begin()
         else:
             self.volume_rot = None
         
@@ -228,6 +227,7 @@ class Tyefi:
         self.__moode = Moode(self.__mpd)
         if self.__moode.is_muted:
             self.__mpd.set_mute(True)
+        self.__update_volume_lights()
         await self.__init_video()
         
     async def __init_mpd(self):
@@ -391,12 +391,12 @@ class Tyefi:
         if self.current_ui == TyefiUI.MOODE:
             current_volume = self.__moode.get_volume()
             pct = current_volume / 100.0
-            npx = int(self.__px_strip.numPixels() * pct)
-            for i in range(self.__px_strip.numPixels()):
-                if i < npx:
-                    self.__px_strip.setPixelColor(i, 255, 255, 255)
-                else:
-                    self.__px_strip.setPixelColor(i, 0, 0, 0)
+            # npx = int(self.__px_strip.numPixels() * pct)
+            # for i in range(self.__px_strip.numPixels()):
+            #     if i < npx:
+            #         self.__px_strip.setPixelColor(i, 255, 255, 255)
+            #     else:
+            #         self.__px_strip.setPixelColor(i, 0, 0, 0)
     
     @property
     def current_ui(self):
@@ -412,6 +412,7 @@ class Tyefi:
             if self.__ui_proc:
                 log("terminating current ui switch process")
                 self.__ui_proc.terminate()
+                self.__ui_proc = None
             
             if TyefiUI.is_valid(ui):
                 log(f"switching ui from {self.current_ui} to {ui}")

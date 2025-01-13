@@ -1,0 +1,15 @@
+[Unit]
+Description=SigmaTCP Server for HiFiBerry DSP
+Wants=network-online.target
+After=network.target network-online.target
+
+[Service]
+Type=simple
+User=tye
+Group=tye
+Environment="TYEFI_ROOT=/home/tye/src/tyefi"
+ExecStart=/home/tye/src/tyefi/.venv/bin/python3 /home/tye/src/tyefi/lib/hifiberry-dsp/bin/sigmatcpserver -v
+StandardOutput=journal
+
+[Install]
+WantedBy=multi-user.target

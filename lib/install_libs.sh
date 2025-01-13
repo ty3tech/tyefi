@@ -109,9 +109,9 @@ fi
 echo "TYEFI_ROOT set to $TYEFI_ROOT"
 
 source "$TYEFI_ROOT/tools/util.sh"
+
 LIB_DIR="$TYEFI_ROOT/lib"
 BIN_DIR="$TYEFI_ROOT/bin"
-BUILD_DIR="$BIN_DIR/beget"
 PY_ENV="$TYEFI_ROOT/.venv"
 PY_BIN="$PY_ENV/bin"
 CARPLAY_ROOT="$LIB_DIR/carplay"
@@ -120,17 +120,26 @@ DSPTOOLKIT_ROOT="$LIB_DIR/hifiberry-dsp"
 
 if [[ ! -d "$PY_ENV" ]]; then
     info "installing python virtual environment at $PY_ENV"
-    sudo python3 -m venv --system-site-packages "$PY_ENV"
+    python3 -m venv --system-site-packages "$PY_ENV"
 else
     verbose "python virtual environment already exists at $PY_ENV"
 fi
 
-if [[ -z "$VIRTUAL_ENV" ]]; then
-    echo "activating python virtual environment"
-    source "$PY_BIN/activate"
-else
-    echo "python virtual environment already activated"
+if [[ ! -z "$VIRTUAL_ENV" && "$VIRTUAL_ENV" != "$PY_ENV" ]]; then
+    echo "deactivating existing virtual environment: $VIRTUAL_ENV"
+    deactivate
 fi
+
+if [[ -z "$VIRTUAL_ENV" ]]; then
+    source "$PY_BIN/activate"
+
+    if [[ "$VIRTUAL_ENV" != "$PY_ENV" ]]; then
+        echo "error activating virtual environment"
+        exit 1
+    fi
+fi
+
+echo "python virtual environment activated: $VIRTUAL_ENV"
 
 
 check_for_newer() {
@@ -162,39 +171,47 @@ check_for_newer() {
 }
 
 
-check_for_newer "$BUILD_DIR"
+begin_section() {
+    printf "\n\n--------------------------------------------------------------------------------\n"
+    echo "${1^^}"
+    echo "--------------------------------------------------------------------------------"
+}
 
-if [[ "$CANCEL_BUILD" -eq 1 ]]; then
-    if [[ "$FORCE_BUILD" -eq 1 ]]; then
-        warn "force build flag set, continuing build"
-    else
-        fatal "build dir is newer than source files, aborting install_libs until source files are updated.\nremove $BUILD_DIR/build_time or use -f to force a rebuild."
-    fi
-fi
+end_section() {
+    printf "--------------------------------------------------------------------------------\n\n"
+}
 
 
 if [[ $(($INSTALL_BEGET + $INSTALL_DSPTOOLKIT + $INSTALL_CARPLAY)) -eq 0 ]]; then
-    echo "installing all packages"
+    info "installing all packages"
     INSTALL_BEGET=1
     INSTALL_DSPTOOLKIT=1
     INSTALL_CARPLAY=1
 fi
 
 if [[ "$INSTALL_BEGET" -eq 1 ]]; then
-    info "installing beget"
+    begin_section "installing beget"
     import "$LIB_DIR/__install_beget.sh"
+    end_section
+else
+    verbose "skipping beget install"
 fi
 
 if [[ "$INSTALL_DSPTOOLKIT" -eq 1 ]]; then
-    info "installing dsptoolkit"
+    begin_section "installing dsptoolkit"
     import "$LIB_DIR/__install_dsptoolkit.sh"
+    end_section
+else
+    verbose "skipping dsptoolkit install"
 fi
 
 if [[ "$INSTALL_CARPLAY" -eq 1 ]]; then
-    info "installing carplay"
+    begin_section "installing carplay"
     import "$LIB_DIR/__install_carplay.sh"
+    end_section
+else
+    verbose "skipping carplay install"
 fi
 
 
-
-echo "install_libs finished"
+info "install_libs finished"
