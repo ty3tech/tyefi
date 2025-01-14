@@ -86,14 +86,14 @@ class MPD:
             print("Connection failed:", e)
             return False
         
-    async def disconnect(self):
+    def disconnect(self):
         try:
             if self.__client.connected:
-                await self.__client.disconnect()
+                self.__client.disconnect()
                 log("Disconnected from MPD")
                 return True
         except Exception as ex:
-            error("failed to disconnect MPD client")
+            error("failed to disconnect MPD client", ex)
         return False
     
     async def get_status(self) -> dict:
@@ -121,8 +121,7 @@ class MPD:
             return await self.connect()
         return True
     
-    async def dispose(self):
+    def dispose(self):
         if self.__client.connected:
-            if not await self.disconnect():
-                error("failed to disconnect MPD client")
+            self.disconnect()
         

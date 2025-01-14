@@ -1,11 +1,14 @@
 from math import nan
 import stat
+import time
 
 from tyefi.__init__ import *
 
 import asyncio as aio
 import alsaaudio
 from beget.pi.io import IOPin, IOPull, IOSwitch, RotaryEncoder, IOButton, gpio_dispose
+from beget.pi.px import PxStrip, PxColor
+from beget.pi.hw import HwInfo
 import subprocess
 from dotenv import Dotenv
 
@@ -128,10 +131,8 @@ class TyefiEnv(Dotenv):
         
         for key in self:
             if not key in os.environ:
-                log("adding venv var: {key}={self[key]} to os.environ")
+                verbose("adding venv var: {key}={self[key]} to os.environ")
                 os.environ[key] = self[key]
-            else:
-                log(f".env var {key} already in os.environ")
 
     def has_key(self, key: str):
         return key in self.keys()
@@ -177,6 +178,7 @@ class Tyefi:
     def __init__(self):
         # self.display = display.Display(":0")
         # win = Xlib.protocol.request.CreateWindow(self.display.display)
+        self.__hw = HwInfo()
         self.__moode: Moode = None
         self.__loop = aio.get_event_loop()
         self.__task_queue = aio.Queue()
@@ -197,8 +199,11 @@ class Tyefi:
             )
             self.volume_rot.sw.pressed.on(self.__on_mute_pressed)
             self.volume_rot.rotate.on(self.__on_volume_changed)
-            # self.__px_strip = PixelStrip(num=8, pin=self.env.get_int("GPIO_VOLUME_LIGHTS"))
-            # self.__px_strip.begin()
+            try:
+                self.__px_strip = PxStrip(dev_name=self.env.get_str("PX_DEV_NAME"), led_count=self.env.get_int("PX_LED_COUNT"))
+                self.__px_strip.clear()
+            except Exception as ex:
+                error(f"failed to initialize pixel strip: {ex}", ex)
         else:
             self.volume_rot = None
         
@@ -223,6 +228,7 @@ class Tyefi:
     
     async def __startup(self):
         print("tyefi: starting up")
+        self.__hw.update_all()
         await self.__init_mpd()
         self.__moode = Moode(self.__mpd)
         if self.__moode.is_muted:
@@ -286,6 +292,10 @@ class Tyefi:
                         error(f"error executing task: {task}", ex)
                     finally:
                         self.__task_queue.task_done()
+                        
+                if time.time() - self.__hw.last_update >= 5:
+                    self.__hw.update_all()
+                    verbose(f"hw_info updated:\n{self.__hw}")
 
                 await aio.sleep(.01)
             except aio.CancelledError or aio.exceptions.CancelledError:
@@ -391,12 +401,8 @@ class Tyefi:
         if self.current_ui == TyefiUI.MOODE:
             current_volume = self.__moode.get_volume()
             pct = current_volume / 100.0
-            # npx = int(self.__px_strip.numPixels() * pct)
-            # for i in range(self.__px_strip.numPixels()):
-            #     if i < npx:
-            #         self.__px_strip.setPixelColor(i, 255, 255, 255)
-            #     else:
-            #         self.__px_strip.setPixelColor(i, 0, 0, 0)
+            npx = int(self.__px_strip.led_count * pct)
+            self.__px_strip.set_range(0, npx, (PxColor(200, 200, 200), PxColor(200, 0, 0)))
     
     @property
     def current_ui(self):

@@ -5,6 +5,17 @@
     "version": "0.2.0",
     "configurations": [
         {
+            "name": "tyefi",
+            "type": "debugpy",
+            "python": "/home/tye/src/tyefi/.venv/bin/python3",
+            "envFile": "${workspaceFolder}/.env",
+            "request": "launch",
+            "program": "/home/tye/src/tyefi/src/bin/tyefi",
+            "console": "integratedTerminal",
+            "args": [],
+            "justMyCode": false
+        },
+        {
             "name": "sigmatcpserver",
             "type": "debugpy",
             "python": "/home/tye/src/tyefi/.venv/bin/python3",
@@ -12,7 +23,8 @@
             "request": "launch",
             "program": "/home/tye/src/tyefi/lib/hifiberry-dsp/bin/sigmatcpserver",
             "console": "integratedTerminal",
-            "args": ["--alsa", "-v"]
+            "args": ["--alsa", "-v"],
+            "justMyCode": false
         }
     ]
 }
