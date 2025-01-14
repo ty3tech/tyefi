@@ -4,7 +4,13 @@ echo "BEGET: python virtual environment activated: $VIRTUAL_ENV"
 
 
 BUILD_DIR="$BIN_DIR/__build"
-check_for_newer "$BUILD_DIR"
+PKG_DIR="$BUILD_DIR/src/beget"
+
+if [[ -d "$BUILD_DIR" ]]; then
+    check_for_newer "$BUILD_DIR"
+else
+    verbose "no build dir found at $BUILD_DIR"
+fi
 
 if [[ "$CANCEL_BUILD" -eq 1 ]]; then
     if [[ "$FORCE_BUILD" -eq 1 ]]; then
@@ -25,9 +31,10 @@ if [[ -d "$BUILD_DIR" ]]; then
     rm -rf "$BUILD_DIR"
 fi
 
-mkdir "$BUILD_DIR"
+mkdir -p "$PKG_DIR"
 touch "$BUILD_DIR/setup.py"
 touch "$BUILD_DIR/requirements.txt"
+touch "$PKG_DIR/__init__.py"
 
 
 for pkg in "${packages[@]}"; do
@@ -69,16 +76,13 @@ setup(name='beget',
     author='tye',
     author_email='tye@begottenmedia.com',
     license='MIT',
-    packages=find_namespace_packages('beget.*'),
-    package_dir={"":"src/beget"},
-    zip_safe=False
 )
 EOF
 
 
 info installing beget package
 
-"$PY_BIN/pip3" install -r "$BUILD_DIR/requirements.txt" $BUILD_DIR
+"$PY_BIN/pip3" install -r "$BUILD_DIR/requirements.txt" "$BUILD_DIR"
 
 verbose "updating build time"
 date > "$BUILD_DIR/build_time"

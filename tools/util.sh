@@ -22,6 +22,36 @@ ANSI_RESET="\e[0m"
 
 echo "loading utility functions"
 
+
+function try()
+{
+    [[ $- = *e* ]]; SAVED_OPT_E=$?
+    set +e
+}
+
+function throw()
+{
+    exit $1
+}
+
+function catch()
+{
+    export ex_code=$?
+    (( $SAVED_OPT_E )) && set +e
+    return $ex_code
+}
+
+function throwErrors()
+{
+    set -e
+}
+
+function ignoreErrors()
+{
+    set +e
+}
+
+
 SCOPE_CMD=$ENTRY_CMD
 SCOPE_DEPTH=0
 
@@ -90,9 +120,16 @@ tcd() {
 }
 
 cwd() {
-    CWD="$(dirname "${BASH_SOURCE[$SCOPE_DEPTH]}")"
-    export CWD
-    echo "$CWD"
+
+    if [[ -z "$1" && "$1" == "-s" ]]; then
+        CWD="$(dirname "${BASH_SOURCE[$SCOPE_DEPTH]}")"
+        export CWD
+        echo "$CWD"
+    else
+        CWD=$(realpath $(pwd))
+        export CWD
+        echo "$CWD"
+    fi
 }
 
 envar() {
@@ -274,20 +311,42 @@ venv_deactivate () {
 }
 
 venv_activate () {
-    if [[ -n "$VIRTUAL_ENV" ]]; then
-        log "venv $VIRTUAL_ENV is already active, it must be deactivated before activating another"
-        # if [ "${1:-}" = "deactivate" ] ; then
-        #     venv_deactivate
-        # else
-        #     error "a venv is already active, it must be deactivated before activating another"
-        # fi
-    else
-        log "activating py venv $GTRPAL_DIR/.venv"
-        source "$GTRPAL_DIR"/.venv/bin/activate
+    env="$1"
 
-        log "PATH=$PATH"
+    if [[ -z "$env" ]]; then
+        CWD=$(cwd)
+        verbose "checking for venv from CWD: $CWD/.venv"
+        if [[ -d "$CWD/.venv" ]]; then
+            env="$CWD/.venv"
+            info "using relative venv: $env"
+        else
+            error "venv_activate requires a venv argument"
+            return 1
+        fi
     fi
-    
+
+    if [[ -n "$VIRTUAL_ENV" ]]; then
+        if [[ "$VIRTUAL_ENV" == "$env" ]]; then
+            log "venv $VIRTUAL_ENV is already active"
+            return 0
+        else
+            warn "venv '$VIRTUAL_ENV' is already active, it must be deactivated before activating another"
+            venv_deactivate
+            if [[ -n "$VIRTUAL_ENV" ]]; then
+                error "venv $VIRTUAL_ENV is still active after deactivation"
+                return 1
+            fi
+        fi
+    fi
+
+    if [[ -f "$env/bin/activate" ]]; then
+        log "activating py venv $env"
+        source "$env/bin/activate"
+        return 0
+    else
+        error "venv_activate could not find activate script at $env/bin/activate"
+        return 1
+    fi
 }
 
 capture() {
@@ -310,3 +369,36 @@ check_for_errors() {
     done
 }
 
+install_aptdeps() {
+    if [[ -z "$1" ]]; then
+        error "install_aptdeps requires a depsfile argument"
+    else    
+        depsfile="$1"
+        
+        if [ -f "$depsfile" ]; then
+            verbose "loading apt dependencies"
+            apt_deps="$(cat "$depsfile")"
+
+            # uncomment to install one-by-one
+            # for  dep in $apt_deps; do
+            #     echo "installing apt dependency $dep"
+            # done
+
+            # uncomment to install all at once
+            info "installing apt dependencies: $apt_deps"
+            sudo apt-get install -y $apt_deps
+        else
+            warn "no aptdeps file found at $depsfile"
+        fi
+    fi
+}
+
+begin_section() {
+    printf "\n\n================================================================================\n"
+    echo "${1^^}"
+    echo "================================================================================"
+}
+
+end_section() {
+    printf "================================================================================\n\n"
+}
