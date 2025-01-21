@@ -22,3 +22,6 @@
 [submodule "lib/beget_micro"]
 	path = lib/beget_micro
 	url = git@github.com:tye-begotten/beget_micro.git
+[submodule "lib/rpi5_piolib"]
+	path = lib/rpi5_piolib
+	url = git@github.com:tye-begotten/rpi5_piolib.git
