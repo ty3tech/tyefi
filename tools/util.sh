@@ -402,3 +402,94 @@ begin_section() {
 end_section() {
     printf "================================================================================\n\n"
 }
+
+
+check_for_newer() {
+    if [[ -d "$1" ]]; then
+        src_dir="$1"    
+        # verbose "comparing with src_dir: $src_dir"
+    else
+        error "no src_dir directory found at $1"
+        export CANCEL_BUILD=1
+        return 2
+    fi
+    
+    if [[ -d "$2" ]]; then
+        dst_dir="$2"
+
+        if [[ -f "$dst_dir/build_time" ]]; then
+            src_build_file="$dst_dir/build_time"
+            src_build_time=$(cat "$src_build_file")
+            verbose "comparing with build_time file: $src_build_file: $src_build_time"
+        # else
+        #     verbose "no build_time found at $dst_dir/build_time, comparing with individual files in dst_dir: $dst_dir"
+        fi
+    elif [[ -f "$2" ]]; then
+        file_name=$(basename "$2")
+        if [[ "$file_name" == "build_time" ]]; then
+            src_build_file="$2"
+            src_build_time=$(cat "$src_build_file")
+            # verbose "comparing with build_time file: $2"
+        fi
+    else
+        error "no dst_dir directory or build_time found at $2"
+        export CANCEL_BUILD=1
+        return 3
+    fi
+
+    if [[ -z "$3" ]]; then
+        # verbose "no pattern specified, searching *.*"
+        pattern="*.*"
+    else
+        pattern="$3"
+        # verbose "search pattern: $pattern specified"
+    fi
+
+    NEWER_FILES=()
+
+    if [[ -n "$src_build_time" ]]; then
+        # info "src_build_time is $src_build_time. checking for any files in $src_dir newer than $src_build_file"
+        # find "$dst_dir" -type f -newer "$src_build_file" -name "*.py"
+        dst_found=$(find "$src_dir" -type f -newer "$src_build_file" -name "$pattern")
+        read -ra dst_files <<< "$dst_found"
+        # verbose "found ${dst_files[@]} newer files in $dst_dir"
+
+        for dst_file in "${dst_files[@]}"; do
+            # verbose "found $dst_file"
+            NEWER_FILES+=("$dst_file")
+        done
+    else
+        # verbose "no src_build_time found at $src_dir/build_time, comparing individual file timestamps..."
+        src_files=$(find "$src_dir" -type f -name "$pattern")
+
+        # verbose "found ${src_files} files in $src_dir"
+
+        for src_file in "${src_files[@]}"; do
+            src_name=$(basename "$src_file")
+            rel_file=${src_file#"$src_dir/"}
+            dst_file="$dst_dir/$rel_file"
+            # verbose "searching for newer file: $dst_file"
+
+            dst_newer=$(find "$dst_file" -type f -newer "$src_file" -name "$src_name")
+            if [[ ! -z "$dst_newer" ]]; then
+                NEWER_FILES+=("$dst_newer")
+            fi
+        done
+    fi
+
+    if [[ "${#NEWER_FILES[@]}" -le 0 ]]; then
+        info "no newer files found in $src_dir"
+        NEWER_FILES_COUNT=0
+    else
+        NEWER_FILES_COUNT=${#NEWER_FILES[@]}
+        warn "$NEWER_FILES_COUNT newer files found in $src_dir:"
+        for newer_file in "${NEWER_FILES[@]}"; do
+            # log "      - $dst_file"
+            # log -e "\e[0;35;m$dst_file\e[0m"
+            log -e "\e[0;35m    > $newer_file\e[0m"
+        done
+    fi
+
+    export NEWER_FILES
+    return "$NEWER_FILES_COUNT"
+}

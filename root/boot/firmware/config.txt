@@ -7,3 +7,5 @@ dtoverlay=hifiberry-dac
 dtparam=i2c_arm=on
 dtparam=i2s=on
 dtparam=pciex1_gen=3
+
+dtoverlay=ws2812-pio,gpio=15,num_leds=24,dev_name=voleds
