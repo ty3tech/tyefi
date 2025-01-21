@@ -201,7 +201,8 @@ class Tyefi:
             self.volume_rot.rotate.on(self.__on_volume_changed)
             try:
                 self.__px_strip = PxStrip(dev_name=self.env.get_str("PX_DEV_NAME"), led_count=self.env.get_int("PX_LED_COUNT"))
-                self.__px_strip.clear()
+                self.__px_strip.set_all(PxColor(200, 0, 0))
+                # self.__px_strip.clear()
             except Exception as ex:
                 error(f"failed to initialize pixel strip: {ex}", ex)
         else:
@@ -293,9 +294,14 @@ class Tyefi:
                     finally:
                         self.__task_queue.task_done()
                         
-                if time.time() - self.__hw.last_update >= 5:
-                    self.__hw.update_all()
-                    verbose(f"hw_info updated:\n{self.__hw}")
+                self.__hw.update()
+                
+                if self.__hw.temp.value > 70:
+                    error(f"temperature is {self.__hw.temp.value}")
+                elif self.__hw.temp.value > 60:
+                    warn(f"temperature is {self.__hw.temp.value}")
+                elif time.time() - self.__hw.last_update >= 5:
+                    verbose(self.__hw.print_critical())
 
                 await aio.sleep(.01)
             except aio.CancelledError or aio.exceptions.CancelledError:
@@ -401,8 +407,12 @@ class Tyefi:
         if self.current_ui == TyefiUI.MOODE:
             current_volume = self.__moode.get_volume()
             pct = current_volume / 100.0
-            npx = int(self.__px_strip.led_count * pct)
-            self.__px_strip.set_range(0, npx, (PxColor(200, 200, 200), PxColor(200, 0, 0)))
+            lvl = int(0xff * pct)
+            
+            self.__px_strip.set_all(PxColor(lvl, lvl, lvl, lvl))
+            
+            # npx = int(self.__px_strip.led_count * pct)
+            # self.__px_strip.set_range(0, npx, (PxColor(200, 200, 200), PxColor(200, 0, 0)))
     
     @property
     def current_ui(self):

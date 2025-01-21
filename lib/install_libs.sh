@@ -4,6 +4,7 @@ FORCE_BUILD=0
 INSTALL_BEGET=0
 INSTALL_DSPTOOLKIT=0
 INSTALL_CARPLAY=0
+INSTALL_PIOLIB=0
 SHOW_HELP=0
 EXIT_CODE=0
 
@@ -32,7 +33,7 @@ do
 done
 
 
-TEMP=$(getopt -o 'hfbcd' --long '--help,--force,--beget,--dsptoolkit,--carplay' -n '$package' -- "$@")
+TEMP=$(getopt -o 'hfbcdp' --long '--help,--force,--beget,--dsptoolkit,--carplay,--pio' -n '$package' -- "$@")
 
 if [ $? -ne 0 ]; then
     echo 'invalid arguments, terminating...' >&2
@@ -63,6 +64,10 @@ while test $# -gt 0; do
             shift
             FORCE_BUILD=1
         ;;
+        -p|--pio)
+            export INSTALL_PIOLIB=1
+            shift
+        ;;
         -b|--beget)
             export INSTALL_BEGET=1
             shift
@@ -71,7 +76,7 @@ while test $# -gt 0; do
             export INSTALL_DSPTOOLKIT=1
             shift
             ;;
-            -c|--carplay)
+        -c|--carplay)
             export INSTALL_CARPLAY=1
             shift
         ;;
@@ -139,46 +144,69 @@ if [[ -z "$VIRTUAL_ENV" ]]; then
     fi
 fi
 
-echo "python virtual environment activated: $VIRTUAL_ENV"
 
 
 check_for_newer() {
-    verbose "checking for newer files in $1"
+    search_dir="$1"
+    verbose "checking for newer files in $search_dir"
 
     if [[ ! -d "$1" ]]; then
-        error "no directory found at $1"
+        error "no directory found at $search_dir"
         export CANCEL_BUILD=1
         return
     fi
 
-    if [[ ! -f "$1/build_time" ]]; then
-        warn "no build_time file found at $2"
-        export CANCEL_BUILD=0
+    if [[ -z "$2" ]]; then
+        build_file="$search_dir/build_time"
+    else
+        build_file="$2"
+    fi
+
+    if [[ -f "$build_file" ]]; then
+        verbose "build_time file found at $build_file"
+    else
+        error "no build_time file found at $build_file"
+        export CANCEL_BUILD=1
         return
     fi
-    build_file="$1/build_time"
+    
     build_time=$(cat "$build_file")
-    dst_files=$(find "$1" -type f -newer "$build_file" -name "*.py")
+
+    verbose "build_time is $build_time"
+    find "$search_dir" -type f -newer "$build_file" -name "*.py"
+    dst_files=$(find "$search_dir" -type f -newer "$build_file" -name "*.py")
 
     if [[ -z "$dst_files" ]]; then
         info "no files in $1 are newer than $build_time"
         export CANCEL_BUILD=0
     else
-        warn "files in $1 are newer than $build_time"
-        log $dst_files
+        warn "files in $search_dir are newer than $build_time:"
+        for dst_file in $dst_files; do
+            # log "      - $dst_file"
+            # log -e "\e[0;35;m$dst_file\e[0m"
+            log -e "\e[0;35m    > $dst_file\e[0m"
+        done
         export CANCEL_BUILD=1
     fi
 }
 
 
+echo "python virtual environment activated: $VIRTUAL_ENV"
 
 
-
-if [[ $(($INSTALL_BEGET + $INSTALL_DSPTOOLKIT + $INSTALL_CARPLAY)) -eq 0 ]]; then
+if [[ $((INSTALL_BEGET + INSTALL_DSPTOOLKIT + INSTALL_CARPLAY + INSTALL_PIOLIB)) -eq 0 ]]; then
     info "installing all packages"
     INSTALL_BEGET=1
     INSTALL_DSPTOOLKIT=1
     INSTALL_CARPLAY=1
+    INSTALL_PIOLIB=1
+fi
+
+
+if [[ "$INSTALL_PIOLIB" -eq 1 ]]; then
+    begin_section "installing rpi5_piolib"
+    pip3 install "$LIB_DIR/rpi5_piolib"
+    end_section
 fi
 
 if [[ "$INSTALL_BEGET" -eq 1 ]]; then

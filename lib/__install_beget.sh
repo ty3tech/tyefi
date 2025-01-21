@@ -4,10 +4,15 @@ echo "BEGET: python virtual environment activated: $VIRTUAL_ENV"
 
 
 BUILD_DIR="$BIN_DIR/__build"
+SITE_PKGS_DIR="$PY_ENV/lib/python3.11/site-packages/beget"
 PKG_DIR="$BUILD_DIR/src/beget"
 
 if [[ -d "$BUILD_DIR" ]]; then
-    check_for_newer "$BUILD_DIR"
+    # if we build with -e (editable) flag, the build dir will be newer than the source files
+    # otherwise, the site-packages dir will be newer
+
+    # check_for_newer "$BUILD_DIR"
+    check_for_newer "$SITE_PKGS_DIR" "$BUILD_DIR/build_time"
 else
     verbose "no build dir found at $BUILD_DIR"
 fi
@@ -86,4 +91,4 @@ info installing beget package
 
 verbose "updating build time"
 date > "$BUILD_DIR/build_time"
-
+date > "$SITE_PKGS_DIR/build_time"

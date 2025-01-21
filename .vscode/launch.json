@@ -25,6 +25,12 @@
             "console": "integratedTerminal",
             "args": ["--alsa", "-v"],
             "justMyCode": false
+        },
+        {
+            "type": "bashdb",
+            "request": "launch",
+            "name": "Bash-Debug (simplest configuration)",
+            "program": "${file}"
         }
     ]
 }
