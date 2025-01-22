@@ -67,6 +67,8 @@ for pkg in "${packages[@]}"; do
     verbose "adding pip dependencies to requirements.txt"
     cat "$pkg_path/pipdeps"
     cat "$pkg_path/pipdeps" >> "$BUILD_DIR/requirements.txt"
+
+    stamp_build_time "$pkg_path"
 done
 
 verbose creating setup.py for beget package
@@ -90,5 +92,5 @@ info installing beget package
 "$PY_BIN/pip3" install -r "$BUILD_DIR/requirements.txt" "$BUILD_DIR"
 
 verbose "updating build time"
-date > "$BUILD_DIR/build_time"
-date > "$SITE_PKGS_DIR/build_time"
+stamp_build_time "$BUILD_DIR"
+stamp_build_time "$SITE_PKGS_DIR"

@@ -120,7 +120,6 @@ tcd() {
 }
 
 cwd() {
-
     if [[ -z "$1" && "$1" == "-s" ]]; then
         CWD="$(dirname "${BASH_SOURCE[$SCOPE_DEPTH]}")"
         export CWD
@@ -132,20 +131,23 @@ cwd() {
     fi
 }
 
+# TODO: remove one of these and consolidate...
 envar() {
     if [[ -z "$1" ]]; then
         warn "ERROR: env requires a variable name"
-        exit 2
+        exit 1
     fi
+
     if [[ -z "$2" ]]; then
-        warn "ERROR: env requires a value"
-        exit 2
+        verbose "VAR: $1=${!1}"
+    else
+        verbose "VAR: $1=$2"
+        export "$1"="$2"
     fi
-    # log "this prints to the terminal" > /dev/tty
-    # log "exporting envar: $1=$2" >&2
-    verbose "ENVAR: $1=$2"
-    
-    export "$1"="$2"
+}
+
+var() {
+    envar "$@"
 }
 
 run() {
@@ -403,6 +405,27 @@ end_section() {
     printf "================================================================================\n\n"
 }
 
+stamp_build_time() {
+    if [[ -z "$1" ]]; then
+        build_dir=$(cwd)
+    else
+        build_dir="$1"
+    fi
+
+    if [[ -d "$build_dir" ]]; then
+        verbose "stamping build time to $build_dir"
+        if [[ -z "$BUILD_TIME" ]]; then
+            BUILD_TIME=$(date +%s)
+            export BUILD_TIME
+        fi
+        build_file="$build_dir/build_time"
+        echo "$BUILD_TIME" > "$build_file"
+        verbose "stamped build time $BUILD_TIME to $build_file"
+    else
+        error "no build directory found at $build_dir"
+        return 1
+    fi
+}
 
 check_for_newer() {
     if [[ -d "$1" ]]; then
@@ -431,10 +454,14 @@ check_for_newer() {
             src_build_time=$(cat "$src_build_file")
             # verbose "comparing with build_time file: $2"
         fi
+    elif [[ -z "$2" &&  -f "$1/build_time"  ]]; then
+        src_build_file="$1/build_time"
+        src_build_time=$(cat "$src_build_file")
     else
-        error "no dst_dir directory or build_time found at $2"
-        export CANCEL_BUILD=1
-        return 3
+        warn "no dst_dir directory specified or build_time found at $1. defaulting to assumption this is a first build."
+        export NEWER_FILES=()
+        export NEWER_FILES_COUNT=0
+        return $NEWER_FILES_COUNT
     fi
 
     if [[ -z "$3" ]]; then
@@ -478,7 +505,7 @@ check_for_newer() {
     fi
 
     if [[ "${#NEWER_FILES[@]}" -le 0 ]]; then
-        info "no newer files found in $src_dir"
+        verbose "no newer files found in $src_dir"
         NEWER_FILES_COUNT=0
     else
         NEWER_FILES_COUNT=${#NEWER_FILES[@]}

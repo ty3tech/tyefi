@@ -23,7 +23,6 @@ from tyefi.audio.mpd import MPD
 from tyefi.audio.moode import Moode
 from tyefi.video.ocv import VideoCamera
 # from tyefi.video.picam import VideoCamera
-from rpi_ws281x import PixelStrip
 
 
 
@@ -178,53 +177,57 @@ class Tyefi:
     def __init__(self):
         # self.display = display.Display(":0")
         # win = Xlib.protocol.request.CreateWindow(self.display.display)
-        self.__hw = HwInfo()
-        self.__moode: Moode = None
-        self.__loop = aio.get_event_loop()
-        self.__task_queue = aio.Queue()
-        self.__state = TyefiState.INIT
-        self.__ui_proc = None
-        self.__backup_cam: VideoCamera = None
-        self.env = TyefiEnv()
-        self.__alsa: ALSA = None
-        self.__mpd: MPD = None
-        if self.env.get_bool("VOLUME_ROT_ENABLED"):
-            self.volume_rot = RotaryEncoder(
-                self.env.get_int("GPIO_VOLUME_A"),
-                self.env.get_int("GPIO_VOLUME_B"),
-                self.env.get_int("GPIO_MUTE_SW"),
-                rot_bounce_time=0,
-                sw_active_state=False,
-                sw_bounce_time=.05
-            )
-            self.volume_rot.sw.pressed.on(self.__on_mute_pressed)
-            self.volume_rot.rotate.on(self.__on_volume_changed)
-            try:
-                self.__px_strip = PxStrip(dev_name=self.env.get_str("PX_DEV_NAME"), led_count=self.env.get_int("PX_LED_COUNT"))
-                self.__px_strip.set_all(PxColor(200, 0, 0))
-                # self.__px_strip.clear()
-            except Exception as ex:
-                error(f"failed to initialize pixel strip: {ex}", ex)
-        else:
-            self.volume_rot = None
-        
-        self.__cam_btn = IOButton(self.env.get_int("GPIO_CAM_BTN"))
-        self.__cam_btn.pressed.on(self.__toggle_camera)
-        
-        self.__cam_sw = IOSwitch(self.env.get_int("GPIO_CAM_SW"))
-        self.__cam_sw.activated.on(self.__show_camera)
-        self.__cam_sw.deactivated.on(self.__hide_camera)
-        
-        self.__ui_btn = IOButton(self.env.get_int("GPIO_UI_BTN"))
-        self.__ui_btn.pressed.on(self.__on_ui_btn_pressed)
-        
-        self.__pwr_btn = IOButton(self.env.get_int("GPIO_PWR_BTN"))
-        self.__pwr_btn.pressed.on(self.__on_pwr_btn_pressed)
-        
-        self.__alsa_card = None
-        self.__volume_mixer = None
-        self.__vol_task = None
-        self.__camera_task = None
+        try:
+            self.__hw = HwInfo()
+            self.__moode: Moode = None
+            self.__loop = aio.get_event_loop()
+            self.__task_queue = aio.Queue()
+            self.__state = TyefiState.INIT
+            self.__ui_proc = None
+            self.__backup_cam: VideoCamera = None
+            self.env = TyefiEnv()
+            self.__alsa: ALSA = None
+            self.__mpd: MPD = None
+            if self.env.get_bool("VOLUME_ROT_ENABLED"):
+                self.volume_rot = RotaryEncoder(
+                    self.env.get_int("GPIO_VOLUME_A"),
+                    self.env.get_int("GPIO_VOLUME_B"),
+                    self.env.get_int("GPIO_MUTE_SW"),
+                    rot_bounce_time=0,
+                    sw_active_state=False,
+                    sw_bounce_time=.05
+                )
+                self.volume_rot.sw.pressed.on(self.__on_mute_pressed)
+                self.volume_rot.rotate.on(self.__on_volume_changed)
+                try:
+                    self.__px_strip = PxStrip(piolib_gpio=self.env.get_int("GPIO_VOLUME_LIGHTS"), 
+                                              led_count=self.env.get_int("PX_LED_COUNT"), auto_update=False)
+                    # self.__px_strip.set_all(PxColor(200, 0, 0))
+                    self.__px_strip.clear()
+                except Exception as ex:
+                    error(f"failed to initialize pixel strip: {ex}", ex)
+            else:
+                self.volume_rot = None
+            
+            self.__cam_btn = IOButton(self.env.get_int("GPIO_CAM_BTN"))
+            self.__cam_btn.pressed.on(self.__toggle_camera)
+            
+            self.__cam_sw = IOSwitch(self.env.get_int("GPIO_CAM_SW"))
+            self.__cam_sw.activated.on(self.__show_camera)
+            self.__cam_sw.deactivated.on(self.__hide_camera)
+            
+            self.__ui_btn = IOButton(self.env.get_int("GPIO_UI_BTN"))
+            self.__ui_btn.pressed.on(self.__on_ui_btn_pressed)
+            
+            self.__pwr_btn = IOButton(self.env.get_int("GPIO_PWR_BTN"))
+            self.__pwr_btn.pressed.on(self.__on_pwr_btn_pressed)
+            
+            self.__alsa_card = None
+            self.__volume_mixer = None
+            self.__vol_task = None
+            self.__camera_task = None
+        except Exception as ex:
+            error("failed to initialize tyefi", ex)
         
     
     async def __startup(self):
@@ -303,6 +306,8 @@ class Tyefi:
                 elif time.time() - self.__hw.last_update >= 5:
                     verbose(self.__hw.print_critical())
 
+                self.__px_strip.update()
+
                 await aio.sleep(.01)
             except aio.CancelledError or aio.exceptions.CancelledError:
                 break
@@ -311,8 +316,6 @@ class Tyefi:
                 
         log("exiting main loop and shutting down")
 
-        self.__state = TyefiState.DISPOSING
-        
         await self.__dispose()
         
     def stop(self):
@@ -370,6 +373,7 @@ class Tyefi:
                 # self.__vol_task = asyncio.create_task(self.__change_volume(kwargs.get("dir")))
         except Exception as ex:
             error(f"failed to set volume: {ex}", ex)
+            self.__vol_task = None
     
     async def __change_volume(self, dir):
         try:
@@ -404,15 +408,29 @@ class Tyefi:
             self.__vol_task = None
     
     def __update_volume_lights(self):
-        if self.current_ui == TyefiUI.MOODE:
-            current_volume = self.__moode.get_volume()
-            pct = current_volume / 100.0
-            lvl = int(0xff * pct)
-            
-            self.__px_strip.set_all(PxColor(lvl, lvl, lvl, lvl))
-            
-            # npx = int(self.__px_strip.led_count * pct)
-            # self.__px_strip.set_range(0, npx, (PxColor(200, 200, 200), PxColor(200, 0, 0)))
+        # if self.current_ui == TyefiUI.MOODE:
+        current_volume = self.__moode.get_volume()
+        pct = current_volume / 100.0
+        lvl = int(200.0 * pct)
+        
+        # self.__px_strip.set_all(PxColor(lvl, lvl, lvl, lvl))
+        
+        npx = int(self.__px_strip.led_count * pct) + 1
+        
+        for i in range(0, self.__px_strip.led_count):
+            if i > npx:
+                self.__px_strip.set_pixel(i, PxColor(0, 0, 0))
+            elif i < 4:
+            # elif i < (self.__px_strip.led_count / 2):
+                self.__px_strip.set_pixel(i, PxColor(0, lvl, 0))
+            elif i < 6:
+            # elif i < ((self.__px_strip.led_count / 2) + (self.__px_strip.led_count / 4)):
+                self.__px_strip.set_pixel(i, PxColor(lvl, lvl, 0))
+            else:
+                self.__px_strip.set_pixel(i, PxColor(lvl, 0, 0))
+        
+        # self.__px_strip.update()
+        # self.__px_strip.set_range(0, npx, (PxColor(0, 200, 0), PxColor(200, 0, 0)))
     
     @property
     def current_ui(self):
@@ -441,12 +459,15 @@ class Tyefi:
             error(f"failed to switch ui: {ex}", ex)
     
     async def __dispose(self):
+        self.__state = TyefiState.DISPOSING
         print("tyefi is disposing resources and exiting")
+        if self.__loop:
+            self.__loop.stop()
         gpio_dispose()
         if self.__alsa:
             self.__alsa.dispose()
         if self.__mpd:
-            await self.__mpd.dispose()
+            self.__mpd.dispose()
         if self.__backup_cam:
             self.__backup_cam.dispose()
             
@@ -468,7 +489,15 @@ async def main():
         log("tyefi cancelled")
     except Exception as ex:
         error("unhandled exception in main", ex)
-    
+
+# def main():
+#     try:
+#         tyefi = Tyefi()
+#         aio.run(tyefi.run())
+#     except aio.CancelledError or aio.exceptions.CancelledError:
+#         log("tyefi cancelled")
+#     except Exception as ex:
+#         error("unhandled exception in main", ex)
 
 if __name__ == "__main__":
     aio.run(main())

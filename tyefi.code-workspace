@@ -10,12 +10,32 @@
 		}
 	],
 	"settings": {
-		"python.languageServer": "Pylance"
+		"python.languageServer": "Pylance",
+		"python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+		"python.envFile": "${workspaceFolder}/.env",
+		"python.autoComplete.extraPaths": [
+			"${workspaceFolder}/lib/rpi5_piolib",
+			"${workspaceFolder}/lib/beget",
+			"${workspaceFolder}/lib/beget_pi",
+			"${workspaceFolder}/lib/beget_ui",
+		],
+		"cmake.buildDirectory": "${workspaceFolder}/lib/rpi5_piolib/build",
+		"cmake.autoSelectActiveFolder": false,
+		"cmake.defaultActiveFolder": "${workspaceFolder}/lib/rpi5_piolib",
+		"files.associations": {
+			"ws2812.pio.h": "c",
+			"modsupport.h": "c",
+			"ws2812.h": "c",
+			"python.h": "c",
+			"piolib_python.h": "c",
+			"functional": "c"
+		},
 	},
 	"launch": {
 		"version": "0.2.0",
 		"configurations": [
 			
 		]
-	}
+	},
+	
 }
