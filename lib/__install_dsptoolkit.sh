@@ -21,4 +21,6 @@ else
     echo "installing dsptoolkit"
     # "$TYEFI_ROOT/.venv/bin/pip3" install -e "$CWD/hifiberry-dsp"
     import "$DSPTOOLKIT_ROOT/install-dsptoolkit-tyefi"
+
+    stamp_build_time "$DSPTOOLKIT_ROOT"
 fi

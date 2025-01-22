@@ -13,7 +13,8 @@
             "program": "/home/tye/src/tyefi/src/bin/tyefi",
             "console": "integratedTerminal",
             "args": [],
-            "justMyCode": false
+            "justMyCode": false,
+            "preLaunchTask": "build_tyefi"
         },
         {
             "name": "sigmatcpserver",

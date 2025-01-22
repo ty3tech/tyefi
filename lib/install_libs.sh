@@ -205,7 +205,8 @@ fi
 
 if [[ "$INSTALL_PIOLIB" -eq 1 ]]; then
     begin_section "installing rpi5_piolib"
-    pip3 install "$LIB_DIR/rpi5_piolib"
+    envar PIOLIB_ROOT "$LIB_DIR/rpi5_piolib"
+    import "$LIB_DIR/__install_piolib.sh"
     end_section
 fi
 

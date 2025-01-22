@@ -2,13 +2,15 @@
 
 INSTALL_PKG=0
 INSTALL_UNIT=0
+CHECK_FOR_NEWER=0
+FORCE_BUILD=
 
 if [[ -z "$TYEFI_ROOT" ]]; then
     echo "TYEFI_ROOT is not set, exiting..."
     exit 1
 fi
 
-while getopts "pua" OPTION
+while getopts "puaf" OPTION
 do
 	case $OPTION in
 		p)
@@ -22,6 +24,9 @@ do
             INSTALL_PKG=1
             INSTALL_UNIT=1
             ;;
+        f)
+            FORCE_BUILD="-f"
+            ;;
 		\?)
             echo "invalid option: $OPTION"
             exit 1
@@ -32,17 +37,25 @@ done
 
 
 
-if [[ $((INSTALL_PKG + INSTALL_UNIT)) -eq 0 ]]; then
-    echo "no options set, installing all..."
-    exit 1
-fi
-
 
 cd "$TYEFI_ROOT" || fatal "cannot cd to tyefi root: $TYEFI_ROOT, it does not exist"
 source "$TYEFI_ROOT/tools/util.sh"
 
 
+verbose "checking for modifications in libs..."
+
+
 # check for any newer source files in libs, and rebuild if necessary
+check_for_newer "./lib/rpi5_piolib"
+
+if [[ $NEWER_FILES_COUNT -gt 0 ]]; then
+    info "rebuilding rpi5_piolib, files have changed since last build..."
+    "$TYEFI_ROOT/lib/install_libs.sh" -p
+else
+    verbose "rpi5_piolib is up to date"
+fi
+
+
 TOTAL_NEWER_COUNT=0
 TOTAL_NEWER_FILES=()
 
@@ -58,11 +71,32 @@ if [[ "$TOTAL_NEWER_COUNT" -gt 0 ]]; then
         echo "  $file"
     done
     info "rebuilding beget libs..."
-    "$TYEFI_ROOT/lib/install_libs.sh -b"
+    "$TYEFI_ROOT/lib/install_libs.sh" -b $FORCE_BUILD
 else
     verbose "beget libs are up to date"
 fi
 
+
+
+if [[ $((INSTALL_PKG + INSTALL_UNIT)) -eq 0 ]]; then
+    echo "no options set, checking for and building any updated packages..."
+    CHECK_FOR_NEWER=1
+    # INSTALL_PKG=1
+    # exit 1
+fi
+
+SRC_ROOT="$TYEFI_ROOT/src"
+
+if [[ $CHECK_FOR_NEWER -eq 1 ]]; then
+    check_for_newer "$SRC_ROOT"
+
+    if [[ $NEWER_FILES_COUNT -gt 0 ]]; then
+        info "tyefi python package has been modified, rebuilding..."
+        INSTALL_PKG=1
+    else
+        verbose "tyefi python package is up to date, skipping build step"
+    fi
+fi
 
 if [[ "$INSTALL_PKG" -eq 1 ]]; then
     begin_section "installing tyefi python package"
@@ -70,7 +104,6 @@ if [[ "$INSTALL_PKG" -eq 1 ]]; then
     venv_activate '' || fatal "cannot activate python virtual environment"
 
     info "installing tyefi python package"
-    SRC_ROOT="$TYEFI_ROOT/src"
 
     if [[ -f "$SRC_ROOT/aptdeps" ]]; then
         verbose "installing aptdeps"
@@ -85,9 +118,12 @@ if [[ "$INSTALL_PKG" -eq 1 ]]; then
 
     info "successfully installed tyefi python package"
 
+    stamp_build_time "$SRC_ROOT"
+
     end_section
 fi
 
+# TODO: auto-update service unit when package changes unless forced off
 
 if [[ "$INSTALL_UNIT" -eq 1 ]]; then
     begin_section "installing tyefi service"

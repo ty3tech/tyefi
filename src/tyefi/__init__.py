@@ -1,3 +1,3 @@
-from tyefi.utils.ls import *
-from tyefi.utils.log import *
+from beget.core.fs import *
+from beget.core.log import *
 from tyefi.utils.linq import *
