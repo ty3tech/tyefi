@@ -1,10 +1,13 @@
 from math import nan
 import stat
 import time
+import math
 
+from beget.pi.px import PxAnim, PxAnimStep
 from tyefi.__init__ import *
 
 import asyncio as aio
+import threading
 import alsaaudio
 from beget.pi.io import IOPin, IOPull, IOSwitch, RotaryEncoder, IOButton, gpio_dispose
 from beget.pi.px import PxStrip, PxColor
@@ -24,10 +27,43 @@ from tyefi.audio.moode import Moode
 from tyefi.video.ocv import VideoCamera
 # from tyefi.video.picam import VideoCamera
 
+MAX_COLOR = 128
+
+vol_color_table = [
+    PxColor(0, MAX_COLOR, 0),
+    PxColor(MAX_COLOR / 4, MAX_COLOR, 0),
+    PxColor(MAX_COLOR / 3, MAX_COLOR, 0),
+    PxColor(MAX_COLOR / 2, MAX_COLOR, 0),
+    PxColor(MAX_COLOR, MAX_COLOR, 0),
+    PxColor(MAX_COLOR, MAX_COLOR / 2, 0),
+    PxColor(MAX_COLOR, MAX_COLOR / 4, 0),
+    PxColor(MAX_COLOR, 0, 0),
+]
+
+exp_table = [1.71, 6.38, 19.09, 53.59, 147.41, 402.42, 1095.63]
+EXP_LVL = 6
+
+
+# vol_color_table = [
+#     PxColor(0, 168, 0),
+#     PxColor(40, 168, 0),
+#     PxColor(80, 168, 0),
+#     PxColor(120, 168, 0),
+#     PxColor(168, 168, 0),
+#     PxColor(168, 140, 0),
+#     PxColor(168, 115, 0),
+#     PxColor(168, 0, 0),
+# ]
 
 
 TYEFI_ROOT = path(os.environ["TYEFI_ROOT"])
 CURRENT_UI_FILE = path(f"{os.environ['HOME']}/.tyefi_ui")
+
+MAIN_THREAD_ID = threading.get_ident()
+
+def is_on_main_thread():
+    return threading.get_ident() == MAIN_THREAD_ID
+
 
 def list_cards():
     print("Available sound cards:")
@@ -180,7 +216,7 @@ class Tyefi:
         try:
             self.__hw = HwInfo()
             self.__moode: Moode = None
-            self.__loop = aio.get_event_loop()
+            self.__loop = None
             self.__task_queue = aio.Queue()
             self.__state = TyefiState.INIT
             self.__ui_proc = None
@@ -188,6 +224,7 @@ class Tyefi:
             self.env = TyefiEnv()
             self.__alsa: ALSA = None
             self.__mpd: MPD = None
+            self.__vol_changes = aio.Queue()
             if self.env.get_bool("VOLUME_ROT_ENABLED"):
                 self.volume_rot = RotaryEncoder(
                     self.env.get_int("GPIO_VOLUME_A"),
@@ -226,9 +263,47 @@ class Tyefi:
             self.__volume_mixer = None
             self.__vol_task = None
             self.__camera_task = None
+
+            self.__mute_task = None
+            self.mute_anim = PxAnim(self.__px_strip, 
+                                    PxAnimStep(.25, [PxColor(0, 0, MAX_COLOR / 2)]),
+                                    PxAnimStep(.25, [PxColor.EMPTY]))
+            
+            
         except Exception as ex:
             error("failed to initialize tyefi", ex)
+    
+    @property
+    def is_muted(self):
+        if self.__moode:
+            if is_on_main_thread():
+                return self.__moode.get_mute(cached=True)
+            else:
+                return self.__moode.is_muted
+        elif self.__mpd:
+            return self.__mpd.is_muted
+        else:
+            error("unable to determine audio source of truth for is_muted")
+            return False
         
+    @property
+    def volume(self):
+        if self.__moode:
+            if is_on_main_thread():
+                return self.__moode.get_volume(cached=True)
+            else:
+                return self.__moode.volume
+        elif self.__mpd:
+            try:
+                f = asyncio.run_coroutine_threadsafe(self.__mpd.get_volume(), self.__loop)
+                return f.result(.1)
+            except TimeoutError as tex:
+                error(f"timeout getting mpd volume: {tex}")
+            except Exception as ex:
+                error(f"failed to get mpd volume: {ex}", ex)
+        else:
+            error("unable to determine audio source of truth for volume")
+        return 0
     
     async def __startup(self):
         print("tyefi: starting up")
@@ -269,6 +344,8 @@ class Tyefi:
             error(f"failed to open sound card {self.env.get_str('ALSA_CARD_NAME')}")
     
     async def run(self):
+        self.__loop = aio.get_running_loop()
+        threading.get_ident()
         await self.__startup()
         
         self.__state = TyefiState.RUNNING
@@ -306,7 +383,8 @@ class Tyefi:
                 elif time.time() - self.__hw.last_update >= 5:
                     verbose(self.__hw.print_critical())
 
-                self.__px_strip.update()
+                if not self.__px_strip.is_valid:
+                    self.__px_strip.update()
 
                 await aio.sleep(.01)
             except aio.CancelledError or aio.exceptions.CancelledError:
@@ -342,15 +420,32 @@ class Tyefi:
         else:
             return self.__show_camera()
 
-    async def __toggle_mute(self):
-        if self.__moode:
-            is_muted = self.__moode.toggle_mute()
-        if self.__mpd:
-            await self.__mpd.set_mute(is_muted)
-        self.__mute_task = None
+    async def __toggle_mute(self, is_muted=None):
+        try:
+            if is_muted == None:
+                is_muted = not self.is_muted
+                
+            if self.__moode:
+                self.__moode.set_mute(is_muted)
+
+            if self.__mpd:
+                if is_muted != None and is_muted == self.__mpd.is_muted:
+                    error(f"muted state of moode and mpd do not match, moode_muted={is_muted}, mpd_muted={self.__mpd.is_muted}")
+                
+                await self.__mpd.set_mute(is_muted)
+
+            self.__update_volume_lights()
+        except Exception as ex:
+            error("exception in __toggle_mute", ex)
+        finally:
+            self.__mute_task = None
 
     def __on_mute_pressed(self):
-        self.__mute_task = aio.ensure_future(self.__toggle_mute(), loop=self.__loop)
+        if self.__mute_task is not None:
+            error("__mute_task already running, wait for it to finish")
+        else:
+            info("__on_mute_pressed")
+            self.__mute_task = aio.ensure_future(self.__toggle_mute(), loop=self.__loop)
             
     def __on_pwr_btn_pressed(self):
         log("power button pressed, beginning shutdown process...")
@@ -363,37 +458,44 @@ class Tyefi:
         
     def __on_volume_changed(self, **kwargs):
         try:
-            if self.__vol_task != None and not self.__vol_task.done():
-                warn("voltask is still running, ignoring volume_changed")
-                return
-            else:
-                # self.__loop.call_soon_threadsafe(aio.create_task, )
-                # self.__task_queue.put_nowait(aio.ensure_future(self.__change_volume(kwargs.get("dir")), loop=self.__loop))
-                self.__vol_task = aio.ensure_future(self.__change_volume(kwargs.get("dir")), loop=self.__loop)
-                # self.__vol_task = asyncio.create_task(self.__change_volume(kwargs.get("dir")))
+            self.__vol_changes.put_nowait(kwargs.get("dir"))
+            if self.__vol_task == None or self.__vol_task.done():
+                self.__vol_task = aio.ensure_future(self.__change_volume(), loop=self.__loop)
         except Exception as ex:
             error(f"failed to set volume: {ex}", ex)
             self.__vol_task = None
     
-    async def __change_volume(self, dir):
+    async def __change_volume(self):
         try:
+            vol_changed = False
+            updated_volume = None
+            
             if self.current_ui == TyefiUI.MOODE:
-                if dir > 0:
-                    step = self.__moode.volume_step
-                elif dir < 0:
-                    step = -self.__moode.volume_step
-                else:
-                    warn("volume change direction is zero")
-                    step = 0
+                while not self.__vol_changes.empty():
+                    dir = await self.__vol_changes.get()
+                    if dir > 0:
+                        step = self.__moode.volume_step
+                    elif dir < 0:
+                        step = -self.__moode.volume_step
+                    else:
+                        warn("volume change direction is zero")
+                        step = 0
+                        
+                    if self.__moode.is_muted:
+                        self.__moode.set_mute(False)
+                    if self.__mpd.is_muted:
+                        await self.__mpd.set_mute(False)
                     
-                if self.__moode.is_muted:
-                    self.__moode.set_muted(False)
-                if self.__mpd.is_muted:
-                    await self.__mpd.set_mute(False)
+                    current_volume = self.__moode.get_volume()
                     
-                current_volume = self.__moode.update_volume(step)
-                await self.__mpd.set_volume(current_volume)
-                log(f"volume changed by: {step} to {current_volume}")
+                    if (current_volume < 100 and dir > 0) or (current_volume > 0 and dir < 0):
+                        updated_volume = self.__moode.update_volume(step)
+                        if updated_volume == current_volume:
+                            warn(f"volume didn't change from: {current_volume} in dir: {dir}")
+                        else:
+                            vol_changed = True
+                            # log(f"volume changed by: {step} to {current_volume}")
+                            await self.__mpd.set_volume(current_volume)
             elif self.current_ui == TyefiUI.CARPLAY:
                 # TODO: 
                 pass 
@@ -401,36 +503,67 @@ class Tyefi:
                 # TODO: 
                 pass 
             
-            self.__update_volume_lights()
+            if vol_changed:
+                self.__update_volume_lights(updated_vol=updated_volume)
         except Exception as ex:
             error(f"failed to set volume: {ex}", ex)
         finally:
-            self.__vol_task = None
-    
-    def __update_volume_lights(self):
-        # if self.current_ui == TyefiUI.MOODE:
-        current_volume = self.__moode.get_volume()
-        pct = current_volume / 100.0
-        lvl = int(200.0 * pct)
-        
-        # self.__px_strip.set_all(PxColor(lvl, lvl, lvl, lvl))
-        
-        npx = int(self.__px_strip.led_count * pct) + 1
-        
-        for i in range(0, self.__px_strip.led_count):
-            if i > npx:
-                self.__px_strip.set_pixel(i, PxColor(0, 0, 0))
-            elif i < 4:
-            # elif i < (self.__px_strip.led_count / 2):
-                self.__px_strip.set_pixel(i, PxColor(0, lvl, 0))
-            elif i < 6:
-            # elif i < ((self.__px_strip.led_count / 2) + (self.__px_strip.led_count / 4)):
-                self.__px_strip.set_pixel(i, PxColor(lvl, lvl, 0))
+            if self.__vol_changes.empty():
+                self.__vol_task = None
             else:
-                self.__px_strip.set_pixel(i, PxColor(lvl, 0, 0))
-        
-        # self.__px_strip.update()
-        # self.__px_strip.set_range(0, npx, (PxColor(0, 200, 0), PxColor(200, 0, 0)))
+                verbose("restarting __change_volume task")
+                self.__vol_task = aio.ensure_future(self.__change_volume(), loop=self.__loop)
+                
+    
+    def __update_volume_lights(self, updated_vol=None):
+        if self.is_muted:
+            if self.mute_anim.is_running:
+                warn("mute_anim is already running")
+            else:
+                self.mute_anim.run_async(reset=True)
+            return
+        elif self.mute_anim.is_running:
+            warn("mute_anim was running when not muted, stopping it")
+            self.mute_anim.stop()
+            
+        # if self.current_ui == TyefiUI.MOODE:
+        current_volume = updated_vol if updated_vol is not None else self.__moode.get_volume()
+            
+        if current_volume == 0:
+            self.__px_strip.clear()
+        else:
+            pct = current_volume / 100.0
+
+            # lvl_pct = math.expm1(11.09 * pct) / 0xffff
+            
+            lvl_pct = max(math.expm1(EXP_LVL * pct) / exp_table[EXP_LVL], .01)
+            # lvl = int(255.0 * lvl_pct)
+            
+            # info(f"lvl_pct={lvl_pct}")
+            
+            # self.__px_strip.set_all(PxColor(lvl, lvl, lvl, lvl))
+            npx = self.__px_strip.led_count * pct
+            if npx % 1 > .5:
+                npx += .5
+            npx = int(npx)
+            
+            for i in range(0, self.__px_strip.led_count):
+                if i > npx:
+                    self.__px_strip.set_pixel(i, PxColor.EMPTY)
+                else:
+                    self.__px_strip.set_pixel(i, vol_color_table[i] * lvl_pct)
+                    
+                # elif i < 4:
+                # # elif i < (self.__px_strip.led_count / 2):
+                #     self.__px_strip.set_pixel(i, PxColor(0, lvl, 0))
+                # elif i < 6:
+                # # elif i < ((self.__px_strip.led_count / 2) + (self.__px_strip.led_count / 4)):
+                #     self.__px_strip.set_pixel(i, PxColor(lvl, lvl, 0))
+                # else:
+                #     self.__px_strip.set_pixel(i, PxColor(lvl, 0, 0))
+            
+            # self.__px_strip.update()
+            # self.__px_strip.set_range(0, npx, (PxColor(0, 200, 0), PxColor(200, 0, 0)))
     
     @property
     def current_ui(self):

@@ -16,11 +16,22 @@ class Moode:
         else:
             self.volume_step = 2
         # "SELECT value FROM cfg_system WHERE param IN ('volknob','volmute','amixname','mpdmixer','cardnum','volume_mpd_max')"
+        self.__update_cache()
     
-    def get_volume(self):
-        self.db_cursor.execute("SELECT value FROM cfg_system WHERE param='volknob'")
-        row = self.db_cursor.fetchone()
-        return int(row['value'])
+    def __update_cache(self):
+        self.__is_muted = self.get_mute(cached=False)
+        self.__volume = self.get_volume(cached=False)
+        
+    @property
+    def volume(self):
+        return self.get_volume()
+    
+    def get_volume(self, cached=False):
+        if not cached:
+            self.db_cursor.execute("SELECT value FROM cfg_system WHERE param='volknob'")
+            row = self.db_cursor.fetchone()
+            self.__volume = int(row['value'])
+        return self.__volume
         
     def update_volume(self, step):
         self.db_cursor.execute("SELECT value FROM cfg_system WHERE param='volknob' OR param='volume_mpd_max'")
@@ -45,21 +56,29 @@ class Moode:
         self.db_cursor.execute("UPDATE cfg_system SET value='" + str(new_volume) + "' WHERE param='volknob'")
         self.db.commit()
         
-        return new_volume
+        self.__volume = new_volume
+        
+        return self.__volume
     
     @property
     def is_muted(self):
-        self.db_cursor.execute("SELECT value FROM cfg_system WHERE param='volmute'")
-        row = self.db_cursor.fetchone()
-        value = row['value']
-        return value == '1'
+        return self.get_mute()
     
-    def set_muted(self, mute: bool):
+    def get_mute(self, cached=False):
+        if not cached:
+            self.db_cursor.execute("SELECT value FROM cfg_system WHERE param='volmute'")
+            row = self.db_cursor.fetchone()
+            value = row['value']
+            self.__is_muted = value == '1'
+        return self.__is_muted
+    
+    def set_mute(self, mute: bool):
         value = '1' if mute else '0'
         info(f"moode {'muted' if mute else 'unmuted'}")
         self.db_cursor.execute(f"UPDATE cfg_system SET value='{value}' WHERE param='volmute'")
         self.db.commit()
+        self.__is_muted = mute
         return mute
     
     def toggle_mute(self):
-        return self.set_muted(not self.is_muted)
+        return self.set_mute(not self.is_muted)
