@@ -41,6 +41,7 @@ done
 cd "$TYEFI_ROOT" || fatal "cannot cd to tyefi root: $TYEFI_ROOT, it does not exist"
 source "$TYEFI_ROOT/tools/util.sh"
 
+venv_activate '' || fatal "cannot activate python virtual environment"
 
 verbose "checking for modifications in libs..."
 
@@ -101,8 +102,6 @@ fi
 if [[ "$INSTALL_PKG" -eq 1 ]]; then
     begin_section "installing tyefi python package"
         
-    venv_activate '' || fatal "cannot activate python virtual environment"
-
     info "installing tyefi python package"
 
     if [[ -f "$SRC_ROOT/aptdeps" ]]; then
