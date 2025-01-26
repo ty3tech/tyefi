@@ -14,7 +14,7 @@
             "console": "integratedTerminal",
             "args": [],
             "justMyCode": false,
-            "preLaunchTask": "build_tyefi"
+            "preLaunchTask": "build_tyefi",
         },
         {
             "name": "sigmatcpserver",
@@ -31,7 +31,8 @@
             "type": "bashdb",
             "request": "launch",
             "name": "Bash-Debug (simplest configuration)",
-            "program": "${file}"
+            "program": "${file}",
+            "justMyCode": false
         }
     ]
 }

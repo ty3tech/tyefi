@@ -1,5 +1,15 @@
 #!/bin/bash
 
+declare -rgx TRUE=0
+declare -rgx SUCCESS=0
+declare -rgx FALSE=1
+declare -rgx FAILURE=2
+
+# export TRUE
+# export FALSE
+# export SUCCESS
+# export FAILURE
+
 ANSI_START="\e["
 ANSI_NORMAL="0"
 ANSI_BOLD="1"
@@ -86,16 +96,15 @@ warn() {
 error() {
     if [[ -z "$1" ]]; then
         log -e "\e[1;31mERROR: unexpected error occured with no information\e[0m"
-        envar EXIT_CODE 2
+        # envar EXIT_CODE 2
     else
         log -e "\e[1;31mERROR: $1\e[0m"
-        
     fi
 
-    if [[ -n "$SCOPE_CMD" ]]; then
-        log "ending current command $SCOPE_CMD with exit code $EXIT_CODE"
-        end_cmd
-    fi
+    # if [[ -n "$SCOPE_CMD" ]]; then
+    #     log "ending current command $SCOPE_CMD with exit code $EXIT_CODE"
+    #     end_cmd
+    # fi
 }
 
 fatal() {
@@ -111,7 +120,7 @@ fatal() {
         envar EXIT_MSG "$1"
     fi
     log -e "\e[1;35mFATAL: $EXIT_MSG\e[0m"
-    exit $EXIT_CODE
+    exit "$EXIT_CODE"
 }
 
 tcd() {
@@ -405,6 +414,44 @@ end_section() {
     printf "================================================================================\n\n"
 }
 
+
+
+is_true() {
+    shopt -s nocasematch
+    
+    if [[ -z "$1" || "$1" =~ ^(true|yes|y|on|1)$ ]]; then
+        return 0
+    else
+        return
+    fi
+}
+
+is_false() {
+    shopt -s nocasematch
+    if [[ $1 =~ ^(false|no|n|off|0|)$ ]]; then
+        return 0
+    else
+        return
+    fi
+}
+
+is_success() {
+    if [[ $1 =~ ^(true|yes|y|on|0)$ ]]; then
+        return 0
+    else
+        return
+    fi
+}
+
+is_failure() {
+    shopt -s nocasematch
+    if [[ -z "$1" || "$1" =~ ^(false|no|n|off|[1-9]|)$ ]]; then
+        return 0
+    else
+        return
+    fi
+}
+
 stamp_build_time() {
     if [[ -z "$1" ]]; then
         build_dir=$(cwd)
@@ -427,96 +474,274 @@ stamp_build_time() {
     fi
 }
 
+# TODO: move build specific login in check_for_newer to check_for_newer_build
+# make check_for_newer generic file or dir comparison, and check_for_newer_build
+# will look for build_time files, etc. and pass proper args to check_for_newer
+: <<'COMMENT'
+checks for newer files and/or compares two directories depending on the input args
+
+  args:
+    $1[*src_dir]  - the root dir of the files to be checked against either a) arg $2[dst_dir] if present,
+                   or the 'build_time' file located in the src_dir, if present.
+                   if omitted, the current working directory will be checked for a build_time file.
+
+    $2[*dst_dir] - the destination dir to compare src_dir too. files will be compared based on
+                   relative path/name to the corresponding root dir (src_dir/dst_dir).
+                   if 'dst_dir' points to a build_time file, then that file will be used
+                   to compare timestamps with src_dir files.
+                   if omitted, src_dir files will be comared to the timestamp of the build_time
+                   file found at 'src_root/build_time' if it exists. else, it will fail.
+    
+    options:
+      -s: sets src_dir. (default: .)
+      -d: sets dst_dir. (default: NONE)
+      -p: sets the file pattern to glob. (default: *.*)
+COMMENT
 check_for_newer() {
-    if [[ -d "$1" ]]; then
-        src_dir="$1"    
-        # verbose "comparing with src_dir: $src_dir"
+    NEWER_FILES=()
+    NEWER_FILES_COUNT=0
+    pattern="*.*"
+    src_dir="$1"
+    dst_dir="$2"
+    RESULT=0
+    fresh_build=0
+
+    # Usage:
+    #     getopt <optstring> <parameters>
+    #     getopt [options] [--] <optstring> <parameters>
+    #     getopt [options] -o|--options <optstring> [options] [--] <parameters>
+
+    #     Parse command options.
+
+    #     Options:
+    #     -a, --alternative             allow long options starting with single -
+    #     -l, --longoptions <longopts>  the long options to be recognized
+    #     -n, --name <progname>         the name under which errors are reported
+    #     -o, --options <optstring>     the short options to be recognized
+    #     -q, --quiet                   disable error reporting by getopt(3)
+    #     -Q, --quiet-output            no normal output
+    #     -s, --shell <shell>           set quoting conventions to those of <shell>
+    #     -T, --test                    test for getopt(1) version
+    #     -u, --unquoted                do not quote the output
+
+    #     -h, --help                    display this help
+    #     -V, --version                 display version
+
+    echo "check_for_newer $*"
+
+    TEMP=$(getopt -o ':s:d:p:' -al '--src,--dst,--pattern' -n 'check_for_newer' -- "$@")
+
+    if [ $? -ne 0 ]; then
+        echo 'check_for_newer: invalid arguments, terminating...' >&2
+        RESULT=1
     else
-        error "no src_dir directory found at $1"
-        export CANCEL_BUILD=1
-        return 2
+        # Note the quotes around "$TEMP": they are essential!
+        eval set -- "$TEMP"
+        unset TEMP
+
+        while [ $# -ge 1 ]; do
+            case "$1" in
+                -s)
+                    src_dir="$2"
+                    shift
+                    shift
+                ;;
+                -d)
+                    dst_dir="$2"
+                    shift
+                    shift
+                ;;
+                -p)
+                    pattern="$2"
+                    shift
+                    shift
+                ;;
+                '--')
+                    shift
+                    break
+                ;;
+                :)
+                    error "Option -${1} requires an argument."
+                    RESULT=1
+                    shift
+                    break
+                ;;
+                *)
+                    error "Invalid option: -${1}."
+                    RESULT=1
+                    break
+                ;;
+            esac
+        done
+    fi
+
+    if is_success "$RESULT"; then
+        if [[ -f "$src_dir" ]]; then
+            file_name=$(basename "$src_dir")
+            if [[ "$file_name" == "build_time" ]]; then
+                src_build_file="$2"
+                src_build_time=$(cat "$src_build_file")
+                verbose "comparing with build_time file: $2"
+            else
+                error "src_file points to a file that is not build_time"
+                RESULT=1
+            fi
+        elif [[ ! -d "$src_dir" ]]; then
+            RESULT=1
+            error "no src_dir directory or build_tile found at $1"
+        fi
+    else
+        warn "check_for_newer failure 1, RESULT=$RESULT"
     fi
     
-    if [[ -d "$2" ]]; then
-        dst_dir="$2"
-
-        if [[ -f "$dst_dir/build_time" ]]; then
-            src_build_file="$dst_dir/build_time"
-            src_build_time=$(cat "$src_build_file")
-            verbose "comparing with build_time file: $src_build_file: $src_build_time"
-        # else
-        #     verbose "no build_time found at $dst_dir/build_time, comparing with individual files in dst_dir: $dst_dir"
-        fi
-    elif [[ -f "$2" ]]; then
-        file_name=$(basename "$2")
-        if [[ "$file_name" == "build_time" ]]; then
-            src_build_file="$2"
-            src_build_time=$(cat "$src_build_file")
-            # verbose "comparing with build_time file: $2"
-        fi
-    elif [[ -z "$2" &&  -f "$1/build_time"  ]]; then
-        src_build_file="$1/build_time"
-        src_build_time=$(cat "$src_build_file")
-    else
-        warn "no dst_dir directory specified or build_time found at $1. defaulting to assumption this is a first build."
-        export NEWER_FILES=()
-        export NEWER_FILES_COUNT=0
-        return $NEWER_FILES_COUNT
-    fi
-
-    if [[ -z "$3" ]]; then
-        # verbose "no pattern specified, searching *.*"
-        pattern="*.*"
-    else
-        pattern="$3"
-        # verbose "search pattern: $pattern specified"
-    fi
-
-    NEWER_FILES=()
-
-    if [[ -n "$src_build_time" ]]; then
-        # info "src_build_time is $src_build_time. checking for any files in $src_dir newer than $src_build_file"
-        # find "$dst_dir" -type f -newer "$src_build_file" -name "*.py"
-        dst_found=$(find "$src_dir" -type f -newer "$src_build_file" -name "$pattern")
-        read -ra dst_files <<< "$dst_found"
-        # verbose "found ${dst_files[@]} newer files in $dst_dir"
-
-        for dst_file in "${dst_files[@]}"; do
-            # verbose "found $dst_file"
-            NEWER_FILES+=("$dst_file")
-        done
-    else
-        # verbose "no src_build_time found at $src_dir/build_time, comparing individual file timestamps..."
-        src_files=$(find "$src_dir" -type f -name "$pattern")
-
-        # verbose "found ${src_files} files in $src_dir"
-
-        for src_file in "${src_files[@]}"; do
-            src_name=$(basename "$src_file")
-            rel_file=${src_file#"$src_dir/"}
-            dst_file="$dst_dir/$rel_file"
-            # verbose "searching for newer file: $dst_file"
-
-            dst_newer=$(find "$dst_file" -type f -newer "$src_file" -name "$src_name")
-            if [[ ! -z "$dst_newer" ]]; then
-                NEWER_FILES+=("$dst_newer")
+    if is_success "$RESULT"; then
+        if [[ -f "$dst_dir" ]]; then
+            verbose "build_time exists: $dst_dir"
+            file_name=$(basename "$dst_dir")
+            if [[ "$file_name" == "build_time" ]]; then
+                src_build_file="$dst_dir"
+                src_build_time=$(cat "$src_build_file")
+                verbose "comparing with build_time file: $src_build_file"
             fi
-        done
-    fi
-
-    if [[ "${#NEWER_FILES[@]}" -le 0 ]]; then
-        verbose "no newer files found in $src_dir"
-        NEWER_FILES_COUNT=0
+        elif [[ -d "$dst_dir" ]]; then
+            verbose "dst_dir exists: $dst_dir"
+            if [[ -f "$dst_dir/build_time" ]]; then
+                src_build_file="$dst_dir/build_time"
+                src_build_time=$(cat "$src_build_file")
+                verbose "comparing with build_time file: $src_build_file: $src_build_time"
+            else
+                verbose "no build_time found at $dst_dir/build_time, comparing with individual files in dst_dir: $dst_dir"
+            fi
+        elif [[ -f "$src_dir/build_time"  ]]; then
+            src_build_file="$src_dir/build_time"
+            src_build_time=$(cat "$src_build_file")
+            verbose "comparing with build_time file: $src_build_file"
+        else
+            warn "no dst_dir directory specified or build_time found at $1. defaulting to assumption this is a first build."
+            fresh_build=1
+        fi
     else
-        NEWER_FILES_COUNT=${#NEWER_FILES[@]}
-        warn "$NEWER_FILES_COUNT newer files found in $src_dir:"
-        for newer_file in "${NEWER_FILES[@]}"; do
-            # log "      - $dst_file"
-            # log -e "\e[0;35;m$dst_file\e[0m"
-            log -e "\e[0;35m    > $newer_file\e[0m"
-        done
+        warn "check_for_newer failure 2, RESULT=$RESULT"
+    fi
+    
+    if is_failure $RESULT; then
+        error "check_for_newer failure 3, RESULT=$RESULT"
+    elif is_true $fresh_build; then
+        verbose "fresh build detected, no comparison needed"
+        RESULT=0
+    else
+        # if [[ -z "$3" ]]; then
+        #     verbose "no pattern specified, searching *.*"
+        #     pattern="*.*"
+        # else
+        #     pattern="$3"
+        #     verbose "search pattern: $pattern specified"
+        # fi
+
+        if [[ -n "$src_build_time" ]]; then
+            info "src_build_time is $src_build_time. checking for any files in $src_dir newer than $src_build_file"
+            # find "$dst_dir" -type f -newer "$src_build_file" -name "*.py"
+            dst_found=$(find "$src_dir" -type f -newer "$src_build_file" -name "$pattern")
+            read -ra dst_files <<< "$dst_found"
+            # verbose "found ${dst_files[@]} newer files in $dst_dir"
+
+            for dst_file in "${dst_files[@]}"; do
+                # verbose "found $dst_file"
+                NEWER_FILES+=("$dst_file")
+            done
+        else
+            verbose "no src_build_time found at $src_dir/build_time, comparing individual file timestamps..."
+            src_files=$(find "$src_dir" -type f -name "$pattern")
+
+            # verbose "found ${src_files} files in $src_dir"
+
+            for src_file in "${src_files[@]}"; do
+                src_name=$(basename "$src_file")
+                rel_file=${src_file#"$src_dir/"}
+                dst_file="$dst_dir/$rel_file"
+                # verbose "searching for newer file: $dst_file"
+
+                dst_newer=$(find "$dst_file" -type f -newer "$src_file" -name "$src_name")
+                if [[ ! -z "$dst_newer" ]]; then
+                    NEWER_FILES+=("$dst_newer")
+                fi
+            done
+        fi
+
+        if [[ "${#NEWER_FILES[@]}" -le 0 ]]; then
+            verbose "no newer files found in $src_dir"
+            NEWER_FILES_COUNT=0
+        else
+            NEWER_FILES_COUNT=${#NEWER_FILES[@]}
+            warn "$NEWER_FILES_COUNT newer files found in $src_dir:"
+            for newer_file in "${NEWER_FILES[@]}"; do
+                # log "      - $dst_file"
+                # log -e "\e[0;35;m$dst_file\e[0m"
+                log -e "\e[0;35m    > $newer_file\e[0m"
+            done
+        fi
     fi
 
+    export RESULT
     export NEWER_FILES
+    export NEWER_FILES_COUNT
     return "$NEWER_FILES_COUNT"
+}
+
+check_for_newer_build() {
+    begin_section "check_for_newer_build: $*"
+    
+    check_for_newer "$@"
+
+    verbose "check_for_newer finished, RESULT=$RESULT"
+
+    var FORCE_BUILD
+    var CANCEL_BUILD
+
+    if is_failure "$RESULT"; then
+        error "check_for_newer failed with RESULT=$RESULT, canceling build"
+        CANCEL_BUILD=1
+    elif [[ $NEWER_FILES_COUNT -gt 0 ]]; then
+        error "detected modified build files, canceling build"
+        CANCEL_BUILD=1
+    else
+        info "build proceeding"
+        CANCEL_BUILD=0
+    fi
+
+    export CANCEL_BUILD
+
+
+
+    verify_build_result "$CANCEL_BUILD"
+
+    end_section "check_for_newer_build"
+
+    return $CANCEL_BUILD
+}
+
+verify_build_result() {
+    if [[ -z "$1" ]]; then
+        cancel_result="$CANCEL_BUILD"
+        verbose "using CANCEL_BUILD var $CANCEL_BUILD"
+    else
+        cancel_result="$1"
+        verbose "using input arg $1"
+    fi
+
+    if [[ -z "$cancel_result" ]]; then
+        warn "cancel_result is empty: $cancel_result, canceling build"
+        cancel_result=1
+        var cancel_result
+    fi
+
+    if is_false "$cancel_result"; then
+        verbose "build result is OK: $cancel_result"
+    else
+        if is_true $FORCE_BUILD; then
+            warn "build was canceled but FORCE_BUILD is set, continuing with build"
+        else
+            fatal "build result is FAIL: $cancel_result" "$cancel_result"
+        fi
+    fi
 }

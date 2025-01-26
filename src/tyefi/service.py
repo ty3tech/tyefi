@@ -27,7 +27,7 @@ from tyefi.audio.moode import Moode
 from tyefi.video.ocv import VideoCamera
 # from tyefi.video.picam import VideoCamera
 
-MAX_COLOR = 128
+MAX_COLOR = 254
 
 vol_color_table = [
     PxColor(0, MAX_COLOR, 0),
@@ -40,8 +40,8 @@ vol_color_table = [
     PxColor(MAX_COLOR, 0, 0),
 ]
 
-exp_table = [1.71, 6.38, 19.09, 53.59, 147.41, 402.42, 1095.63]
-EXP_LVL = 6
+exp_table = [1.71, 6.38, 19.09, 53.59, 147.41, 402.42, 1095.63, 2979.95, 8102.08]
+EXP_LVL = 5
 
 
 # vol_color_table = [
@@ -166,7 +166,7 @@ class TyefiEnv(Dotenv):
         
         for key in self:
             if not key in os.environ:
-                verbose("adding venv var: {key}={self[key]} to os.environ")
+                verbose(f"adding venv var: {key}={self[key]} to os.environ")
                 os.environ[key] = self[key]
 
     def has_key(self, key: str):
@@ -238,7 +238,8 @@ class Tyefi:
                 self.volume_rot.rotate.on(self.__on_volume_changed)
                 try:
                     self.__px_strip = PxStrip(piolib_gpio=self.env.get_int("GPIO_VOLUME_LIGHTS"), 
-                                              led_count=self.env.get_int("PX_LED_COUNT"), auto_update=False)
+                                              led_count=self.env.get_int("PX_LED_COUNT"), 
+                                              auto_update=False)
                     # self.__px_strip.set_all(PxColor(200, 0, 0))
                     self.__px_strip.clear()
                 except Exception as ex:
@@ -257,7 +258,7 @@ class Tyefi:
             self.__ui_btn.pressed.on(self.__on_ui_btn_pressed)
             
             self.__pwr_btn = IOButton(self.env.get_int("GPIO_PWR_BTN"))
-            self.__pwr_btn.pressed.on(self.__on_pwr_btn_pressed)
+            self.__pwr_btn.on_hold(2, self.__on_pwr_btn_pressed)
             
             self.__alsa_card = None
             self.__volume_mixer = None
@@ -266,7 +267,7 @@ class Tyefi:
 
             self.__mute_task = None
             self.mute_anim = PxAnim(self.__px_strip, 
-                                    PxAnimStep(.25, [PxColor(0, 0, MAX_COLOR / 2)]),
+                                    PxAnimStep(.25, [PxColor(0, 0, int(MAX_COLOR / 2))]),
                                     PxAnimStep(.25, [PxColor.EMPTY]))
             
             
@@ -311,7 +312,7 @@ class Tyefi:
         await self.__init_mpd()
         self.__moode = Moode(self.__mpd)
         if self.__moode.is_muted:
-            self.__mpd.set_mute(True)
+            await self.__mpd.set_mute(True)
         self.__update_volume_lights()
         await self.__init_video()
         
@@ -374,6 +375,7 @@ class Tyefi:
                     finally:
                         self.__task_queue.task_done()
                         
+                self.__pwr_btn.update()
                 self.__hw.update()
                 
                 if self.__hw.temp.value > 70:
@@ -383,8 +385,8 @@ class Tyefi:
                 elif time.time() - self.__hw.last_update >= 5:
                     verbose(self.__hw.print_critical())
 
-                if not self.__px_strip.is_valid:
-                    self.__px_strip.update()
+                # if not self.__px_strip.is_valid:
+                self.__px_strip.update()
 
                 await aio.sleep(.01)
             except aio.CancelledError or aio.exceptions.CancelledError:
@@ -454,6 +456,7 @@ class Tyefi:
     
     def __on_ui_btn_pressed(self):
         # self.__toggle_camera()
+        info("ui button pressed")
         self.switch_ui()
         
     def __on_volume_changed(self, **kwargs):
@@ -494,7 +497,7 @@ class Tyefi:
                             warn(f"volume didn't change from: {current_volume} in dir: {dir}")
                         else:
                             vol_changed = True
-                            # log(f"volume changed by: {step} to {current_volume}")
+                            # verbose(f"volume changed by: {step} to {current_volume}")
                             await self.__mpd.set_volume(current_volume)
             elif self.current_ui == TyefiUI.CARPLAY:
                 # TODO: 
@@ -514,16 +517,99 @@ class Tyefi:
                 verbose("restarting __change_volume task")
                 self.__vol_task = aio.ensure_future(self.__change_volume(), loop=self.__loop)
                 
+    def __update_volume_lights1(self, current_volume):
+        pct = current_volume / 100.0
+
+        # lvl_pct = math.expm1(11.09 * pct) / 0xffff
+        
+        lvl_pct = max(math.expm1(EXP_LVL * pct) / exp_table[EXP_LVL], .1)
+        # lvl = int(255.0 * lvl_pct)
+        
+        # info(f"lvl_pct={lvl_pct}")
+        
+        # self.__px_strip.set_all(PxColor(lvl, lvl, lvl, lvl))
+        npx = self.__px_strip.led_count * pct
+        if npx % 1 > .5:
+            npx += .5
+        npx = int(npx)
+        
+        for i in range(0, self.__px_strip.led_count):
+            if i > npx:
+                self.__px_strip.set_px(i, PxColor.EMPTY)
+            else:
+                self.__px_strip.set_px(i, vol_color_table[i] * lvl_pct)
+                
+            # elif i < 4:
+            # # elif i < (self.__px_strip.led_count / 2):
+            #     self.__px_strip.set_px(i, PxColor(0, lvl, 0))
+            # elif i < 6:
+            # # elif i < ((self.__px_strip.led_count / 2) + (self.__px_strip.led_count / 4)):
+            #     self.__px_strip.set_px(i, PxColor(lvl, lvl, 0))
+            # else:
+            #     self.__px_strip.set_px(i, PxColor(lvl, 0, 0))
+        
+        # self.__px_strip.update()
+        # self.__px_strip.set_range(0, npx, (PxColor(0, 200, 0), PxColor(200, 0, 0)))
+    
+    def __update_volume_lights2(self, current_volume):
+        pct = current_volume / 100.0
+
+        lvl_pct = max(math.expm1(EXP_LVL * pct) / exp_table[EXP_LVL], .1)
+        ptr_pct = lvl_pct + ((1.0 - lvl_pct) * .1)
+
+        npx = self.__px_strip.led_count * pct
+        if npx % 1 > .5:
+            npx += .5
+        npx = int(npx)
+        if npx >= len(vol_color_table):
+            npx = len(vol_color_table) - 1
+        
+        color = vol_color_table[npx] * lvl_pct
+        
+        for i in range(0, self.__px_strip.led_count):
+            if i > npx:
+                self.__px_strip.set_px(i, PxColor.EMPTY)
+            elif i == npx:
+                # full brightness for current position
+                self.__px_strip.set_px(i, vol_color_table[npx] * ptr_pct)
+            else:
+                self.__px_strip.set_px(i, color)
+                
+    def __update_volume_lights3(self, current_volume):
+        pct = current_volume / 100.0
+
+        lvl_pct = max(math.expm1(EXP_LVL * pct) / exp_table[EXP_LVL], .1)
+        ptr_pct = lvl_pct + ((1.0 - lvl_pct) * .1)
+
+        ptr_pct = self.__px_strip.led_count * pct
+        npx = int(ptr_pct)
+        ptr_pct = ptr_pct % 1
+
+        if current_volume == 100 or npx >= (len(vol_color_table) - 1):
+            color = vol_color_table[-1]
+        else:
+            prev_color = vol_color_table[npx]
+            next_color = vol_color_table[npx + 1]
+            color = prev_color.interpolate(next_color, ptr_pct)
+        
+        for i in range(0, self.__px_strip.led_count):
+            if i > npx:
+                self.__px_strip.set_px(i, PxColor.EMPTY)
+            elif i == npx:
+                # full brightness for current position
+                self.__px_strip.set_px(i, color * ptr_pct)
+            else:
+                self.__px_strip.set_px(i, color * lvl_pct)
+        
     
     def __update_volume_lights(self, updated_vol=None):
         if self.is_muted:
-            if self.mute_anim.is_running:
-                warn("mute_anim is already running")
-            else:
-                self.mute_anim.run_async(reset=True)
+            if not self.mute_anim.is_running:
+                # info("starting mute_anim")
+                self.mute_anim.start(reset=True)
             return
         elif self.mute_anim.is_running:
-            warn("mute_anim was running when not muted, stopping it")
+            # info("stopping mute_anim")
             self.mute_anim.stop()
             
         # if self.current_ui == TyefiUI.MOODE:
@@ -532,39 +618,8 @@ class Tyefi:
         if current_volume == 0:
             self.__px_strip.clear()
         else:
-            pct = current_volume / 100.0
-
-            # lvl_pct = math.expm1(11.09 * pct) / 0xffff
+            self.__update_volume_lights3(current_volume)
             
-            lvl_pct = max(math.expm1(EXP_LVL * pct) / exp_table[EXP_LVL], .01)
-            # lvl = int(255.0 * lvl_pct)
-            
-            # info(f"lvl_pct={lvl_pct}")
-            
-            # self.__px_strip.set_all(PxColor(lvl, lvl, lvl, lvl))
-            npx = self.__px_strip.led_count * pct
-            if npx % 1 > .5:
-                npx += .5
-            npx = int(npx)
-            
-            for i in range(0, self.__px_strip.led_count):
-                if i > npx:
-                    self.__px_strip.set_pixel(i, PxColor.EMPTY)
-                else:
-                    self.__px_strip.set_pixel(i, vol_color_table[i] * lvl_pct)
-                    
-                # elif i < 4:
-                # # elif i < (self.__px_strip.led_count / 2):
-                #     self.__px_strip.set_pixel(i, PxColor(0, lvl, 0))
-                # elif i < 6:
-                # # elif i < ((self.__px_strip.led_count / 2) + (self.__px_strip.led_count / 4)):
-                #     self.__px_strip.set_pixel(i, PxColor(lvl, lvl, 0))
-                # else:
-                #     self.__px_strip.set_pixel(i, PxColor(lvl, 0, 0))
-            
-            # self.__px_strip.update()
-            # self.__px_strip.set_range(0, npx, (PxColor(0, 200, 0), PxColor(200, 0, 0)))
-    
     @property
     def current_ui(self):
         if CURRENT_UI_FILE.exists:

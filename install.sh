@@ -1,32 +1,52 @@
 #!/usr/bin/bash
 
-INSTALL_PKG=0
+INSTALL_TYEFI=0
 INSTALL_UNIT=0
 CHECK_FOR_NEWER=0
-FORCE_BUILD=
+FORCE_BUILD=0
+
+INSTALL_LIB_ARGS=
 
 if [[ -z "$TYEFI_ROOT" ]]; then
     echo "TYEFI_ROOT is not set, exiting..."
     exit 1
 fi
 
-while getopts "puaf" OPTION
+while getopts "tuafpbdc" OPTION
 do
 	case $OPTION in
-		p)
+		t)
 			echo "-f force_build flat was set"
-            INSTALL_PKG=1
+            INSTALL_TYEFI=1
 			;;
         u)
             INSTALL_UNIT=1
             ;;
         a)
-            INSTALL_PKG=1
+            INSTALL_TYEFI=1
             INSTALL_UNIT=1
+            INSTALL_LIB_ARGS+=" -a"
             ;;
         f)
-            FORCE_BUILD="-f"
+            FORCE_BUILD=1
+            INSTALL_LIB_ARGS+=" -f"
             ;;
+        p)
+            INSTALL_LIB_ARGS+=" -p"
+            shift
+            ;;
+        b)
+            INSTALL_LIB_ARGS+=" -b"
+            shift
+            ;;
+        d)
+            INSTALL_LIB_ARGS+=" -d"
+            shift
+            ;;
+        c)
+            INSTALL_LIB_ARGS+=" -c"
+            shift
+        ;;
 		\?)
             echo "invalid option: $OPTION"
             exit 1
@@ -46,45 +66,56 @@ venv_activate '' || fatal "cannot activate python virtual environment"
 verbose "checking for modifications in libs..."
 
 
-# check for any newer source files in libs, and rebuild if necessary
-check_for_newer "./lib/rpi5_piolib"
+# # check for any newer source files in libs, and rebuild if necessary
+# check_for_newer "./lib/rpi5_piolib"
 
-if [[ $NEWER_FILES_COUNT -gt 0 ]]; then
-    info "rebuilding rpi5_piolib, files have changed since last build..."
-    "$TYEFI_ROOT/lib/install_libs.sh" -p
-else
-    verbose "rpi5_piolib is up to date"
-fi
-
-
-TOTAL_NEWER_COUNT=0
-TOTAL_NEWER_FILES=()
-
-for pkg in "beget" "beget_pi" "beget_ui"; do
-    check_for_newer "./lib/$pkg/src/beget" "./bin/__build/build_time" "*.py"
-    TOTAL_NEWER_COUNT=$(( TOTAL_NEWER_COUNT + NEWER_FILES_COUNT ))
-    TOTAL_NEWER_FILES+=( "${NEWER_FILES[@]}" )
-done
-
-if [[ "$TOTAL_NEWER_COUNT" -gt 0 ]]; then
-    warn "$TOTAL_NEWER_COUNT source files are newer than the build dir:"
-    for file in "${TOTAL_NEWER_FILES[@]}"; do
-        echo "  $file"
-    done
-    info "rebuilding beget libs..."
-    "$TYEFI_ROOT/lib/install_libs.sh" -b $FORCE_BUILD
-else
-    verbose "beget libs are up to date"
-fi
+# if [[ $NEWER_FILES_COUNT -gt 0 ]]; then
+#     info "rebuilding rpi5_piolib, files have changed since last build..."
+#     "$TYEFI_ROOT/lib/install_libs.sh" -p
+#     verify_build_result
+# else
+#     verbose "rpi5_piolib is up to date"
+# fi
 
 
+# TOTAL_NEWER_COUNT=0
+# TOTAL_NEWER_FILES=()
 
-if [[ $((INSTALL_PKG + INSTALL_UNIT)) -eq 0 ]]; then
+# for pkg in "beget" "beget_pi" "beget_ui"; do
+#     check_for_newer "./lib/$pkg/src/beget" "./bin/__build/build_time" "*.py"
+#     TOTAL_NEWER_COUNT=$(( TOTAL_NEWER_COUNT + NEWER_FILES_COUNT ))
+#     TOTAL_NEWER_FILES+=( "${NEWER_FILES[@]}" )
+# done
+
+# if [[ "$TOTAL_NEWER_COUNT" -gt 0 ]]; then
+#     warn "$TOTAL_NEWER_COUNT source files are newer than the build dir:"
+#     for file in "${TOTAL_NEWER_FILES[@]}"; do
+#         echo "  $file"
+#     done
+#     info "rebuilding beget libs..."
+#     "$TYEFI_ROOT/lib/install_libs.sh" -b $FORCE_BUILD
+#     verify_build_result
+# else
+#     verbose "beget libs are up to date"
+# fi
+
+
+
+if [[ $((INSTALL_TYEFI + INSTALL_UNIT)) -eq 0 ]]; then
     echo "no options set, checking for and building any updated packages..."
     CHECK_FOR_NEWER=1
-    # INSTALL_PKG=1
+    # INSTALL_TYEFI=1
     # exit 1
+    if [[ -z "$INSTALL_LIB_ARGS" ]]; then
+        INSTALL_LIB_ARGS+=" -a"
+    fi
 fi
+
+if [[ -n "$INSTALL_LIB_ARGS" ]]; then
+    verbose "installing libs with args: $INSTALL_LIB_ARGS"
+    "$TYEFI_ROOT/lib/install_libs.sh" "$INSTALL_LIB_ARGS"
+fi
+
 
 SRC_ROOT="$TYEFI_ROOT/src"
 
@@ -93,13 +124,13 @@ if [[ $CHECK_FOR_NEWER -eq 1 ]]; then
 
     if [[ $NEWER_FILES_COUNT -gt 0 ]]; then
         info "tyefi python package has been modified, rebuilding..."
-        INSTALL_PKG=1
+        INSTALL_TYEFI=1
     else
         verbose "tyefi python package is up to date, skipping build step"
     fi
 fi
 
-if [[ "$INSTALL_PKG" -eq 1 ]]; then
+if [[ "$INSTALL_TYEFI" -eq 1 ]]; then
     begin_section "installing tyefi python package"
         
     info "installing tyefi python package"

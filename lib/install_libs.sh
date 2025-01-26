@@ -33,7 +33,7 @@ do
 done
 
 
-TEMP=$(getopt -o 'hfbcdp' --long '--help,--force,--beget,--dsptoolkit,--carplay,--pio' -n '$package' -- "$@")
+TEMP=$(getopt -o 'hfbcdpa' -al '--help,--force,--beget,--dsptoolkit,--carplay,--pio,--all' -n '$package' -- "$@")
 
 if [ $? -ne 0 ]; then
     echo 'invalid arguments, terminating...' >&2
@@ -65,19 +65,26 @@ while test $# -gt 0; do
             FORCE_BUILD=1
         ;;
         -p|--pio)
-            export INSTALL_PIOLIB=1
+            INSTALL_PIOLIB=1
             shift
         ;;
         -b|--beget)
-            export INSTALL_BEGET=1
+            INSTALL_BEGET=1
             shift
         ;;
         -d|--dsptoolkit)
-            export INSTALL_DSPTOOLKIT=1
+            INSTALL_DSPTOOLKIT=1
             shift
             ;;
         -c|--carplay)
-            export INSTALL_CARPLAY=1
+            INSTALL_CARPLAY=1
+            shift
+            ;;
+        -a|--all)
+            INSTALL_PIOLIB=1
+            INSTALL_BEGET=1
+            INSTALL_DSPTOOLKIT=1
+            INSTALL_CARPLAY=1
             shift
         ;;
         '--')
@@ -119,6 +126,7 @@ LIB_DIR="$TYEFI_ROOT/lib"
 BIN_DIR="$TYEFI_ROOT/bin"
 PY_ENV="$TYEFI_ROOT/.venv"
 PY_BIN="$PY_ENV/bin"
+PY_SITE_PKGS="$PY_ENV/lib/python3.11/site-packages"
 CARPLAY_ROOT="$LIB_DIR/carplay"
 DSPTOOLKIT_ROOT="$LIB_DIR/hifiberry-dsp"
 
@@ -146,49 +154,49 @@ fi
 
 
 
-check_for_newer() {
-    search_dir="$1"
-    verbose "checking for newer files in $search_dir"
+# check_for_newer() {
+#     search_dir="$1"
+#     verbose "checking for newer files in $search_dir"
 
-    if [[ ! -d "$1" ]]; then
-        error "no directory found at $search_dir"
-        export CANCEL_BUILD=1
-        return
-    fi
+#     if [[ ! -d "$1" ]]; then
+#         error "no directory found at $search_dir"
+#         export CANCEL_BUILD=1
+#         return
+#     fi
 
-    if [[ -z "$2" ]]; then
-        build_file="$search_dir/build_time"
-    else
-        build_file="$2"
-    fi
+#     if [[ -z "$2" ]]; then
+#         build_file="$search_dir/build_time"
+#     else
+#         build_file="$2"
+#     fi
 
-    if [[ -f "$build_file" ]]; then
-        verbose "build_time file found at $build_file"
-    else
-        error "no build_time file found at $build_file"
-        export CANCEL_BUILD=1
-        return
-    fi
+#     if [[ -f "$build_file" ]]; then
+#         verbose "build_time file found at $build_file"
+#     else
+#         error "no build_time file found at $build_file"
+#         export CANCEL_BUILD=1
+#         return
+#     fi
     
-    build_time=$(cat "$build_file")
+#     build_time=$(cat "$build_file")
 
-    verbose "build_time is $build_time"
-    find "$search_dir" -type f -newer "$build_file" -name "*.py"
-    dst_files=$(find "$search_dir" -type f -newer "$build_file" -name "*.py")
+#     verbose "build_time is $build_time"
+#     find "$search_dir" -type f -newer "$build_file" -name "*.py"
+#     dst_files=$(find "$search_dir" -type f -newer "$build_file" -name "*.py")
 
-    if [[ -z "$dst_files" ]]; then
-        info "no files in $1 are newer than $build_time"
-        export CANCEL_BUILD=0
-    else
-        warn "files in $search_dir are newer than $build_time:"
-        for dst_file in $dst_files; do
-            # log "      - $dst_file"
-            # log -e "\e[0;35;m$dst_file\e[0m"
-            log -e "\e[0;35m    > $dst_file\e[0m"
-        done
-        export CANCEL_BUILD=1
-    fi
-}
+#     if [[ -z "$dst_files" ]]; then
+#         info "no files in $1 are newer than $build_time"
+#         export CANCEL_BUILD=0
+#     else
+#         warn "files in $search_dir are newer than $build_time:"
+#         for dst_file in $dst_files; do
+#             # log "      - $dst_file"
+#             # log -e "\e[0;35;m$dst_file\e[0m"
+#             log -e "\e[0;35m    > $dst_file\e[0m"
+#         done
+#         export CANCEL_BUILD=1
+#     fi
+# }
 
 
 echo "python virtual environment activated: $VIRTUAL_ENV"
@@ -205,14 +213,66 @@ fi
 
 if [[ "$INSTALL_PIOLIB" -eq 1 ]]; then
     begin_section "installing rpi5_piolib"
+    do_build=0
     envar PIOLIB_ROOT "$LIB_DIR/rpi5_piolib"
-    import "$LIB_DIR/__install_piolib.sh"
+
+    if is_false $FORCE_BUILD; then
+        check_for_newer "$PIOLIB_ROOT"
+
+        if [[ "$NEWER_FILES_COUNT" -gt 0 ]]; then
+            warn "$TOTAL_NEWER_COUNT source files are newer in piolib:"
+            for file in "${TOTAL_NEWER_FILES[@]}"; do
+                echo "  $file"
+            done
+            do_build=1
+            import "$LIB_DIR/__install_piolib.sh"
+        else
+            info "skipping piolib install as it is up to date"
+        fi
+    else
+        do_build=1
+        warn "force-building beget libs"
+    fi
+    
+    if is_true $do_build; then
+        import "$LIB_DIR/__install_beget.sh"
+    fi
     end_section
 fi
 
 if [[ "$INSTALL_BEGET" -eq 1 ]]; then
     begin_section "installing beget"
-    import "$LIB_DIR/__install_beget.sh"
+
+    do_build=0
+    
+    if is_false $FORCE_BUILD; then
+        TOTAL_NEWER_COUNT=0
+        TOTAL_NEWER_FILES=()
+
+        for pkg in "beget" "beget_pi" "beget_ui"; do
+            check_for_newer "$LIB_DIR/$pkg/src/beget" "./bin/__build/build_time" "*.py"
+            TOTAL_NEWER_COUNT=$(( TOTAL_NEWER_COUNT + NEWER_FILES_COUNT ))
+            TOTAL_NEWER_FILES+=( "${NEWER_FILES[@]}" )
+        done
+
+        if [[ "$TOTAL_NEWER_COUNT" -gt 0 ]]; then
+            warn "$TOTAL_NEWER_COUNT source files are newer in beget:"
+            for file in "${TOTAL_NEWER_FILES[@]}"; do
+                echo "  $file"
+            done
+            do_build=1
+        else
+            verbose "beget libs are up to date"
+        fi
+    else
+        do_build=1
+        warn "force-building beget libs"
+    fi
+
+    if is_true $do_build; then
+        import "$LIB_DIR/__install_beget.sh"
+    fi
+    
     end_section
 else
     verbose "skipping beget install"
@@ -220,7 +280,29 @@ fi
 
 if [[ "$INSTALL_DSPTOOLKIT" -eq 1 ]]; then
     begin_section "installing dsptoolkit"
-    import "$LIB_DIR/__install_dsptoolkit.sh"
+
+    do_build=0
+    if is_false $FORCE_BUILD; then
+        check_for_newer "$LIB_DIR/hifiberry-dsp"
+        if [[ "$NEWER_FILES_COUNT" -gt 0 ]]; then
+            warn "$TOTAL_NEWER_COUNT source files are newer in dsptoolkit:"
+            for file in "${TOTAL_NEWER_FILES[@]}"; do
+                echo "  $file"
+            done
+            do_build=1
+            import "$LIB_DIR/__install_piolib.sh"
+        else
+            info "skipping piolib install as it is up to date"
+        fi
+    else
+        do_build=1
+        warn "force-building beget dsptoolkit"
+    fi
+    
+    if is_true $do_build; then
+        import "$LIB_DIR/__install_dsptoolkit.sh"
+    fi
+
     end_section
 else
     verbose "skipping dsptoolkit install"
@@ -228,7 +310,29 @@ fi
 
 if [[ "$INSTALL_CARPLAY" -eq 1 ]]; then
     begin_section "installing carplay"
-    import "$LIB_DIR/__install_carplay.sh"
+
+    do_build=0
+    if is_false $FORCE_BUILD; then
+        check_for_newer "$LIB_DIR/carplay"
+        if [[ "$NEWER_FILES_COUNT" -gt 0 ]]; then
+            warn "$TOTAL_NEWER_COUNT source files are newer in carplay:"
+            for file in "${TOTAL_NEWER_FILES[@]}"; do
+                echo "  $file"
+            done
+            do_build=1
+            import "$LIB_DIR/__install_piolib.sh"
+        else
+            info "skipping piolib install as it is up to date"
+        fi
+    else
+        do_build=1
+        warn "force-building beget carplay"
+    fi
+    
+    if is_true $do_build; then
+        import "$LIB_DIR/__install_carplay.sh"
+    fi
+    
     end_section
 else
     verbose "skipping carplay install"
