@@ -2,4 +2,4 @@
 
 echo "tyefi system is shutting down..."
 
-sudo shutdown -h now
+sudo shutdown now

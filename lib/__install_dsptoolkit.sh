@@ -7,6 +7,10 @@ if [[ -z "$DSPTOOLKIT_ROOT" ]]; then
 else
     echo "DSPTOOLKIT_ROOT set to $DSPTOOLKIT_ROOT"
 
+    SITE_PKGS_DIR="$PY_SITE_PKGS/hifiberrydsp"
+
+    check_for_newer_build "$SITE_PKGS_DIR"
+
     if [[ ! -d "$DSPTOOLKIT_ROOT" ]]; then
         error "hifiberry-dsp not found at $DSPTOOLKIT_ROOT. are submodules initialized?"
         echo "cloning hifiberry-dsp to $DSPTOOLKIT_ROOT"
@@ -23,4 +27,5 @@ else
     import "$DSPTOOLKIT_ROOT/install-dsptoolkit-tyefi"
 
     stamp_build_time "$DSPTOOLKIT_ROOT"
+    stamp_build_time "$SITE_PKGS_DIR"
 fi

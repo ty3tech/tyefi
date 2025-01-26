@@ -3,10 +3,6 @@
 		{
 			"name": "tyefi",
 			"path": "."
-		},
-		{
-			"name": "moode",
-			"path": "../../../../var/www"
 		}
 	],
 	"settings": {

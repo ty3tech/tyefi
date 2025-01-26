@@ -13,8 +13,10 @@ else
     verbose "recreating build directory at $PIOLIB_BUILD_DIR"
     mkdir "$PIOLIB_BUILD_DIR"
     tcd "$PIOLIB_ROOT"
-    verbose "calling cmake --build"
-    cmake -v --build -S . -B ./build
+    verbose "calling cmake"
+    # cmake -S . -B ./build
+    # cmake --build /home/tye/src/tyefi/lib/rpi5_piolib/build/ws2812 --config Debug --clean-first --verbose --target all --
+    cmake --build "$PIOLIB_BUILD_DIR" --config Debug --clean-first --verbose --target all --
     tcd "$PIOLIB_ROOT"
     verbose "installing piolib python package into venv: $VIRTUAL_ENV"
     pip3 install -v -r ./requirements.txt .

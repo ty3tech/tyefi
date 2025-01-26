@@ -4,7 +4,15 @@
         {
             "label": "build_tyefi",
             "type": "shell",
-            "command": "${workspaceFolder}/install.sh"
+            "command": "${workspaceFolder}/install.sh",
+            "problemMatcher": [
+                "$gcc",
+                "$python",
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
         }
     ]
 }

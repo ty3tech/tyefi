@@ -4,7 +4,7 @@ echo "BEGET: python virtual environment activated: $VIRTUAL_ENV"
 
 
 BUILD_DIR="$BIN_DIR/__build"
-SITE_PKGS_DIR="$PY_ENV/lib/python3.11/site-packages/beget"
+SITE_PKGS_DIR="$PY_SITE_PKGS/beget"
 PKG_DIR="$BUILD_DIR/src/beget"
 
 if [[ -d "$BUILD_DIR" ]]; then
@@ -12,18 +12,18 @@ if [[ -d "$BUILD_DIR" ]]; then
     # otherwise, the site-packages dir will be newer
 
     # check_for_newer "$BUILD_DIR"
-    check_for_newer "$SITE_PKGS_DIR" "$BUILD_DIR/build_time"
+    check_for_newer_build -s "$SITE_PKGS_DIR"
 else
-    verbose "no build dir found at $BUILD_DIR"
+    warn "no build dir found at $BUILD_DIR, if this is not a fresh install, then there may be a problem locating the build dir"
 fi
 
-if [[ "$CANCEL_BUILD" -eq 1 ]]; then
-    if [[ "$FORCE_BUILD" -eq 1 ]]; then
-        warn "force build flag set, continuing build"
-    else
-        fatal "build dir is newer than source files, aborting install_libs until source files are updated.\nremove $BUILD_DIR/build_time or use -f to force a rebuild."
-    fi
-fi
+# if [[ "$CANCEL_BUILD" -eq 1 ]]; then
+#     if [[ "$FORCE_BUILD" -eq 1 ]]; then
+#         warn "force build flag set, continuing build"
+#     else
+#         fatal "build dir is newer than source files, aborting install_libs until source files are updated.\nremove $BUILD_DIR/build_time or use -f to force a rebuild."
+#     fi
+# fi
 
 
 verbose "removing existing beget package"
