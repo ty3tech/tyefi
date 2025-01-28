@@ -3,17 +3,21 @@ from mpd.asyncio import MPDClient, MPDClientBase, mpd_command_provider
 import json
 
 
+class MPD_STATE(Enum):
+    STOP = "stop"
+    PLAY = "play"
+    PAUSE = "pause"
+    IDLE = "idle"
+
 
 class MPD:
-    def __init__(self, port=6600, address="localhost", cache_status=False, cache_stats=False):
+    def __init__(self, port=6600, address="localhost"):
         self.__client = MPDClient()
         self.__port = port
         self.__address = address
         self.volume_step = 2
         self.__status = None
         self.__stats = None
-        self.__cache_status = cache_status
-        self.__cache_stats = cache_stats
         self.__unmute_volume = -1
         self.__is_muted = False
 
@@ -21,8 +25,27 @@ class MPD:
     def is_connected(self):
         return self.__client.connected
     
-    async def get_volume(self):
-        status = self.__status if self.__cache_status and self.__status else await self.get_status()
+    async def is_playing(self, update_value: bool=None):
+        if update_value != None:
+            if update_value == True:
+                await self.play()
+            else:
+                await self.stop()
+        return await self.__is_in_state(MPD_STATE.PLAY)
+    
+    async def is_paused(self, update_value: bool=None):
+        if update_value != None:
+            if update_value == True:
+                if not self.__is_in_state(MPD_STATE.PAUSE):
+                    await self.toggle_pause()
+            else:
+                if self.__is_in_state(MPD_STATE.PAUSE):
+                    await self.toggle_pause()
+        status = await self.get_status(cached=False)
+        return status["state"] == MPD_STATE.PAUSE
+    
+    async def get_volume(self, cached=True):
+        status = await self.get_status(cached)
         if status is None:
             error("failed to get MPD status")
             return -1
@@ -41,7 +64,22 @@ class MPD:
         except Exception as ex:
             error(f"failed to set volume to {value}", ex)
             return False
-                    
+        
+    async def stop(self):
+        return await self.__cmd(self.__client.stop)
+    
+    async def play(self):
+        return await self.__cmd(self.__client.play)
+    
+    async def toggle_playback(self):
+        if await self.is_playing():
+            await self.stop()
+        else:
+            await self.play()            
+    
+    async def toggle_pause(self):
+        return await self.__cmd(self.__client.pause)
+    
     async def increase_volume(self):
         current = await self.get_volume()
         return await self.set_volume(current + self.volume_step)
@@ -96,12 +134,28 @@ class MPD:
             error("failed to disconnect MPD client", ex)
         return False
     
-    async def get_status(self) -> dict:
+    async def get_status(self, cached: bool=True) -> dict:
+        if self.__status != None and cached:
+            return self.__status
+        
         result = await self.__cmd(self.__client.status)
         if result:
             self.__status = result
+            info(f"MPD STATUS:\n{self.__status}")
         return self.__status
     
+    async def __get_state(self):
+        status = await self.get_status(cached=False)
+        return status["state"]
+    
+    async def __is_in_state(self, state):
+        return await self.__get_state() == state
+    
+    
+    # status schema:
+    # {'volume': '54', 'repeat': '0', 'random': '0', 'single': '0', 'consume': '0', 'partition': 'default', 
+    # 'playlist': '12', 'playlistlength': '27', 'mixrampdb': '0', 'state': 'stop', 'song': '1', 
+    # 'songid': '2', 'nextsong': '2', 'nextsongid': '3'}
     async def get_stats(self) -> dict:
         result = await self.__cmd(self.__client.stats)
         if result:

@@ -3,6 +3,9 @@
 		{
 			"name": "tyefi",
 			"path": "."
+		},
+		{
+			"path": "../../../../var/www"
 		}
 	],
 	"settings": {

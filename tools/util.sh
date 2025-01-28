@@ -504,7 +504,7 @@ check_for_newer() {
     src_dir="$1"
     dst_dir="$2"
     RESULT=0
-    fresh_build=0
+    FRESH_BUILD=0
 
     # Usage:
     #     getopt <optstring> <parameters>
@@ -618,7 +618,7 @@ check_for_newer() {
             verbose "comparing with build_time file: $src_build_file"
         else
             warn "no dst_dir directory specified or build_time found at $1. defaulting to assumption this is a first build."
-            fresh_build=1
+            FRESH_BUILD=1
         fi
     else
         warn "check_for_newer failure 2, RESULT=$RESULT"
@@ -626,7 +626,7 @@ check_for_newer() {
     
     if is_failure $RESULT; then
         error "check_for_newer failure 3, RESULT=$RESULT"
-    elif is_true $fresh_build; then
+    elif is_true $FRESH_BUILD; then
         verbose "fresh build detected, no comparison needed"
         RESULT=0
     else
@@ -685,6 +685,7 @@ check_for_newer() {
     export RESULT
     export NEWER_FILES
     export NEWER_FILES_COUNT
+    export FRESH_BUILD
     return "$NEWER_FILES_COUNT"
 }
 

@@ -320,9 +320,9 @@ if [[ "$INSTALL_CARPLAY" -eq 1 ]]; then
                 echo "  $file"
             done
             do_build=1
-            import "$LIB_DIR/__install_piolib.sh"
+            import "$LIB_DIR/__install_carplay.sh"
         else
-            info "skipping piolib install as it is up to date"
+            info "skipping carplay install as it is up to date"
         fi
     else
         do_build=1

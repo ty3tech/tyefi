@@ -25,6 +25,7 @@ from tyefi.audio.alsa import ALSA_PCM, ALSA, ALSA_Volcap
 from tyefi.audio.mpd import MPD
 from tyefi.audio.moode import Moode
 from tyefi.video.ocv import VideoCamera
+from tyefi.video.x11 import X11_Manager
 # from tyefi.video.picam import VideoCamera
 
 MAX_COLOR = 254
@@ -214,22 +215,27 @@ class Tyefi:
         # self.display = display.Display(":0")
         # win = Xlib.protocol.request.CreateWindow(self.display.display)
         try:
+            self.env = TyefiEnv()
+            self.__state = TyefiState.INIT
+            try:
+                self.__x11 = X11_Manager(self.env.get_str("X11_DISPLAY", None))
+            except Exception as ex:
+                error("failed to initialize X11_Manager", ex)
+                self.__x11 = None
             self.__hw = HwInfo()
             self.__moode: Moode = None
             self.__loop = None
             self.__task_queue = aio.Queue()
-            self.__state = TyefiState.INIT
             self.__ui_proc = None
             self.__backup_cam: VideoCamera = None
-            self.env = TyefiEnv()
             self.__alsa: ALSA = None
             self.__mpd: MPD = None
-            self.__vol_changes = aio.Queue()
+            self.__vol_changes = aio.Queue(maxsize=8)
             if self.env.get_bool("VOLUME_ROT_ENABLED"):
                 self.volume_rot = RotaryEncoder(
-                    self.env.get_int("GPIO_VOLUME_A"),
-                    self.env.get_int("GPIO_VOLUME_B"),
-                    self.env.get_int("GPIO_MUTE_SW"),
+                    self.env.get_int("PIN_VOLUME_A"),
+                    self.env.get_int("PIN_VOLUME_B"),
+                    self.env.get_int("PIN_MUTE_SW"),
                     rot_bounce_time=0,
                     sw_active_state=False,
                     sw_bounce_time=.05
@@ -247,17 +253,18 @@ class Tyefi:
             else:
                 self.volume_rot = None
             
-            self.__cam_btn = IOButton(self.env.get_int("GPIO_CAM_BTN"))
-            self.__cam_btn.pressed.on(self.__toggle_camera)
+            self.__cam_trig = IOSwitch(self.env.get_int("PIN_CAM_TRIG"), active_state=True)
+            self.__cam_trig.activated.on(self.__show_camera)
+            self.__cam_trig.deactivated.on(self.__hide_camera)
             
-            self.__cam_sw = IOSwitch(self.env.get_int("GPIO_CAM_SW"))
+            self.__cam_sw = IOSwitch(self.env.get_int("PIN_CAM_SW"), active_state=True, pull=IOPull.LOW)
             self.__cam_sw.activated.on(self.__show_camera)
             self.__cam_sw.deactivated.on(self.__hide_camera)
             
-            self.__ui_btn = IOButton(self.env.get_int("GPIO_UI_BTN"))
+            self.__ui_btn = IOButton(self.env.get_int("PIN_UI_BTN"))
             self.__ui_btn.pressed.on(self.__on_ui_btn_pressed)
             
-            self.__pwr_btn = IOButton(self.env.get_int("GPIO_PWR_BTN"))
+            self.__pwr_btn = IOButton(self.env.get_int("PIN_PWR_BTN"))
             self.__pwr_btn.on_hold(2, self.__on_pwr_btn_pressed)
             
             self.__alsa_card = None
@@ -305,6 +312,14 @@ class Tyefi:
         else:
             error("unable to determine audio source of truth for volume")
         return 0
+
+    @property
+    def camera_override(self):
+        return self.__cam_sw.is_active
+    
+    @property
+    def camera_active(self):
+        return self.__cam_trig.is_active or self.camera_override
     
     async def __startup(self):
         print("tyefi: starting up")
@@ -353,13 +368,16 @@ class Tyefi:
         print("running")
 
         if self.env.has_key("AUTOSTART"):
-            if TyefiUI.is_valid(self.env.get_str("AUTOSTART")):
-                ui = TyefiUI.get_ui_str(self.env.get_str("AUTOSTART"))
-                log(f"autostarting {ui}")
-                self.switch_ui(ui)
-            else:
-                log(f"autostart loading last ui: {self.current_ui}")
-                self.switch_ui(self.current_ui)
+            info("starting UI...")
+            self.start_ui()
+            
+            # if TyefiUI.is_valid(self.env.get_str("AUTOSTART")):
+            #     ui = TyefiUI.get_ui_str(self.env.get_str("AUTOSTART"))
+            #     log(f"autostarting {ui}")
+            #     self.switch_ui(ui)
+            # else:
+            #     log(f"autostart loading last ui: {self.current_ui}")
+            #     self.switch_ui(self.current_ui)
         else:
             log(f"autostart disabled, not loading any ui")
             
@@ -388,7 +406,7 @@ class Tyefi:
                 # if not self.__px_strip.is_valid:
                 self.__px_strip.update()
 
-                await aio.sleep(.01)
+                await aio.sleep(.05)
             except aio.CancelledError or aio.exceptions.CancelledError:
                 break
             except Exception as ex:
@@ -405,12 +423,18 @@ class Tyefi:
         if self.__camera_task != None or self.__backup_cam.is_streaming:
             error("camera task is already running")
             return False
+        info("showing camera")
         # self.__backup_cam.begin_stream()
         self.__camera_task = aio.ensure_future(self.__backup_cam.begin_stream(), loop=self.__loop)
         return True
     
     def __hide_camera(self):
+        if self.camera_override:
+            warn("camera_sw is overriding hide_camera command")
+            return
+        
         if self.__camera_task != None or self.__backup_cam.is_streaming:
+            info("hiding camera")
             self.__backup_cam.end_stream()
             self.__camera_task = None
             return True
@@ -455,12 +479,22 @@ class Tyefi:
         self.stop()
     
     def __on_ui_btn_pressed(self):
+        if self.camera_override:
+            warn("camera_sw is overriding ui_switch command")
+            return
+        
         # self.__toggle_camera()
         info("ui button pressed")
+        # if self.__moode:
+        #     aio.ensure_future(self.__moode.toggle_playback(), loop=self.__loop)
         self.switch_ui()
         
     def __on_volume_changed(self, **kwargs):
         try:
+            if self.camera_active:
+                warn("camera_active is overriding volume_changed")
+                return 
+            
             self.__vol_changes.put_nowait(kwargs.get("dir"))
             if self.__vol_task == None or self.__vol_task.done():
                 self.__vol_task = aio.ensure_future(self.__change_volume(), loop=self.__loop)
@@ -501,10 +535,12 @@ class Tyefi:
                             await self.__mpd.set_volume(current_volume)
             elif self.current_ui == TyefiUI.CARPLAY:
                 # TODO: 
-                pass 
+                while not self.__vol_changes.empty():
+                    dir = await self.__vol_changes.get()
             elif self.current_ui == TyefiUI.CAMERA:
                 # TODO: 
-                pass 
+                while not self.__vol_changes.empty():
+                    dir = await self.__vol_changes.get()
             
             if vol_changed:
                 self.__update_volume_lights(updated_vol=updated_volume)
@@ -627,6 +663,10 @@ class Tyefi:
         else:
             return None
 
+    def start_ui(self):
+        self.__ui_proc = subprocess.Popen([f"{TYEFI_ROOT.absolute}/bin/start_ui.sh"])
+        
+    
     def switch_ui(self, ui: TyefiUI | str | None=None):
         try:
             ui = TyefiUI.find_ui(ui)
