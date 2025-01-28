@@ -60,15 +60,19 @@ determine_current_ui() {
         warn "unable to determine current UI, looking for running processes"
 
         MOODE_PID=$(pgrep -f chromium-browser)
+        MOODE_PID=$(pgrep -f chromium-browser)
         if [ -z "$MOODE_PID" ]; then
+            CARPLAY_PID=$(pgrep -f carplay.appimage)
             CARPLAY_PID=$(pgrep -f carplay.appimage)
             if [ -z "$CARPLAY_PID" ]; then
                 warn "unable to find active process for chromium or carplay"
             else
                 verbose "carplay is currently running under process $CARPLAY_PID"
+                verbose "carplay is currently running under process $CARPLAY_PID"
                 export CURRENT_UI="carplay"
             fi
         else
+            verbose "moOde is currently running under process $MOODE_PID"
             verbose "moOde is currently running under process $MOODE_PID"
             export CURRENT_UI="moode"
         fi
@@ -103,6 +107,17 @@ fi
 if [[ -z "$TARGET_UI" ]]; then
     info "no ui specified, auto-switching"
 
+    if [[ "$CURRENT_UI" == "moode" ]]; then
+        verbose "current UI is moOde, switching to carplay"
+        TARGET_UI="carplay"
+    elif [[ "$CURRENT_UI" == "carplay" ]]; then
+        verbose "current UI is carplay, switching to moOde"
+        TARGET_UI="moode"
+    else
+        error "unable to determine current UI"
+        export CURRENT_UI=
+        TARGET_UI=
+        exit 1
     if [[ "$CURRENT_UI" == "moode" ]]; then
         verbose "current UI is moOde, switching to carplay"
         TARGET_UI="carplay"

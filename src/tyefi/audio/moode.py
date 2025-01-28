@@ -1,10 +1,12 @@
 from tyefi.__init__ import *
 from tyefi.audio.mpd import MPD
+from tyefi.audio.mpd import MPD
 import sqlite3
 import requests as req
 
 
 class Moode:
+    def __init__(self, mpd: MPD=None):
     def __init__(self, mpd: MPD=None):
         self.db = sqlite3.connect('/var/local/www/db/moode-sqlite3.db')
         self.db.row_factory = sqlite3.Row
@@ -63,8 +65,12 @@ class Moode:
         # if new_volume != absolute:
         #     error(f"Moode update_volume did not calculate the same volume from db state: moode_volume={new_volume}, tyefi_volume={absolute}")
 
+        # if new_volume != absolute:
+        #     error(f"Moode update_volume did not calculate the same volume from db state: moode_volume={new_volume}, tyefi_volume={absolute}")
+
         if new_volume > volume_mpd_max:
             new_volume = volume_mpd_max
+        
         
         if new_volume > 100:
             new_volume = 100
