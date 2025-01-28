@@ -105,6 +105,111 @@ done
 
 
 
+FORCE_BUILD=0
+INSTALL_BEGET=0
+INSTALL_DSPTOOLKIT=0
+INSTALL_CARPLAY=0
+INSTALL_PIOLIB=0
+SHOW_HELP=0
+EXIT_CODE=0
+
+if [[ -z "$package" ]]; then
+    package="install_libs.sh"
+    verbose "package set to $package"
+else
+    verbose "package is $package"
+fi
+
+while getopts "fh" OPTION
+do
+	case $OPTION in
+		f)
+			echo "-f force_build flat was set"
+            FORCE_BUILD=1
+			;;
+        h)
+            SHOW_HELP=1
+            ;;
+		\?)
+            SHOW_HELP=1
+			EXIT_CODE=1
+			;;
+	esac
+done
+
+
+TEMP=$(getopt -o 'hfbcdpa' -al '--help,--force,--beget,--dsptoolkit,--carplay,--pio,--all' -n '$package' -- "$@")
+
+if [ $? -ne 0 ]; then
+    echo 'invalid arguments, terminating...' >&2
+    exit 1
+fi
+
+# Note the quotes around "$TEMP": they are essential!
+eval set -- "$TEMP"
+unset TEMP
+
+
+while test $# -gt 0; do
+    case "$1" in
+        -h|--help)
+            echo "$package - rebuilds all submodules and installs them"
+            echo " "
+            echo "$package [options] application [arguments]"
+            echo " "
+            echo "options:"
+            echo "-h, --help                show this help message"
+            echo "-f, --force               force a rebuild of the library"
+            echo "-b, --beget               install beget library"
+            echo "-d, --dsptoolkit          install dsptoolkit library"
+            echo "-c, --carplay             install carplay library"
+            exit 0
+            ;;
+        -f)
+            shift
+            FORCE_BUILD=1
+        ;;
+        -p|--pio)
+            INSTALL_PIOLIB=1
+            shift
+        ;;
+        -b|--beget)
+            INSTALL_BEGET=1
+            shift
+        ;;
+        -d|--dsptoolkit)
+            INSTALL_DSPTOOLKIT=1
+            shift
+            ;;
+        -c|--carplay)
+            INSTALL_CARPLAY=1
+            shift
+            ;;
+        -a|--all)
+            INSTALL_PIOLIB=1
+            INSTALL_BEGET=1
+            INSTALL_DSPTOOLKIT=1
+            INSTALL_CARPLAY=1
+            shift
+        ;;
+        '--')
+            shift
+            break
+        ;;
+        *)
+            error "invalid option $1"
+            break
+        ;;
+    esac
+done
+
+echo 'Remaining arguments:'
+for arg; do
+        echo "--> '$arg'"
+done
+
+
+
 if [[ -z "$TYEFI_ROOT" ]]; then
     echo "TYEFI_ROOT is not set"
     echo "is $PWD the root of the tyefi project? (y/n)"
@@ -320,9 +425,9 @@ if [[ "$INSTALL_CARPLAY" -eq 1 ]]; then
                 echo "  $file"
             done
             do_build=1
-            import "$LIB_DIR/__install_piolib.sh"
+            import "$LIB_DIR/__install_carplay.sh"
         else
-            info "skipping piolib install as it is up to date"
+            info "skipping carplay install as it is up to date"
         fi
     else
         do_build=1
