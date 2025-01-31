@@ -1,0 +1,10 @@
+xmltodict
+spidev 
+pyalsaaudio 
+requests
+click
+beget
+dotenv
+python-mpd2
+imutils
+piolib

@@ -1,44 +1,5 @@
 #!/bin/bash
 
-declare -rgx TRUE=0
-declare -rgx SUCCESS=0
-declare -rgx FALSE=1
-declare -rgx FAILURE=2
-
-# export TRUE
-# export FALSE
-# export SUCCESS
-# export FAILURE
-
-ANSI_START="\e["
-ANSI_NORMAL="0"
-ANSI_BOLD="1"
-
-ANSI_FG_BLACK="30"
-ANSI_FG_RED="31"
-ANSI_FG_GREEN="32"
-ANSI_FG_YELLOW="33"
-ANSI_FG_BLUE="34"
-ANSI_FG_MAGENTA="35"
-ANSI_FG_CYAN="36"
-ANSI_FG_WHITE="37"
-ANSI_FG_DEFAULT="39"
-
-ANSI_FG_GRAY=240
-
-ANSI_END="m"
-ANSI_RESET="\e[0m"
-
-
-declare -rgx TRUE=0
-declare -rgx SUCCESS=0
-declare -rgx FALSE=1
-declare -rgx FAILURE=2
-
-# export TRUE
-# export FALSE
-# export SUCCESS
-# export FAILURE
 
 ANSI_START="\e["
 ANSI_NORMAL="0"
@@ -92,36 +53,6 @@ function ignoreErrors()
 }
 
 
-
-function try()
-{
-    [[ $- = *e* ]]; SAVED_OPT_E=$?
-    set +e
-}
-
-function throw()
-{
-    exit $1
-}
-
-function catch()
-{
-    export ex_code=$?
-    (( $SAVED_OPT_E )) && set +e
-    return $ex_code
-}
-
-function throwErrors()
-{
-    set -e
-}
-
-function ignoreErrors()
-{
-    set +e
-}
-
-
 SCOPE_CMD=$ENTRY_CMD
 SCOPE_DEPTH=0
 
@@ -143,27 +74,12 @@ info() {
     if [[ ! -z "$1" ]]; then
         log -e "\e[0;39mINFO: $1\e[0m"
     fi
-    echo $*
-}
-
-verbose() {
-    if [[ ! -z "$1" ]]; then
-        log -e "\e[3;38;5;240m$1\e[0m"
-    fi
-}
-
-info() {
-    if [[ ! -z "$1" ]]; then
-        log -e "\e[0;39mINFO: $1\e[0m"
-    fi
 }
 
 warn() {
     if [[ -z "$1" ]]; then
         log -e "\e[1;33mWARNING\e[0;33m: unexpected warning occured with no information\e[0m"
-        log -e "\e[1;33mWARNING\e[0;33m: unexpected warning occured with no information\e[0m"
     else
-        log -e "\e[1;33mWARNING\e[0;33m: $1\e[0m"
         log -e "\e[1;33mWARNING\e[0;33m: $1\e[0m"
     fi
 }
@@ -172,24 +88,7 @@ error() {
     if [[ -z "$1" ]]; then
         log -e "\e[1;31mERROR: unexpected error occured with no information\e[0m"
         # envar EXIT_CODE 2
-        log -e "\e[1;31mERROR: unexpected error occured with no information\e[0m"
-        # envar EXIT_CODE 2
     else
-        log -e "\e[1;31mERROR: $1\e[0m"
-    fi
-
-    # if [[ -n "$SCOPE_CMD" ]]; then
-    #     log "ending current command $SCOPE_CMD with exit code $EXIT_CODE"
-    #     end_cmd
-    # fi
-}
-
-fatal() {
-    if [[ -n "$2" ]]; then
-        envar EXIT_CODE "$2"
-    else
-        envar EXIT_CODE 1
-    fi
         log -e "\e[1;31mERROR: $1\e[0m"
     fi
 
@@ -208,13 +107,9 @@ fatal() {
 
     if [[ -z "$1" ]]; then
         envar EXIT_MSG "unexpected fatal error occured with no information"
-        envar EXIT_MSG "unexpected fatal error occured with no information"
     else
         envar EXIT_MSG "$1"
-        envar EXIT_MSG "$1"
     fi
-    log -e "\e[1;35mFATAL: $EXIT_MSG\e[0m"
-    exit "$EXIT_CODE"
     log -e "\e[1;35mFATAL: $EXIT_MSG\e[0m"
     exit "$EXIT_CODE"
 }
@@ -234,38 +129,16 @@ cwd() {
         export CWD
         echo "$CWD"
     fi
-    if [[ -z "$1" && "$1" == "-s" ]]; then
-        CWD="$(dirname "${BASH_SOURCE[$SCOPE_DEPTH]}")"
-        export CWD
-        echo "$CWD"
-    else
-        CWD=$(realpath $(pwd))
-        export CWD
-        echo "$CWD"
-    fi
 }
 
-# TODO: remove one of these and consolidate...
 # TODO: remove one of these and consolidate...
 envar() {
     if [[ -z "$1" ]]; then
         warn "ERROR: env requires a variable name"
         exit 1
-        warn "ERROR: env requires a variable name"
-        exit 1
     fi
-
 
     if [[ -z "$2" ]]; then
-        verbose "VAR: $1=${!1}"
-    else
-        verbose "VAR: $1=$2"
-        export "$1"="$2"
-    fi
-}
-
-var() {
-    envar "$@"
         verbose "VAR: $1=${!1}"
     else
         verbose "VAR: $1=$2"
@@ -289,7 +162,6 @@ import() {
     tcd "$SCOPE_DIR"
     CWD="$SCOPE_DIR"
     export CWD
-    verbose "IMPORT: $SCOPE_FILE"
     verbose "IMPORT: $SCOPE_FILE"
 
     
@@ -320,17 +192,10 @@ begin_cmd() {
         SCOPE_DIR=$(dirname "$SCOPE_FILE")
         SCOPE_CMD=$(basename "$SCOPE_FILE")
         info "begin_cmd without import, SCOPE_CMD set to: $SCOPE_CMD"
-        info "begin_cmd without import, SCOPE_CMD set to: $SCOPE_CMD"
     else
-        info "begin_cmd with import, SCOPE_CMD set to: $SCOPE_CMD"
         info "begin_cmd with import, SCOPE_CMD set to: $SCOPE_CMD"
     fi
 
-    verbose "BEGIN_CMD: $SCOPE_CMD at SCOPE_DEPTH $SCOPE_DEPTH"
-    verbose "  [SCOPE_DEPTH]: $SCOPE_DEPTH"
-    verbose "  [CWD]: $CWD"
-    verbose "  [SCOPE_FILE]: $SCOPE_FILE"
-    verbose "  [SCOPE_DIR]: $SCOPE_DIR"
     verbose "BEGIN_CMD: $SCOPE_CMD at SCOPE_DEPTH $SCOPE_DEPTH"
     verbose "  [SCOPE_DEPTH]: $SCOPE_DEPTH"
     verbose "  [CWD]: $CWD"
@@ -452,27 +317,20 @@ venv_activate () {
 
     if [[ -z "$env" ]]; then
         CWD=$(cwd)
-        verbose "checking for venv from CWD: $CWD/.venv"
-        if [[ -d "$CWD/.venv" ]]; then
-            env="$CWD/.venv"
+        env="$CWD/.venv"
+        verbose "checking for venv from CWD: $env"
+        if [[ -d "$env" ]]; then
             info "using relative venv: $env"
         else
-            error "venv_activate requires a venv argument"
-            return 1
-        fi
-    fi
+            warn "no venv exists at $env, creating new venv..."
+            python3 -m venv --system-site-packages "$env"
 
-    env="$1"
-
-    if [[ -z "$env" ]]; then
-        CWD=$(cwd)
-        verbose "checking for venv from CWD: $CWD/.venv"
-        if [[ -d "$CWD/.venv" ]]; then
-            env="$CWD/.venv"
-            info "using relative venv: $env"
-        else
-            error "venv_activate requires a venv argument"
-            return 1
+            if [[ -d "$env" ]]; then
+                info "venv successfully created at $env"
+            else
+                error "unable to create venv at $env"
+                return 1
+            fi
         fi
     fi
 
@@ -491,29 +349,15 @@ venv_activate () {
     fi
 
     if [[ -f "$env/bin/activate" ]]; then
-        log "activating py venv $env"
-        source "$env/bin/activate"
-        return 0
-    else
-        error "venv_activate could not find activate script at $env/bin/activate"
-        return 1
-    fi
-        if [[ "$VIRTUAL_ENV" == "$env" ]]; then
-            log "venv $VIRTUAL_ENV is already active"
-            return 0
-        else
-            warn "venv '$VIRTUAL_ENV' is already active, it must be deactivated before activating another"
-            venv_deactivate
-            if [[ -n "$VIRTUAL_ENV" ]]; then
-                error "venv $VIRTUAL_ENV is still active after deactivation"
-                return 1
-            fi
-        fi
-    fi
+        PY_ENV="$env"
+        PY_BIN="$PY_ENV/bin"
 
-    if [[ -f "$env/bin/activate" ]]; then
-        log "activating py venv $env"
-        source "$env/bin/activate"
+        log "activating py venv $PY_ENV"
+        source "$PY_BIN/activate"
+
+        export PY_ENV
+        export PY_BIN
+
         return 0
     else
         error "venv_activate could not find activate script at $env/bin/activate"
@@ -799,6 +643,17 @@ check_for_newer() {
         #     verbose "search pattern: $pattern specified"
         # fi
 
+        if [[ -n "${CHECK_PATTERN[*]}" ]]; then
+            for p in "${CHECK_PATTERN[@]}"; do
+                verbose "checking for pattern: $pattern"
+                if [[ -z "$pattern" ]]; then
+                    pattern="-iname $p"
+                else
+                    pattern="$pattern -o -iname $p"
+                fi
+            done
+        fi
+
         if [[ -n "$src_build_time" ]]; then
             info "src_build_time is $src_build_time. checking for any files in $src_dir newer than $src_build_file"
             # find "$dst_dir" -type f -newer "$src_build_file" -name "*.py"
@@ -851,7 +706,7 @@ check_for_newer() {
 }
 
 check_for_newer_build() {
-    begin_section "check_for_newer_build: $*"
+    # begin_section "check_for_newer_build: $*"
     
     check_for_newer "$@"
 
@@ -877,7 +732,7 @@ check_for_newer_build() {
 
     verify_build_result "$CANCEL_BUILD"
 
-    end_section "check_for_newer_build"
+    # end_section "check_for_newer_build"
 
     return $CANCEL_BUILD
 }

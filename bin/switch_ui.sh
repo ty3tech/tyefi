@@ -3,6 +3,7 @@
 CWD="$TYEFI_ROOT/bin"
 source "$CWD/__init.sh"
 
+begin_section "switch_ui.sh"
 
 # INFO: X11 WINDOWS SEARCH
 # Jan 27 13:44:39 tyefi python3[46624]: Defaulting to search window name, class, and classname
@@ -274,3 +275,4 @@ fi
 #     exit 1
 # fi
 
+end_section

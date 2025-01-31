@@ -44,6 +44,8 @@ elif [ $DSI_SCN_TYPE = '2' ]; then
     fi
 fi
 
+# xprop -name "moode"
+
 # Clear browser cache
 $(/var/www/util/sysutil.sh clearbrcache)
 

@@ -42,6 +42,17 @@ elif [ $DSI_SCN_TYPE = '2' ]; then
     fi
 fi
 
+# xprop -name "carplay"
+
+
+if [[ -z "$XDG_RUNTIME_DIR" ]]; then
+    info "setting XDG_RUNTIME_DIR env var"
+    XDG_RUNTIME_DIR="$TYEFI_ROOT/bin/tyefi"
+    export XDG_RUNTIME_DIR
+else
+    info "XDG_RUNTIME_DIR is already set: $XDG_RUNTIME_DIR"
+fi
+
 echo "running carplay on DISPLAY=$DISPLAY at SCREEN_RES=$SCREEN_RES"
 
 "$TYEFI_ROOT/bin/carplay.appimage"

@@ -130,6 +130,7 @@ if [[ $CHECK_FOR_NEWER -eq 1 ]]; then
     fi
 fi
 
+
 if [[ "$INSTALL_TYEFI" -eq 1 ]]; then
     begin_section "installing tyefi python package"
         
@@ -144,7 +145,11 @@ if [[ "$INSTALL_TYEFI" -eq 1 ]]; then
 
     info "installing tyefi python package"
 
-    pip3 install -e "$SRC_ROOT" || fatal "cannot install tyefi python package"
+    tcd "$SRC_ROOT"
+    # "$PY_BIN/pip3" install setuptools
+    "$PY_BIN/pip3" install -e . || fatal "cannot install tyefi python package"
+    # "$PY_BIN/python3" ./setup.py install --e
+
 
     info "successfully installed tyefi python package"
 
@@ -154,16 +159,20 @@ if [[ "$INSTALL_TYEFI" -eq 1 ]]; then
 fi
 
 # TODO: auto-update service unit when package changes unless forced off
+sudo cp "$TYEFI_ROOT/root/home/tye/.xinitrc" ~/.xinitrc
 
 if [[ "$INSTALL_UNIT" -eq 1 ]]; then
     begin_section "installing tyefi service"
 
     if [[ -f /etc/systemd/system/tyefi.service ]]; then
-        log "stopping tyefi service"
+        info "stopping tyefi service"
         sudo systemctl stop tyefi
         sudo rm /etc/systemd/system/tyefi.service
         sudo systemctl daemon-reload
     fi
+
+    info "killing any remaining ui procs or x11 servers"
+    "$TYEFI_ROOT/bin/kill_ui.sh"
 
     sudo cp "$TYEFI_ROOT/root/etc/systemd/system/tyefi.service" /etc/systemd/system/tyefi.service
     sudo systemctl daemon-reload

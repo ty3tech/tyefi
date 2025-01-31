@@ -2,9 +2,10 @@ from time import sleep
 from tyefi.__init__ import *
 import cv2
 import imutils
+from beget.core.types import IDisposable
 
 
-class VideoCamera:
+class VideoCamera(IDisposable):
     def __init__(self, name="default_camera", width=1024, height=600):
         os.environ["QT_DEBUG_PLUGINS"] = "1"
         os.environ["DISPLAY"] = ":0"
@@ -117,7 +118,7 @@ class VideoCamera:
             return self.open()
         return True
     
-    def dispose(self):
+    def _on_dispose(self):
         try:
             self.__is_streaming = False
             elapsed = 0 
@@ -133,5 +134,3 @@ class VideoCamera:
         except Exception as ex:
             error("failed to dispose camera", ex)
     
-    def __del__(self):
-        self.dispose()

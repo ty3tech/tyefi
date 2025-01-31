@@ -1,5 +1,5 @@
 from tyefi.__init__ import *
-
+from beget.core.types import IDisposable
 import alsaaudio
 
 class PCM_TYPE(Enum):
@@ -52,8 +52,9 @@ def list_pcms(kwargs):
         print("  '%s'" % m)
         
 
-class ALSA_Card:
+class ALSA_Card(IDisposable):
     def __init__(self, index, name, mixers):
+        super().__init__()
         self.__index = index
         self.__name = name
         self.__mixers = list(map(lambda m: ALSA_Mixer(self, m), mixers))
@@ -117,7 +118,7 @@ class ALSA_Card:
                     return mixer
         return None
 
-    def dispose(self):
+    def _on_dispose(self):
         for pcm in self.pcms:
             pcm.close()
     

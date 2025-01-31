@@ -1,6 +1,7 @@
 from tyefi.__init__ import *
 from mpd.asyncio import MPDClient, MPDClientBase, mpd_command_provider
 import json
+from beget.core.types import IDisposable
 
 
 class MPD_STATE(Enum):
@@ -10,7 +11,7 @@ class MPD_STATE(Enum):
     IDLE = "idle"
 
 
-class MPD:
+class MPD(IDisposable):
     def __init__(self, port=6600, address="localhost"):
         self.__client = MPDClient()
         self.__port = port
@@ -110,28 +111,6 @@ class MPD:
     def is_muted(self):
         return self.__is_muted
     
-    async def set_mute(self, is_muted):
-        if is_muted and not self.__is_muted:
-            self.__unmute_volume = await self.get_volume()
-            self.__is_muted = True
-            await self.set_volume(0)
-            info("MPD muted")
-        elif self.__is_muted and not is_muted:
-            if self.__unmute_volume > 0:
-                await self.set_volume(self.__unmute_volume)
-            else:
-                warn(f"MPD unmute but __unmute_volume={self.__unmute_volume}")
-                await self.set_volume(self.volume_step)
-            self.__is_muted = False
-            self.__unmute_volume = -1
-            info("MPD unmuted")
-        else:
-            warn("MPD set_mute: no change")
-    
-    @property
-    def is_muted(self):
-        return self.__is_muted
-    
     async def connect(self):
         try:
             if self.__client.connected:
@@ -147,15 +126,12 @@ class MPD:
             return False
         
     def disconnect(self):
-    def disconnect(self):
         try:
             if self.__client.connected:
-                self.__client.disconnect()
                 self.__client.disconnect()
                 log("Disconnected from MPD")
                 return True
         except Exception as ex:
-            error("failed to disconnect MPD client", ex)
             error("failed to disconnect MPD client", ex)
         return False
     
@@ -200,9 +176,7 @@ class MPD:
             return await self.connect()
         return True
     
-    def dispose(self):
-    def dispose(self):
+    def _on_dispose(self):
         if self.__client.connected:
-            self.disconnect()
             self.disconnect()
         

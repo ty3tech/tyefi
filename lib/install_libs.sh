@@ -33,7 +33,7 @@ do
 done
 
 
-TEMP=$(getopt -o 'hfbcdpa' -al '--help,--force,--beget,--dsptoolkit,--carplay,--pio,--all' -n '$package' -- "$@")
+TEMP=$(getopt -o 'hfbcdpa' -al '--help,--force,--beget,--dsptoolkit,--carplay,--piolib,--all' -n '$package' -- "$@")
 
 if [ $? -ne 0 ]; then
     echo 'invalid arguments, terminating...' >&2
@@ -55,6 +55,7 @@ while test $# -gt 0; do
             echo "options:"
             echo "-h, --help                show this help message"
             echo "-f, --force               force a rebuild of the library"
+            echo "-p, --piolib              install piolib extension"
             echo "-b, --beget               install beget library"
             echo "-d, --dsptoolkit          install dsptoolkit library"
             echo "-c, --carplay             install carplay library"
@@ -64,112 +65,7 @@ while test $# -gt 0; do
             shift
             FORCE_BUILD=1
         ;;
-        -p|--pio)
-            INSTALL_PIOLIB=1
-            shift
-        ;;
-        -b|--beget)
-            INSTALL_BEGET=1
-            shift
-        ;;
-        -d|--dsptoolkit)
-            INSTALL_DSPTOOLKIT=1
-            shift
-            ;;
-        -c|--carplay)
-            INSTALL_CARPLAY=1
-            shift
-            ;;
-        -a|--all)
-            INSTALL_PIOLIB=1
-            INSTALL_BEGET=1
-            INSTALL_DSPTOOLKIT=1
-            INSTALL_CARPLAY=1
-            shift
-        ;;
-        '--')
-            shift
-            break
-        ;;
-        *)
-            error "invalid option $1"
-            break
-        ;;
-    esac
-done
-
-echo 'Remaining arguments:'
-for arg; do
-        echo "--> '$arg'"
-done
-
-
-
-FORCE_BUILD=0
-INSTALL_BEGET=0
-INSTALL_DSPTOOLKIT=0
-INSTALL_CARPLAY=0
-INSTALL_PIOLIB=0
-SHOW_HELP=0
-EXIT_CODE=0
-
-if [[ -z "$package" ]]; then
-    package="install_libs.sh"
-    verbose "package set to $package"
-else
-    verbose "package is $package"
-fi
-
-while getopts "fh" OPTION
-do
-	case $OPTION in
-		f)
-			echo "-f force_build flat was set"
-            FORCE_BUILD=1
-			;;
-        h)
-            SHOW_HELP=1
-            ;;
-		\?)
-            SHOW_HELP=1
-			EXIT_CODE=1
-			;;
-	esac
-done
-
-
-TEMP=$(getopt -o 'hfbcdpa' -al '--help,--force,--beget,--dsptoolkit,--carplay,--pio,--all' -n '$package' -- "$@")
-
-if [ $? -ne 0 ]; then
-    echo 'invalid arguments, terminating...' >&2
-    exit 1
-fi
-
-# Note the quotes around "$TEMP": they are essential!
-eval set -- "$TEMP"
-unset TEMP
-
-
-while test $# -gt 0; do
-    case "$1" in
-        -h|--help)
-            echo "$package - rebuilds all submodules and installs them"
-            echo " "
-            echo "$package [options] application [arguments]"
-            echo " "
-            echo "options:"
-            echo "-h, --help                show this help message"
-            echo "-f, --force               force a rebuild of the library"
-            echo "-b, --beget               install beget library"
-            echo "-d, --dsptoolkit          install dsptoolkit library"
-            echo "-c, --carplay             install carplay library"
-            exit 0
-            ;;
-        -f)
-            shift
-            FORCE_BUILD=1
-        ;;
-        -p|--pio)
+        -p|--piolib)
             INSTALL_PIOLIB=1
             shift
         ;;
@@ -316,6 +212,7 @@ if [[ $((INSTALL_BEGET + INSTALL_DSPTOOLKIT + INSTALL_CARPLAY + INSTALL_PIOLIB))
 fi
 
 
+#### PIOLIB INSTALLATION ####
 if [[ "$INSTALL_PIOLIB" -eq 1 ]]; then
     begin_section "installing rpi5_piolib"
     do_build=0
@@ -324,7 +221,10 @@ if [[ "$INSTALL_PIOLIB" -eq 1 ]]; then
     if is_false $FORCE_BUILD; then
         check_for_newer "$PIOLIB_ROOT"
 
-        if [[ "$NEWER_FILES_COUNT" -gt 0 ]]; then
+        if is_true $FRESH_BUILD; then
+            info "no existing build of rpi5_piolib detected, building fresh build"
+            do_build=1
+        elif [[ "$NEWER_FILES_COUNT" -gt 0 ]]; then
             warn "$TOTAL_NEWER_COUNT source files are newer in piolib:"
             for file in "${TOTAL_NEWER_FILES[@]}"; do
                 echo "  $file"
@@ -336,15 +236,17 @@ if [[ "$INSTALL_PIOLIB" -eq 1 ]]; then
         fi
     else
         do_build=1
-        warn "force-building beget libs"
+        warn "force-building piolib"
     fi
     
     if is_true $do_build; then
-        import "$LIB_DIR/__install_beget.sh"
+        import "$LIB_DIR/__install_piolib.sh"
     fi
     end_section
 fi
 
+
+#### BEGET INSTALLATION ####
 if [[ "$INSTALL_BEGET" -eq 1 ]]; then
     begin_section "installing beget"
 
@@ -360,7 +262,10 @@ if [[ "$INSTALL_BEGET" -eq 1 ]]; then
             TOTAL_NEWER_FILES+=( "${NEWER_FILES[@]}" )
         done
 
-        if [[ "$TOTAL_NEWER_COUNT" -gt 0 ]]; then
+        if is_true $FRESH_BUILD; then
+            info "no existing build of beget detected, building fresh build"
+            do_build=1
+        elif [[ "$TOTAL_NEWER_COUNT" -gt 0 ]]; then
             warn "$TOTAL_NEWER_COUNT source files are newer in beget:"
             for file in "${TOTAL_NEWER_FILES[@]}"; do
                 echo "  $file"
@@ -383,13 +288,19 @@ else
     verbose "skipping beget install"
 fi
 
+
+#### DSPTOOLKIT INSTALLATION ####
 if [[ "$INSTALL_DSPTOOLKIT" -eq 1 ]]; then
     begin_section "installing dsptoolkit"
 
     do_build=0
     if is_false $FORCE_BUILD; then
         check_for_newer "$LIB_DIR/hifiberry-dsp"
-        if [[ "$NEWER_FILES_COUNT" -gt 0 ]]; then
+
+        if is_true $FRESH_BUILD; then
+            info "no existing build of dsptoolkit detected, building fresh build"
+            do_build=1
+        elif [[ "$NEWER_FILES_COUNT" -gt 0 ]]; then
             warn "$TOTAL_NEWER_COUNT source files are newer in dsptoolkit:"
             for file in "${TOTAL_NEWER_FILES[@]}"; do
                 echo "  $file"
@@ -397,11 +308,11 @@ if [[ "$INSTALL_DSPTOOLKIT" -eq 1 ]]; then
             do_build=1
             import "$LIB_DIR/__install_piolib.sh"
         else
-            info "skipping piolib install as it is up to date"
+            info "skipping dsptoolkit install as it is up to date"
         fi
     else
         do_build=1
-        warn "force-building beget dsptoolkit"
+        warn "force-building dsptoolkit"
     fi
     
     if is_true $do_build; then
@@ -413,13 +324,19 @@ else
     verbose "skipping dsptoolkit install"
 fi
 
+
+#### CARPLAY INSTALLATION ####
 if [[ "$INSTALL_CARPLAY" -eq 1 ]]; then
     begin_section "installing carplay"
 
     do_build=0
     if is_false $FORCE_BUILD; then
         check_for_newer "$LIB_DIR/carplay"
-        if [[ "$NEWER_FILES_COUNT" -gt 0 ]]; then
+
+        if is_true $FRESH_BUILD; then
+            info "no existing build of carplay detected, building fresh build"
+            do_build=1
+        elif [[ "$NEWER_FILES_COUNT" -gt 0 ]]; then
             warn "$TOTAL_NEWER_COUNT source files are newer in carplay:"
             for file in "${TOTAL_NEWER_FILES[@]}"; do
                 echo "  $file"
@@ -431,7 +348,7 @@ if [[ "$INSTALL_CARPLAY" -eq 1 ]]; then
         fi
     else
         do_build=1
-        warn "force-building beget carplay"
+        warn "force-building carplay"
     fi
     
     if is_true $do_build; then

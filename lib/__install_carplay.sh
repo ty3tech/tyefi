@@ -20,13 +20,15 @@ if [[ ! -f "$FILE" ]]; then
 	fi
 fi
 
-check_for_newer "$CARPLAY_ROOT"
+# CHECK_PATTERN=("*.ts" "*.tsx")
+check_for_newer "$CARPLAY_ROOT/src" "$CARPLAY_ROOT/build_time"
+
 if [[ "$NEWER_FILES_COUNT" -gt 0 ]]; then
     info "carplay src files have changed, rebuilding react-carplay..."
     tcd "$CARPLAY_ROOT"
     npm run build:linux
 
-	img_file=$(ls "$CARPLAY_ROOT/dist" | grep ".AppImage")
+	img_file="$CARPLAY_ROOT/dist/react-carplay-4.0.6-arm64.AppImage"
 	if [[ -z "$img_file" ]]; then
 		error "No AppImage found in $CARPLAY_ROOT/dist"
 	else
