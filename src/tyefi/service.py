@@ -14,10 +14,13 @@ from beget.pi.io import IOPin, IOPull, IOSwitch, RotaryEncoder, IOButton, gpio_d
 from beget.pi.px import PxStrip, PxColor
 from beget.pi.hw import HwInfo
 from beget.core.types import IDisposable, IAsyncDisposable
+from beget.core.config import Envars
 import subprocess
 from dotenv import Dotenv
+from tyefi.audio import AudioDevice
 from tyefi.clients import UI_Client
 from tyefi.clients.carplay import CarplayClient
+from tyefi.clients.camera import CameraClient
 from tyefi.ui import UI
 # import Xlib
 # import Xlib.protocol
@@ -27,8 +30,8 @@ from tyefi.ui import UI
 
 from tyefi.audio.alsa import ALSA_PCM, ALSA, ALSA_Volcap
 from tyefi.audio.mpd import MPD
-from tyefi.audio.moode import MoodeClient
-from tyefi.video.ocv import VideoCamera
+from tyefi.clients.moode import MoodeClient
+from tyefi.video.ocv import Cv2Camera
 from tyefi.video.x11 import X11_Manager
 # from tyefi.video.picam import VideoCamera
 
@@ -89,53 +92,75 @@ def list_pcms(kwargs):
 
 
 
-class TyefiEnv(Dotenv):
+class TyefiEnv(Envars):
     def __init__(self):
         super().__init__(f"{TYEFI_ROOT.absolute}/.env")
         
-        for key in self:
-            if not key in os.environ:
-                verbose(f"adding venv var: {key}={self[key]} to os.environ")
-                os.environ[key] = self[key]
+        # for key in self:
+        #     if not key in os.environ:
+        #         verbose(f"adding venv var: {key}={self[key]} to os.environ")
+        #         os.environ[key] = self[key]
 
-    def has_key(self, key: str):
-        return key in self.keys()
-    
-    def get_str(self, key: str, default: str = None):
-        return self.get(key, default)
-    
-    def get_int(self, key: str, default: int = -1):
-        try:
-            return int(self.get(key))
-        except Exception:
-            return default
-    
-    def get_bool(self, key: str, default: bool = None):
-        try:
-            val = self.get(key)
-            if val.lower() in ["true", "yes", "on", "1", "y"]:
-                return True
-            elif val.lower() in ["false", "no", "off", "0", "n"]:
-                return False
-            else:
-                return default
-        except Exception:
-            return default
+    # def get_enum(self, key: str, enum_type, default = None):
+    #     try:
+    #         info(f"looking for .env key: {key}")
+    #         enum_name = self.get_str(key)
+    #         if enum_name:
+    #             info(f"getting value {enum_name} from enum {enum_type}")
+    #             attr = enum_type.__getattribute__(enum_type, enum_name)
+                
+    #             if attr:
+    #                 info(f"got enum value {enum_type}.{enum_name}={attr}")
+    #                 return attr
+    #             else:
+    #                 # TODO: look through enum to match on value??
+    #                 return default
+    #         else:
+    #             info(f"env config {key} does not exist")
+    #             return default
+    #     except Exception as ex:
+    #         error(f"error getting enum member {key} from {enum_type}", ex)
+    #         return default
         
-    def get_float(self, key: str, default: float = nan):
-        try:
-            return float(self.get(key))
-        except Exception:
-            return default
+
+    # def has_key(self, key: str):
+    #     return key in self.keys()
+    
+    # def get_str(self, key: str, default: str = None):
+    #     return self.get(key, default)
+    
+    # def get_int(self, key: str, default: int = -1):
+    #     try:
+    #         return int(self.get(key))
+    #     except Exception:
+    #         return default
+    
+    # def get_bool(self, key: str, default: bool = None):
+    #     try:
+    #         val = self.get(key)
+    #         if val.lower() in ["true", "yes", "on", "1", "y"]:
+    #             return True
+    #         elif val.lower() in ["false", "no", "off", "0", "n"]:
+    #             return False
+    #         else:
+    #             return default
+    #     except Exception:
+    #         return default
         
-    def get_file(self, key: str, default: PathType = None):
-        try:
-            val = self.get(key)
-            if val:
-                return path(val)
-            return path(default)
-        except Exception:
-            return path(default)
+    # def get_float(self, key: str, default: float = nan):
+    #     try:
+    #         return float(self.get(key))
+    #     except Exception:
+    #         return default
+        
+    # def get_file(self, key: str, default: PathType = None):
+    #     try:
+    #         val = self.get(key)
+    #         if val:
+    #             return path(val)
+    #         return path(default)
+    #     except Exception:
+    #         return path(default)
 
 
 class Tyefi(IAsyncDisposable):
@@ -146,17 +171,20 @@ class Tyefi(IAsyncDisposable):
             self.env = TyefiEnv()
             self.__state = TyefiState.INIT
             self.__hw = HwInfo()
+            self.__audio_mode = self.env.get_enum("AUDIO_MODE", TyefiAudioModes, TyefiAudioModes.ALSA)
+            self.__active_audio: AudioDevice = None
             self.__last_hw_warn = time.time()
             self.__x11: X11_Manager = None
             self.__ui: UI = None
             self.__moode: MoodeClient = None
             self.__carplay: CarplayClient = None
+            self.__camera: CameraClient = None
             self.__active_ui: UI_Client = None
             self.__clients: dict[TyefiUI, UI_Client] = None
             self.__loop = None
             self.__task_queue = aio.Queue()
             self.__ui_proc = None
-            self.__backup_cam: VideoCamera = None
+            self.__backup_cam: Cv2Camera = None
             self.__alsa: ALSA = None
             self.__mpd: MPD = None
             self.__vol_changes = aio.Queue(maxsize=8)
@@ -285,11 +313,8 @@ class Tyefi(IAsyncDisposable):
         self.__update_volume_lights()
         
     async def __init_camera(self):
-        self.__backup_cam = VideoCamera(name="backup_cam")
-        # if not self.__backup_cam.open():
-        #     error("failed to open backup camera")
-        # else:
-        #     log("backup camera opened")
+        self.__backup_cam = Cv2Camera(name="backup_cam")
+        self.__camera = CameraClient(self.__x11, self.__backup_cam)
         
     async def __init_carplay(self):
         self.__carplay = CarplayClient(self.__x11)
@@ -300,35 +325,50 @@ class Tyefi(IAsyncDisposable):
     def __init_alsa(self):
         self.__alsa = ALSA()
         
-        self.__alsa_card = self.__alsa.get_card(name=self.env.get_str("ALSA_CARD_NAME"), index=self.env.get_int("ALSA_CARD_INDEX", -1))
-        if self.__alsa_card:
-            log(f"opened sound card {self.__alsa_card.name}")
-            self.__volume_mixer = self.__alsa_card.get_mixer(name=self.env.get_str("ALSA_VOLUME_MIXER_NAME"), volcap=ALSA_Volcap.VOLUME)
-            if self.__volume_mixer:
-                log(f"opened volume mixer {self.__volume_mixer.name}. current volume: {self.__volume_mixer.volume}")
-            else:
-                error(f"failed to open volume mixer {self.env.get_str('ALSA_VOLUME_MIXER_NAME')}")
-        else:
-            error(f"failed to open sound card {self.env.get_str('ALSA_CARD_NAME')}")
+        # self.__alsa_card = self.__alsa.select_card(name=self.env.get_str("ALSA_CARD_NAME"), index=self.env.get_int("ALSA_CARD_INDEX", -1))
+        self.__alsa.configure(card_name=self.env.get_str("ALSA_CARD_NAME"),
+                                card_index=self.env.get_int("ALSA_CARD_INDEX", -1),
+                                vol_mixer=self.env.get_str("ALSA_VOLUME_MIXER_NAME"))
+        # if self.__alsa_card:
+        #     log(f"opened sound card {self.__alsa_card.name}")
+        #     self.__volume_mixer = self.__alsa_card.get_mixer(name=self.env.get_str("ALSA_VOLUME_MIXER_NAME"), volcap=ALSA_Volcap.VOLUME)
+        #     if self.__volume_mixer:
+        #         log(f"opened volume mixer {self.__volume_mixer.name}. current volume: {self.__volume_mixer.volume}")
+        #     else:
+        #         error(f"failed to open volume mixer {self.env.get_str('ALSA_VOLUME_MIXER_NAME')}")
+        # else:
+        #     error(f"failed to open sound card {self.env.get_str('ALSA_CARD_NAME')}")
+        info("ALSA initialized")
     
     async def __startup(self):
         print("tyefi: starting up")
         self.__hw.update_all()
         
+        audio_mode = self.env.get_enum("AUDIO_MODE", TyefiAudioModes, TyefiAudioModes.ALSA)
+        if audio_mode == TyefiAudioModes.ALSA:
+            self.__init_alsa()
+            self.__active_audio = self.__alsa
+        elif audio_mode == TyefiAudioModes.MPD:
+            await self.__init_mpd()
+            self.__active_audio = self.__mpd
+        else:
+            error(f"invalid audio mode: {audio_mode}")
+            self.__active_audio = None
+        
         self.__init_ui()
-        await self.__init_mpd()
+        # await self.__init_mpd()
         await self.__init_moode()
         await self.__init_carplay()
+        await self.__init_camera()
         
         self.__clients = {
             TyefiUI.TYEFI: self.__ui,
             TyefiUI.MOODE: self.__moode,
-            TyefiUI.CARPLAY: self.__carplay
+            TyefiUI.CARPLAY: self.__carplay,
+            TyefiUI.CAMERA: self.__camera,
         }
         
         self.__change_ui(TyefiUI.TYEFI)
-        # await self.__init_camera()
-        # self.__init_alsa()
         
     async def run(self):
         try:
@@ -336,7 +376,6 @@ class Tyefi(IAsyncDisposable):
             await self.__startup()
             
             self.__state = TyefiState.RUNNING
-        
         
             # if self.env.has_key("AUTOSTART"):
             #     info("starting UI...")
@@ -380,6 +419,12 @@ class Tyefi(IAsyncDisposable):
                         elif self.__hw.temp.value > 60:
                             warn(f"temperature is {self.__hw.temp.value}")
                             self.__last_hw_warn = now
+                        if self.__hw.v_psu.value < 5.0:
+                            error(f"psu voltage is dangerously low: {self.__hw.v_psu.value}")
+                        elif self.__hw.v_psu.value < 5.05:
+                            warn(f"psu voltage is low: {self.__hw.v_psu.value}")
+                        else:
+                            info(f"psu voltage is {self.__hw.v_psu.value}")
                         
                         # if self.__x11:
                         #     info("X11 WINDOW TREE:")
@@ -432,18 +477,27 @@ class Tyefi(IAsyncDisposable):
     async def __toggle_mute(self, is_muted=None):
         try:
             if is_muted == None:
-                is_muted = not self.is_muted
-                
-            if self.__moode:
-                self.__moode.set_mute(is_muted)
+                if self.__active_audio:
+                    is_muted = self.__active_audio.get_is_muted()
+                elif self.__moode:
+                    is_muted = self.__moode.get_mute(cached=True)
+            
+            if is_muted != None:
+                if self.__active_audio:
+                    self.__active_audio.set_is_muted(is_muted)
+                if self.__active_ui:
+                    self.__active_ui.update_volume(is_muted=is_muted)
+            
+            # if self.__moode:
+            #     self.__moode.set_mute(is_muted)
 
-            if self.__mpd:
-                if is_muted != None and is_muted == self.__mpd.is_muted:
-                    error(f"muted state of moode and mpd do not match, moode_muted={is_muted}, mpd_muted={self.__mpd.is_muted}")
+            # if self.__mpd:
+            #     if is_muted != None and is_muted == self.__mpd.is_muted:
+            #         error(f"muted state of moode and mpd do not match, moode_muted={is_muted}, mpd_muted={self.__mpd.is_muted}")
                 
-                await self.__mpd.set_mute(is_muted)
+            #     await self.__mpd.set_mute(is_muted)
 
-            self.__update_volume_lights()
+                self.__update_volume_lights()
         except Exception as ex:
             error("exception in __toggle_mute", ex)
         finally:
@@ -479,12 +533,20 @@ class Tyefi(IAsyncDisposable):
                           TyefiUI.CARPLAY.value,
                           TyefiUI.CAMERA.value])
         
-        for client in self.__clients.values():
-            if client != self.__ui:
-                try:
-                    client.stop_ui()
-                except Exception as ex:
-                    error(f"error while stopping ui {client.client_name}", ex)
+        if self.__active_ui:
+            info(f"stopping active_ui: {self.__active_ui.client_name}")
+            try:
+                self.__active_ui.stop_ui()
+                self.__active_ui = None
+            except Exception as ex:
+                error(f"error stopping active_ui: {self.__active_ui.client_name}")
+        
+        # for client in self.__clients.values():
+        #     if client != self.__ui:
+        #         try:
+        #             client.stop_ui()
+        #         except Exception as ex:
+        #             error(f"error while stopping ui {client.client_name}", ex)
                     
         # if self.__moode:
         #     await self.__moode.dispose_async()
@@ -507,9 +569,12 @@ class Tyefi(IAsyncDisposable):
             
             info(f"changing ui from {self.__active_ui} to {next_ui}")
             if self.__active_ui:
-                self.__active_ui.hide_ui()
+                info(f"stopping active_ui: {self.__active_ui.client_name}")
+                self.__active_ui.stop_ui()
+            
             self.__active_ui = self.__clients[next_ui]
             if self.__active_ui:
+                info(f"showing new active_ui: {self.__active_ui.client_name}")
                 self.__active_ui.show_ui()
             else:
                 error(f"unable to locate ui: {next_ui}")
@@ -582,43 +647,63 @@ class Tyefi(IAsyncDisposable):
             vol_changed = False
             updated_volume = None
             
-            if self.current_ui == TyefiUI.MOODE:
-                while not self.__vol_changes.empty():
-                    dir = await self.__vol_changes.get()
-                    if dir > 0:
-                        step = self.__moode.volume_step
-                    elif dir < 0:
-                        step = -self.__moode.volume_step
-                    else:
-                        warn("volume change direction is zero")
-                        step = 0
-                        
-                    if self.__moode.is_muted:
-                        self.__moode.set_mute(False)
-                    if self.__mpd.is_muted:
-                        await self.__mpd.set_mute(False)
+            # if self.current_ui == TyefiUI.MOODE:
+            while not self.__vol_changes.empty():
+                dir = await self.__vol_changes.get()
+                # if dir > 0:
+                #     step = self.__moode.volume_step
+                # elif dir < 0:
+                #     step = -self.__moode.volume_step
+                # else:
+                #     warn("volume change direction is zero")
+                #     continue
                     
-                    current_volume = self.__moode.get_volume()
+                if self.__active_audio:
+                    step = self.__active_audio.volume_step
                     
-                    if (current_volume < 100 and dir > 0) or (current_volume > 0 and dir < 0):
-                        updated_volume = self.__moode.update_volume(step)
-                        if updated_volume == current_volume:
-                            warn(f"volume didn't change from: {current_volume} in dir: {dir}")
-                        else:
-                            vol_changed = True
-                            # verbose(f"volume changed by: {step} to {current_volume}")
-                            await self.__mpd.set_volume(current_volume)
-            elif self.current_ui == TyefiUI.CARPLAY:
-                # TODO: 
-                while not self.__vol_changes.empty():
-                    dir = await self.__vol_changes.get()
-            elif self.current_ui == TyefiUI.CAMERA:
-                # TODO: 
-                while not self.__vol_changes.empty():
-                    dir = await self.__vol_changes.get()
+                    if self.__active_audio.get_is_muted():
+                        self.__active_audio.set_is_muted(False)
+                        vol_changed = True
+                    prev_volume = self.__active_audio.get_volume()
+                    updated_volume = self.__active_audio.adjust_volume(step * dir)
+                    
+                    if updated_volume != prev_volume:
+                        vol_changed = True
+                else:
+                    error("no active_audio device, volume changes may not function properly")
+                    step = 1
+                    
+                if self.__active_ui:
+                    self.__active_ui.update_volume(updated_volume, step * dir, False)
+                    
+                # if self.__moode.is_muted:
+                #     self.__moode.set_mute(False)
+                # if self.__mpd.is_muted:
+                #     await self.__mpd.set_mute(False)
+                
+                # current_volume = self.__moode.get_volume()
+                
+                # if (current_volume < 100 and dir > 0) or (current_volume > 0 and dir < 0):
+                #     updated_volume = self.__moode.update_volume(step)
+                #     if updated_volume == current_volume:
+                #         warn(f"volume didn't change from: {current_volume} in dir: {dir}")
+                #     else:
+                #         vol_changed = True
+                #         # verbose(f"volume changed by: {step} to {current_volume}")
+                #         await self.__mpd.set_volume(current_volume)
+            # elif self.current_ui == TyefiUI.CARPLAY:
+            #     # TODO: 
+            #     while not self.__vol_changes.empty():
+            #         dir = await self.__vol_changes.get()
+            # elif self.current_ui == TyefiUI.CAMERA:
+            #     # TODO: 
+            #     while not self.__vol_changes.empty():
+            #         dir = await self.__vol_changes.get()
             
-            if vol_changed:
+            if vol_changed and updated_volume:
                 self.__update_volume_lights(updated_vol=updated_volume)
+            else:
+                warn(f"not updating volume lights, vol_changed={vol_changed}, updated_volume={updated_volume}")
         except Exception as ex:
             error(f"failed to set volume: {ex}", ex)
         finally:

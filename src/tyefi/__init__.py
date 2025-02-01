@@ -14,6 +14,11 @@ CURRENT_UI_FILE = path(f"{os.environ['HOME']}/.tyefi_ui")
 MAIN_THREAD_ID = threading.main_thread().ident
 
 
+class TyefiAudioModes(Enum):
+    ALSA = "alsa"
+    MPD = "mpd"
+
+
 class TyefiUI(Enum):
     TYEFI = "tyefi"
     MOODE = "moode"

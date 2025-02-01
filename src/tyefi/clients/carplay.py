@@ -117,7 +117,7 @@ class CarplayClient(UI_Client):
     def __run_sock_server(self):
         try:
             info(f"CarplayClient socket server listening on {self.__host}:{self.__port}")
-            web.run_app(self.__app, host=self.__host, port=self.__port)
+            # web.run_app(self.__app, host=self.__host, port=self.__port)
             # eventlet.wsgi.server(eventlet.listen(('', 6666)), self.__app)
         except Exception as ex:
             error("unhandled exception in CarplayClient.__run_sock_server", ex)

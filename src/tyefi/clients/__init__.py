@@ -91,6 +91,9 @@ class UI_Client(IAsyncDisposable):
         else:
             self._x11.show_win(self.__client_name)
             
+    def update_volume(self, new_volume: float=None, step: float=None, is_muted: bool=None):
+        pass
+            
     def _on_update(self):
         pass
     

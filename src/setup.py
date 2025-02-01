@@ -42,6 +42,7 @@ setup(name='tyefi',
     scripts=[
         'bin/selfboot',
         'bin/tyefi',
+        'bin/camera',
     ],
     
     keywords='audio raspberrypi dsp',

@@ -1,4 +1,5 @@
 from tyefi.__init__ import *
+from tyefi.audio.__init__ import *
 from beget.core.types import IDisposable
 import alsaaudio
 
@@ -58,6 +59,7 @@ class ALSA_Card(IDisposable):
         self.__index = index
         self.__name = name
         self.__mixers = list(map(lambda m: ALSA_Mixer(self, m), mixers))
+        self.__selected_mixer: ALSA_Mixer | None = None
         self.__pcms: list[ALSA_PCM] = []
         self.__state = ALSA_CARD_STATE_CLOSED
         self.__active_pcm = None
@@ -80,6 +82,10 @@ class ALSA_Card(IDisposable):
     @property
     def pcms(self):
         return self.__pcms
+    
+    @property
+    def selected_mixer(self):
+        return self.__selected_mixer
     
     def open_pcm(self, pcm, pcm_type: PCM_TYPE, mode: PCM_MODE=PCM_MODE.NORMAL):
         if self.__state != ALSA_CARD_STATE_CLOSED:
@@ -117,6 +123,15 @@ class ALSA_Card(IDisposable):
                 if mixer.has_volcap(volcap):
                     return mixer
         return None
+    
+    def select_mixer(self, name=None, volcap:ALSA_Volcap=None):
+        mixer = self.get_mixer(name, volcap)
+        if mixer:
+            self.__selected_mixer = mixer
+            return mixer
+        else:
+            error(f"Failed to select mixer {name}({volcap})")
+            return None
 
     def _on_dispose(self):
         for pcm in self.pcms:
@@ -153,6 +168,8 @@ class ALSA_Mixer:
         self.__volcaps = None
         self.__swcaps = None
         self.__is_open = False
+        self.__is_muted = False
+        self.__revert_volume = -1
         self.units = ALSA_MixerUnit.PERCENTAGE
         self.step = 2
     
@@ -203,6 +220,31 @@ class ALSA_Mixer:
     @volume.setter
     def volume(self, value: int | float):
         self.__set_volume(value)
+    
+    @property
+    def is_muted(self):
+        return self.__is_muted
+    
+    @is_muted.setter
+    def is_muted(self, value: bool):
+        if self.has_any_volcap(ALSA_Volcap.VOLUME, ALSA_Volcap.PLAYBACK_VOLUME, ALSA_Volcap.JOINED_VOLUME):
+            if value:
+                if not self.__is_muted:
+                    self.__revert_volume = self.volume
+                    self.volume = 0
+                    self.__is_muted = True
+                else:
+                    warn(f"Mixer {self.__name} is already muted")
+            else:
+                if self.__is_muted:
+                    if self.__revert_volume >= 0:
+                        self.volume = self.__revert_volume
+                    self.__is_muted = False
+                    self.__revert_volume = -1
+                else:
+                    warn(f"Mixer {self.__name} is already unmuted")
+        else:
+            error(f"Mixer {self.__name} does not have volume control")
     
     def increase(self):
         self.volume = self.volume + self.step
@@ -450,8 +492,10 @@ class ALSA_PCM:
         return f"PCM<{self.__name}>: state={state}, playback={self.__supports_playback}, capture={self.__supports_capture}, card={self.__card}"
         
 
-class ALSA:
+class ALSA(AudioDevice):
     def __init__(self):
+        super().__init__(TyefiAudioModes.ALSA)
+        
         __cards_indices = alsaaudio.card_indexes()
         __card_names = alsaaudio.cards()
         self.cards: list[ALSA_Card] = []
@@ -461,6 +505,7 @@ class ALSA:
         __playback_pcms = alsaaudio.pcms(pcmtype=PCM_TYPE.PLAYBACK.value)
         __capture_pcms = alsaaudio.pcms(pcmtype=PCM_TYPE.CAPTURE.value)
         
+        self.__selected_card: ALSA_Card = None
         self.pcms = []
         
         for desc in __playback_pcms:
@@ -484,8 +529,11 @@ class ALSA:
             # pcm.parse_desc(desc, self, PCM_TYPE.CAPTURE)
         
         for pcm in self.pcms:
-            print(pcm)
+            info(f"ALSA PCM loaded: {pcm}")
         
+    @property
+    def selected_card(self):
+        return self.__selected_card
         
     def get_card(self, index: int = -1, name: str = None):
         if index >= 0:
@@ -497,6 +545,56 @@ class ALSA:
                 if card.name == name:
                     return card
         return None
+    
+    def select_card(self, index: int = -1, name: str = None):
+        card = self.get_card(index, name)
+        if card:
+            self.__selected_card = card
+            info(f"ALSA: selected card: {card}")
+            return card
+        else:
+            error(f"Failed to select card {name}({index})")
+            return None
+        
+    def configure(self, card_name: str = None, card_index: int = -1, vol_mixer: str = None):
+        if card_name or card_index >= 0:
+            self.select_card(card_index, card_name)
+        if vol_mixer:
+            if self.__ensure_selected():
+                self.__selected_card.select_mixer(vol_mixer)
+            else:
+                error("Failed to select a card to configure the mixer for")
+    
+    def _get_volume(self):
+        if self.__ensure_selected():
+            return self.__selected_card.selected_mixer.volume
+        else:
+            return None
+        
+    def _set_volume(self, value):
+        if self.__ensure_selected():
+            self.__selected_card.selected_mixer.volume = value
+            return self.__selected_card.selected_mixer.volume 
+        else:
+            return None
+    
+    def _get_is_muted(self):
+        if self.__ensure_selected():
+            return self.__selected_card.selected_mixer.is_muted
+        
+    def _set_is_muted(self, value):
+        if self.__ensure_selected():
+            self.__selected_card.selected_mixer.is_muted = value
+            return self.__selected_card.selected_mixer.is_muted
+        else:
+            return None
+        
+    def __ensure_selected(self):
+        if not self.__selected_card:
+            self.select_card(0)
+            if not self.__selected_card:
+                return False
+        return True
     
     def dispose(self):
         for card in self.cards:

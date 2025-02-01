@@ -1,24 +1,27 @@
 #!/usr/bin/env /home/tye/src/tyefi/.venv/bin/python3
 
 
+from tyefi.__init__ import *
 import asyncio as aio
-from tyefi.video.picam import VideoCamera
+from tyefi.video.ocv import Cv2Camera
 # from tyefi.video.camera import VideoCamera
 from tyefi.utils.log import *
 
 
-async def main():
-    log("camera is loading")
-    camera = VideoCamera("backup_camera")
+def main():
+    info("camera is loading")
+    camera = Cv2Camera("backup_camera")
 
     if not camera.open():
+        error("failed to open camera")
         exit(1)
         
-    log("camera is beginning stream")
-    await camera.begin_stream()
+    info("camera is beginning stream")
+    camera.begin_stream()
+    info("camera stream has ended")
     
 
 if __name__ == "__main__":
-    aio.run(main())
+    main()
 
-log("camera is exiting")
+info("camera is exiting")

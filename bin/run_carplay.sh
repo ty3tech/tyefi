@@ -4,6 +4,8 @@
 # Copyright 2014 The moOde audio player project / Tim Curtis
 #
 
+source "$TYEFI_ROOT/tools/util.sh"
+
 # Turn off display power management
 xset -dpms
 

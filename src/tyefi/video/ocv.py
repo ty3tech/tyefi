@@ -1,12 +1,16 @@
 from time import sleep
+
 from tyefi.__init__ import *
+from tyefi.video.__init__ import *
 import cv2
 import imutils
 from beget.core.types import IDisposable
 
 
-class VideoCamera(IDisposable):
+class Cv2Camera(VideoCamera):
     def __init__(self, name="default_camera", width=1024, height=600):
+        super().__init__()
+        
         os.environ["QT_DEBUG_PLUGINS"] = "1"
         os.environ["DISPLAY"] = ":0"
         
@@ -23,17 +27,13 @@ class VideoCamera(IDisposable):
         
         self.name = name
         self.__camera: cv2.VideoCapture = None
-        self.__is_streaming = False
         self.__camera_active = False
         self.width = width
         self.height = height
         self.__cur_frame = None
-        
-    @property
-    def is_streaming(self):
-        return self.__is_streaming
-        
-    def open(self):
+
+    def _on_open(self):
+        info("Cv2Camera: opening video capture:0")
         if self.__camera == None:
             self.__camera = cv2.VideoCapture(0)
         elif not self.__camera.isOpened():
@@ -42,38 +42,33 @@ class VideoCamera(IDisposable):
             error(f"camera {self.name} is already open")
             return False
         
-        if self.__ensure_open():
+        if self.__camera.isOpened():
             self.__camera.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
             self.__camera.set(cv2.CAP_PROP_FRAME_HEIGHT, self.height)
+            info("Cv2Camera: camera opened successfully")
             return True
         else:
-            error(f"failed to open camera {self.name}")
+            error(f"Cv2Camera: failed to open camera {self.name}")
             return False
     
-    def get_frame_jpeg(self):
+    def _on_get_frame_jpeg(self):
         success, image = self.__camera.read()
         ret, jpeg = cv2.imencode('.jpg', image)
         return jpeg.tobytes()
     
-    async def begin_stream(self):
-        if self.__is_streaming:
-            error(f"camera {self.name} is already streaming")
-            return False
-        
-        if not self.__ensure_open():
-            error(f"failed to begin streaming for camera {self.name}")
-            return False
-        
-        self.__is_streaming = True
+    def _on_begin_stream(self):
+        info("Cv2Camera: beginning stream")
         self.__camera_active = True
+        self._is_streaming = True
         
         cv2.namedWindow(self.name, cv2.WINDOW_FREERATIO)
         # cv2.moveWindow(self.name, 0, 0)
         cv2.setWindowProperty(self.name, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
+        cv2.setWindowProperty(self.name, cv2.WND_PROP_TOPMOST, 1)
         cv2.resizeWindow(self.name, self.width, self.height)
         frame_num = 0
         try:
-            while self.__is_streaming:
+            while self.is_streaming:
                 success, self.__cur_frame = self.__camera.read()
                 
                 # ret, jpeg = cv2.imencode('.jpg', frame)
@@ -81,46 +76,45 @@ class VideoCamera(IDisposable):
                     # self.__cur_frame = imutils.resize(self.__cur_frame, width=self.width, height=self.height)
                     
                     cv2.imshow(self.name, self.__cur_frame)
-                    log(f"frame {frame_num} read from camera {self.name}")
+                    # log(f"Cv2Camera: frame {frame_num} read from camera {self.name}")
                     frame_num += 1
                 else:
-                    error(f"failed to read frame from camera {self.name}")
+                    error(f"Cv2Camera: failed to read frame from camera {self.name}")
                     break
                 
                 if not cv2.waitKey(1):
                     break
+                sleep(.01)
         except Exception as ex:
-            error("unhandled error in camera stream", ex)
+            error("Cv2Camera: unhandled error in camera stream", ex)
         finally:
+            info("Cv2Camera: stream is ending")
             self.__camera_active = False
             self.__cur_frame = None
             cv2.destroyAllWindows()
 
-    def end_stream(self):
-        if self.__camera == None or not self.__camera.isOpened() or not self.__is_streaming:
-            error(f"camera {self.name} is not currently streaming")
+    def _on_end_stream(self):
+        info("Cv2Camera: ending stream")
+        if self.__camera == None or not self.__camera.isOpened():
+            error(f"Cv2Camera: camera {self.name} is not currently streaming")
             
             if self.__camera_active:
-                error(f"camera {self.name} is still active while not streaming!")            
+                error(f"Cv2Camera: camera {self.name} is still active while not streaming!")            
                 self.__camera_active = False
             return False
         
-        self.__is_streaming = False
+        self._is_streaming = False
         
         while self.__camera_active:
             sleep(0.1)
             
-        log(f"camera {self.name} streaming ended")
+        log(f"Cv2Camera: camera {self.name} streaming ended")
         return True
-    
-    def __ensure_open(self):
-        if self.__camera == None or not self.__camera.isOpened():
-            return self.open()
-        return True
-    
+
     def _on_dispose(self):
         try:
-            self.__is_streaming = False
+            super()._on_dispose()
+            
             elapsed = 0 
             while self.__camera_active and elapsed < 5:
                 sleep(0.1)
@@ -131,6 +125,7 @@ class VideoCamera(IDisposable):
                 self.__camera = None
             if self.__cur_frame != None:
                 self.__cur_frame = None
+                
         except Exception as ex:
             error("failed to dispose camera", ex)
     
