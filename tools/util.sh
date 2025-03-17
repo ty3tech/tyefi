@@ -76,6 +76,12 @@ info() {
     fi
 }
 
+notice() {
+    if [[ ! -z "$1" ]]; then
+        log -e "\e[0;36mNOTICE: $1\e[0m"
+    fi
+}
+
 warn() {
     if [[ -z "$1" ]]; then
         log -e "\e[1;33mWARNING\e[0;33m: unexpected warning occured with no information\e[0m"

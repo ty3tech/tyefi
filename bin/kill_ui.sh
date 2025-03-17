@@ -61,6 +61,7 @@ fi
 
 MOODE_PID=$(pgrep -f chromium-browser)
 MOODE_PID+=$(pgrep -f chrome_crashpad)
+MOODE_PID+=$(pgrep -f mpd)
 CARPLAY_PID=$(pgrep -f carplay)
 CAMERA_PID=() # TODO: find out proc name
 TYEFI_PID=$(pgrep -f tyefi)

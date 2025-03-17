@@ -985,8 +985,16 @@ class X11_Manager:
         # if display == None:
         #     display = ":0"
         self.__mgr = WindowManager(display)
+        
         self.__def_screen = def_screen
         
+    @property
+    def def_display_name(self):
+        if self.__mgr.display:
+            return self.__mgr.display.get_display_name()
+        else:
+            return None
+    
     @property
     def display(self):
         return self.__mgr.display
@@ -1030,8 +1038,8 @@ class X11_Manager:
     def update(self):
         self.__mgr.update_event_loop()
     
-    def register_win(self, win_name: TyefiUI | str):
-        if isinstance(win_name, TyefiUI):
+    def register_win(self, win_name: TyefiClients | str):
+        if isinstance(win_name, TyefiClients):
             win_name = win_name.to_win_name()
             
         win = self.find_win(win_name)
@@ -1047,8 +1055,8 @@ class X11_Manager:
             error(f"x11 failed to find win for ui: {win_name}")
         return None
     
-    def unregister_win(self, win_name: TyefiUI | str):
-        if isinstance(win_name, TyefiUI):
+    def unregister_win(self, win_name: TyefiClients | str):
+        if isinstance(win_name, TyefiClients):
             win_name = win_name.to_win_name()
             
         win = self.find_win(win_name)
@@ -1063,8 +1071,8 @@ class X11_Manager:
             error(f"x11 failed to find win for ui: {win_name}")
         return None
     
-    def is_win_registered(self, win_name: TyefiUI | str):
-        if isinstance(win_name, TyefiUI):
+    def is_win_registered(self, win_name: TyefiClients | str):
+        if isinstance(win_name, TyefiClients):
             win_name = win_name.to_win_name()
         win = self.find_win(win_name)
         if win:
@@ -1073,8 +1081,8 @@ class X11_Manager:
             error(f"x11 failed to find win for ui: {win_name}")
         return False
      
-    def find_win(self, win_name: TyefiUI | str):
-        if isinstance(win_name, TyefiUI):
+    def find_win(self, win_name: TyefiClients | str):
+        if isinstance(win_name, TyefiClients):
             win_name = win_name.to_win_name()
             
         for node in self.traverse_win_tree():
@@ -1114,7 +1122,7 @@ class X11_Manager:
     def traverse_win_tree(self, callback: Callable=None):
         yield from self.__traverse_win_tree(self.root, 0, callback)
     
-    def show_win(self, win_name: TyefiUI):
+    def show_win(self, win_name: TyefiClients):
         win = self.find_win(win_name)
         if win:
             if self.__mgr.is_managed_window(win):
@@ -1127,7 +1135,7 @@ class X11_Manager:
         else:
             error(f"x11.show_win: unable to find x11 win: {win_name}")
     
-    def hide_win(self, win_name: TyefiUI):
+    def hide_win(self, win_name: TyefiClients):
         win = self.find_win(win_name)
         if win:
             if self.__mgr.is_managed_window(win):
@@ -1138,8 +1146,8 @@ class X11_Manager:
         else:
             error(f"x11.hide_win: unable to find x11 win: {win_name}")
     
-    def maximize_win(self, win_name: TyefiUI | str):
-        if isinstance(win_name, TyefiUI):
+    def maximize_win(self, win_name: TyefiClients | str):
+        if isinstance(win_name, TyefiClients):
             win_name = win_name.to_win_name()
         win = self.find_win(win_name)
         if win:

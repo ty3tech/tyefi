@@ -2,14 +2,14 @@ from tyefi.__init__ import *
 
 import subprocess
 import time
+import asyncio as aio
 
 from beget.core.types import IAsyncDisposable
-
 from tyefi.video.x11 import X11_Manager
 
 
-class UI_Client(IAsyncDisposable):
-    def __init__(self, x11: X11_Manager, client_name: TyefiUI, process_args: list[str]=None):
+class UIClient(IAsyncDisposable):
+    def __init__(self, x11: X11_Manager, client_name: TyefiClients, is_async=False, process_args: list[str]=None):
         self._x11 = x11
         self._win = None
         self.__client_name = client_name
@@ -17,6 +17,7 @@ class UI_Client(IAsyncDisposable):
         self._ui_start_time = None
         self._is_running = False
         self.__proc_args = process_args
+        self.__is_async = is_async
 
     @property
     def client_name(self):
@@ -27,9 +28,12 @@ class UI_Client(IAsyncDisposable):
         return self._is_running
     
     def start_ui(self):
-        self._on_start_ui()
+        if self.__is_async:
+            aio.ensure_future(self._on_start_ui_async())
+        else:
+            self._on_start_ui()
         # if not self._x11.is_win_registered(self.client_name):
-        #     info("UI_Client: registering window...")
+        #     info("UIClient: registering window...")
         #     start = time.time()
         #     while self._win is None:
         #         time.sleep(.2)
@@ -38,7 +42,7 @@ class UI_Client(IAsyncDisposable):
         #         except Exception as ex:
         #             error(f"error registering ui: {self.client_name}", ex)
         #         if (time.time() - start) >= 6:
-        #             error(f"failed to register UI_Client: {self.client_name}")
+        #             error(f"failed to register UIClient: {self.client_name}")
         #             break
                 
     
@@ -47,9 +51,13 @@ class UI_Client(IAsyncDisposable):
         #     self._win = self._x11.unregister_win(self.client_name)
         self._on_stop_ui()
     
+    async def _on_start_ui_async(self):
+        self._on_start_ui()
+        return await aio.sleep(0)
+    
     def _on_start_ui(self):
         if not self.__proc_args:
-            error(f"UI_Client._on_start_ui({self}) has no proc_args")
+            error(f"UIClient._on_start_ui({self}) has no proc_args")
             return
         
         info(f"{self.client_name} starting ui process with args: {self.__proc_args}")
@@ -60,6 +68,10 @@ class UI_Client(IAsyncDisposable):
         self._ui_proc.stdout = sys.stdout
         self._ui_proc.stderr = sys.stderr
         
+    async def _on_stop_ui_async(self):
+        self._on_stop_ui()
+        return await aio.sleep(0)
+    
     def _on_stop_ui(self):
         try:
             if self._ui_proc != None:

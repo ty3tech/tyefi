@@ -338,6 +338,10 @@ class ALSA_Mixer:
         if not self.__is_open:
             self.open()
         return self.__is_open
+    
+    def __str__(self):
+        return f"ALSA_Mixer<{self.name}> volcaps={self.__volcaps}"
+        
         
 class ALSA_PCM:
     @staticmethod
@@ -506,7 +510,7 @@ class ALSA(AudioDevice):
         __capture_pcms = alsaaudio.pcms(pcmtype=PCM_TYPE.CAPTURE.value)
         
         self.__selected_card: ALSA_Card = None
-        self.pcms = []
+        self.pcms: list[ALSA_PCM] = []
         
         for desc in __playback_pcms:
             pcm = ALSA_PCM(desc)
@@ -528,8 +532,11 @@ class ALSA(AudioDevice):
         
             # pcm.parse_desc(desc, self, PCM_TYPE.CAPTURE)
         
-        for pcm in self.pcms:
-            info(f"ALSA PCM loaded: {pcm}")
+        # for pcm in self.pcms:
+        #     info(f"ALSA PCM loaded: {pcm}")
+        #     if pcm.card:
+        #         for mixer in pcm.card.mixers:
+        #             info(f"    {mixer}")
         
     @property
     def selected_card(self):

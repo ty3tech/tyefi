@@ -13,15 +13,18 @@ import alsaaudio
 from beget.pi.io import IOPin, IOPull, IOSwitch, RotaryEncoder, IOButton, gpio_dispose
 from beget.pi.px import PxStrip, PxColor
 from beget.pi.hw import HwInfo
+from beget.core.events import Event
 from beget.core.types import IDisposable, IAsyncDisposable
 from beget.core.config import Envars
+from beget.core.log import on_log_write_event
 import subprocess
 from dotenv import Dotenv
 from tyefi.audio import AudioDevice
-from tyefi.clients import UI_Client
+from tyefi.clients import UIClient
 from tyefi.clients.carplay import CarplayClient
 from tyefi.clients.camera import CameraClient
-from tyefi.ui import UI
+from tyefi.ui.__init__ import TyefiUI
+from tyefi.ui.main_screen import MainScreen
 # import Xlib
 # import Xlib.protocol
 # import Xlib.xobject
@@ -30,6 +33,7 @@ from tyefi.ui import UI
 
 from tyefi.audio.alsa import ALSA_PCM, ALSA, ALSA_Volcap
 from tyefi.audio.mpd import MPD
+from tyefi.audio.hifiberry import HifiberryDsp
 from tyefi.clients.moode import MoodeClient
 from tyefi.video.ocv import Cv2Camera
 from tyefi.video.x11 import X11_Manager
@@ -173,15 +177,16 @@ class Tyefi(IAsyncDisposable):
             self.__hw = HwInfo()
             self.__audio_mode = self.env.get_enum("AUDIO_MODE", TyefiAudioModes, TyefiAudioModes.ALSA)
             self.__active_audio: AudioDevice = None
+            self.__hifiberry = HifiberryDsp()
             self.__last_hw_warn = time.time()
             self.__x11: X11_Manager = None
-            self.__ui: UI = None
+            self.__ui: TyefiUI = None
             self.__moode: MoodeClient = None
             self.__carplay: CarplayClient = None
             self.__camera: CameraClient = None
-            self.__active_ui: UI_Client = None
-            self.__clients: dict[TyefiUI, UI_Client] = None
-            self.__loop = None
+            self.__active_ui: UIClient = None
+            self.__clients: dict[TyefiClients, UIClient] = None
+            self.__loop: aio.AbstractEventLoop = None
             self.__task_queue = aio.Queue()
             self.__ui_proc = None
             self.__backup_cam: Cv2Camera = None
@@ -206,6 +211,7 @@ class Tyefi(IAsyncDisposable):
                     self.__px_strip.clear()
                 except Exception as ex:
                     error(f"failed to initialize pixel strip: {ex}", ex)
+                    self.__px_strip = None
             else:
                 self.volume_rot = None
                 
@@ -213,7 +219,6 @@ class Tyefi(IAsyncDisposable):
             self.__aux_sw.pressed.on(self.__on_aux_sw_pressed)
             self.__aux_sw.released.on(self.__on_aux_sw_released)
             self.__aux_sw.on_hold(2, self.__on_aux_sw_held)
-            
             
             self.__cam_trig = IOSwitch(self.env.get_int("PIN_CAM_TRIG"), active_state=True)
             self.__cam_trig.activated.on(self.__show_camera)
@@ -238,10 +243,9 @@ class Tyefi(IAsyncDisposable):
             self.mute_anim = PxAnim(self.__px_strip, 
                                     PxAnimStep(.25, [PxColor(0, 0, int(MAX_COLOR / 2))]),
                                     PxAnimStep(.25, [PxColor.EMPTY]))
-            
-            
         except Exception as ex:
             error("failed to initialize tyefi", ex)
+            raise
     
     @property
     def is_muted(self):
@@ -284,7 +288,7 @@ class Tyefi(IAsyncDisposable):
         return self.__cam_trig.is_active or self.camera_override
     
     def __init_ui(self):
-        print("starting x11 ui")
+        info("starting x11 ui")
         try:
             self.__x11 = X11_Manager(self.env.get_str("X11_DISPLAY", None))
             info("X11 manager initialized")
@@ -293,10 +297,19 @@ class Tyefi(IAsyncDisposable):
             self.__x11 = None
             
         # self.start_ui()
-        self.__ui = UI(self.__x11, auto_restart_on_error=False)
-        self.__ui.ui_selected.on(self.__on_ui_selected)
-        self.__ui.ui_cmd.on(self.__on_ui_cmd)
+        info("x11 started, creating TyefiUI")
+        
+        self.__ui = TyefiUI(self.__x11, auto_restart_on_error=False)
+        
         # self.__ui.start_ui()
+        on_log_write_event.subscribe(self, main_msg)
+        
+        main_screen = MainScreen(self.__ui, self.__hw, self.__aux_sw, self.__cam_trig, self.__cam_sw)
+        main_screen.ui_selected.on(self.__on_ui_selected)
+        main_screen.ui_cmd.on(self.__on_ui_cmd)
+        
+        self.__ui.default_screen = main_screen
+        # self.__ui.change_screen(main_screen)
     
     async def __init_mpd(self):
         self.__mpd = MPD()
@@ -308,8 +321,9 @@ class Tyefi(IAsyncDisposable):
     async def __init_moode(self):
         self.__moode = MoodeClient(self.__x11, self.__mpd)
         # self.__moode.start_ui()
-        if self.__moode.is_muted:
-            await self.__mpd.set_mute(True)
+        if self.__active_audio:
+            self.__moode.set_mute(self.__active_audio.get_is_muted())
+            self.__moode.set_volume(self.__active_audio.get_volume())
         self.__update_volume_lights()
         
     async def __init_camera(self):
@@ -344,6 +358,8 @@ class Tyefi(IAsyncDisposable):
         print("tyefi: starting up")
         self.__hw.update_all()
         
+        self.__init_ui()
+        
         audio_mode = self.env.get_enum("AUDIO_MODE", TyefiAudioModes, TyefiAudioModes.ALSA)
         if audio_mode == TyefiAudioModes.ALSA:
             self.__init_alsa()
@@ -355,20 +371,19 @@ class Tyefi(IAsyncDisposable):
             error(f"invalid audio mode: {audio_mode}")
             self.__active_audio = None
         
-        self.__init_ui()
         # await self.__init_mpd()
         await self.__init_moode()
         await self.__init_carplay()
         await self.__init_camera()
         
         self.__clients = {
-            TyefiUI.TYEFI: self.__ui,
-            TyefiUI.MOODE: self.__moode,
-            TyefiUI.CARPLAY: self.__carplay,
-            TyefiUI.CAMERA: self.__camera,
+            TyefiClients.TYEFI: self.__ui,
+            TyefiClients.MOODE: self.__moode,
+            TyefiClients.CARPLAY: self.__carplay,
+            TyefiClients.CAMERA: self.__camera,
         }
         
-        self.__change_ui(TyefiUI.TYEFI)
+        self.__change_ui(TyefiClients.TYEFI)
         
     async def run(self):
         try:
@@ -381,8 +396,8 @@ class Tyefi(IAsyncDisposable):
             #     info("starting UI...")
             #     self.start_ui()
                 
-            #     # if TyefiUI.is_valid(self.env.get_str("AUTOSTART")):
-            #     #     ui = TyefiUI.get_ui_str(self.env.get_str("AUTOSTART"))
+            #     # if TyefiClient.is_valid(self.env.get_str("AUTOSTART")):
+            #     #     ui = TyefiClient.get_ui_str(self.env.get_str("AUTOSTART"))
             #     #     log(f"autostarting {ui}")
             #     #     self.switch_ui(ui)
             #     # else:
@@ -390,6 +405,8 @@ class Tyefi(IAsyncDisposable):
             #     #     self.switch_ui(self.current_ui)
             # else:
             #     log(f"autostart disabled, not loading any ui")
+            
+            main_msg("select an option below")
         
             while self.__state.value < TyefiState.STOPPED.value:
                 try:
@@ -403,7 +420,8 @@ class Tyefi(IAsyncDisposable):
                         finally:
                             self.__task_queue.task_done()
                             
-                    self.__x11.update()
+                    if self.__x11 != None:
+                        self.__x11.update()
                     
                     for client in self.__clients.values():
                         client.update()
@@ -423,8 +441,6 @@ class Tyefi(IAsyncDisposable):
                             error(f"psu voltage is dangerously low: {self.__hw.v_psu.value}")
                         elif self.__hw.v_psu.value < 5.05:
                             warn(f"psu voltage is low: {self.__hw.v_psu.value}")
-                        else:
-                            info(f"psu voltage is {self.__hw.v_psu.value}")
                         
                         # if self.__x11:
                         #     info("X11 WINDOW TREE:")
@@ -529,9 +545,9 @@ class Tyefi(IAsyncDisposable):
         info("closing all open windows")
         
         subprocess.Popen([TYEFI_ROOT["bin/kill_ui.sh"].absolute, 
-                          TyefiUI.MOODE.value,
-                          TyefiUI.CARPLAY.value,
-                          TyefiUI.CAMERA.value])
+                          TyefiClients.MOODE.value,
+                          TyefiClients.CARPLAY.value,
+                          TyefiClients.CAMERA.value])
         
         if self.__active_ui:
             info(f"stopping active_ui: {self.__active_ui.client_name}")
@@ -556,12 +572,12 @@ class Tyefi(IAsyncDisposable):
         #     self.__carplay = None
         
     def __on_ui_cmd(self, cmd):
-        if cmd == UI.CLOSE_ALL_CMD:
+        if cmd == TyefiUI.CLOSE_ALL_CMD:
             aio.ensure_future(self.__close_all_windows(), loop=self.__loop)
-        elif cmd == UI.SHUTDOWN_CMD:
+        elif cmd == TyefiUI.SHUTDOWN_CMD:
             subprocess.Popen([f"{TYEFI_ROOT.absolute}/bin/shutdown.sh"])
         
-    def __change_ui(self, next_ui: TyefiUI):
+    def __change_ui(self, next_ui: TyefiClients):
         try:
             if self.__active_ui != None and self.__active_ui.client_name == next_ui:
                 warn(f"Tyefi.__change_ui: {next_ui} is already active")
@@ -581,7 +597,7 @@ class Tyefi(IAsyncDisposable):
         except Exception as ex:
             error(f"failed to change ui from {self.__active_ui} to {next_ui}")
 
-    def __on_ui_selected(self, ui: TyefiUI):
+    def __on_ui_selected(self, ui: TyefiClients):
         self.__x11.print_win_tree()
         
         self.__change_ui(ui)
@@ -589,13 +605,13 @@ class Tyefi(IAsyncDisposable):
         # if self.__active_ui:
         #     self.__active_ui.hide_ui()
             
-        # if ui == TyefiUI.MOODE:
+        # if ui == TyefiClient.MOODE:
         #     self.__moode.show_ui()
-        # elif ui == TyefiUI.CARPLAY:
+        # elif ui == TyefiClient.CARPLAY:
         #     self.__carplay.show_ui()
-        # elif ui == TyefiUI.TYEFI:
+        # elif ui == TyefiClient.TYEFI:
         #     self.__ui.show_ui()
-        # # elif ui == TyefiUI.CAMERA:
+        # # elif ui == TyefiClient.CAMERA:
         # #     self.__camera
         # else:
         #     error(f"invalid or unimplemented ui: {ui}")
@@ -618,16 +634,16 @@ class Tyefi(IAsyncDisposable):
         #     self.__active_ui = None
         
         # if self.__active_ui == None:
-        #     self.__change_ui(TyefiUI.TYEFI)
-        # elif self.__active_ui.client_name == TyefiUI.TYEFI:
-        #     self.__change_ui(TyefiUI.MOODE)
-        # elif self.__active_ui.client_name == TyefiUI.MOODE:
-        #     self.__change_ui(TyefiUI.CARPLAY)
-        # elif self.__active_ui.client_name == TyefiUI.CARPLAY:
-        #     self.__change_ui(TyefiUI.TYEFI)
+        #     self.__change_ui(TyefiClient.TYEFI)
+        # elif self.__active_ui.client_name == TyefiClient.TYEFI:
+        #     self.__change_ui(TyefiClient.MOODE)
+        # elif self.__active_ui.client_name == TyefiClient.MOODE:
+        #     self.__change_ui(TyefiClient.CARPLAY)
+        # elif self.__active_ui.client_name == TyefiClient.CARPLAY:
+        #     self.__change_ui(TyefiClient.TYEFI)
         # else:
         #     warn(f"invalid active_ui: {self.__active_ui}")
-        #     self.__change_ui(TyefiUI.TYEFI)
+        #     self.__change_ui(TyefiClient.TYEFI)
         
     def __on_volume_changed(self, **kwargs):
         try:
@@ -647,7 +663,7 @@ class Tyefi(IAsyncDisposable):
             vol_changed = False
             updated_volume = None
             
-            # if self.current_ui == TyefiUI.MOODE:
+            # if self.current_ui == TyefiClient.MOODE:
             while not self.__vol_changes.empty():
                 dir = await self.__vol_changes.get()
                 # if dir > 0:
@@ -691,17 +707,19 @@ class Tyefi(IAsyncDisposable):
                 #         vol_changed = True
                 #         # verbose(f"volume changed by: {step} to {current_volume}")
                 #         await self.__mpd.set_volume(current_volume)
-            # elif self.current_ui == TyefiUI.CARPLAY:
+            # elif self.current_ui == TyefiClient.CARPLAY:
             #     # TODO: 
             #     while not self.__vol_changes.empty():
             #         dir = await self.__vol_changes.get()
-            # elif self.current_ui == TyefiUI.CAMERA:
+            # elif self.current_ui == TyefiClient.CAMERA:
             #     # TODO: 
             #     while not self.__vol_changes.empty():
             #         dir = await self.__vol_changes.get()
             
             if vol_changed and updated_volume:
+                main_msg(f"volume changed by: {step} to {updated_volume}")
                 self.__update_volume_lights(updated_vol=updated_volume)
+                self.__hifiberry.save_store()
             else:
                 warn(f"not updating volume lights, vol_changed={vol_changed}, updated_volume={updated_volume}")
         except Exception as ex:
@@ -799,6 +817,9 @@ class Tyefi(IAsyncDisposable):
         
     
     def __update_volume_lights(self, updated_vol=None):
+        if not self.__px_strip:
+            return
+        
         if self.is_muted:
             if not self.mute_anim.is_running:
                 # info("starting mute_anim")
@@ -808,7 +829,7 @@ class Tyefi(IAsyncDisposable):
             # info("stopping mute_anim")
             self.mute_anim.stop()
             
-        # if self.current_ui == TyefiUI.MOODE:
+        # if self.current_ui == TyefiClient.MOODE:
         current_volume = updated_vol if updated_vol is not None else self.__moode.get_volume()
             
         if current_volume == 0:
@@ -819,7 +840,7 @@ class Tyefi(IAsyncDisposable):
     @property
     def current_ui(self):
         if CURRENT_UI_FILE.exists:
-            return TyefiUI.find_ui(CURRENT_UI_FILE.read_all().strip('\n'))
+            return TyefiClients.find_ui(CURRENT_UI_FILE.read_all().strip('\n'))
         else:
             return None
 
@@ -832,21 +853,21 @@ class Tyefi(IAsyncDisposable):
         self.__ui_proc = subprocess.Popen([f"{TYEFI_ROOT.absolute}/bin/start_ui.sh"])
         
     
-    def switch_ui(self, ui: TyefiUI | str | None=None):
+    def switch_ui(self, ui: TyefiClients | str | None=None):
         try:
-            ui = TyefiUI.find_ui(ui)
+            ui = TyefiClients.find_ui(ui)
             
             if self.__ui_proc:
                 log("terminating current ui switch process")
                 self.__ui_proc.terminate()
                 self.__ui_proc = None
             
-            if TyefiUI.is_valid(ui):
+            if TyefiClients.is_valid(ui):
                 log(f"switching ui from {self.current_ui} to {ui}")
                 self.__ui_proc = subprocess.Popen([f"{TYEFI_ROOT.absolute}/bin/switch_ui.sh", ui.value])
             else:
-                ui = TyefiUI.MOODE if self.current_ui == TyefiUI.CARPLAY else TyefiUI.CARPLAY
-                log(f"switching ui from {self.current_ui} to {TyefiUI.CARPLAY if self.current_ui == TyefiUI.MOODE else TyefiUI.MOODE}")
+                ui = TyefiClients.MOODE if self.current_ui == TyefiClients.CARPLAY else TyefiClients.CARPLAY
+                log(f"switching ui from {self.current_ui} to {TyefiClients.CARPLAY if self.current_ui == TyefiClients.MOODE else TyefiClients.MOODE}")
                 self.__ui_proc = subprocess.Popen([f"{TYEFI_ROOT.absolute}/bin/switch_ui.sh", ui.value])
         except Exception as ex:
             error(f"failed to switch ui: {ex}", ex)

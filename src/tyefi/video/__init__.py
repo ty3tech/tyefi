@@ -2,8 +2,6 @@ from time import sleep
 
 from tyefi.__init__ import *
 from tyefi.__init__ import *
-import cv2
-import imutils
 from beget.core.types import IAsyncDisposable
 
 

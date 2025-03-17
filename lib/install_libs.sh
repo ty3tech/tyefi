@@ -306,7 +306,7 @@ if [[ "$INSTALL_DSPTOOLKIT" -eq 1 ]]; then
                 echo "  $file"
             done
             do_build=1
-            import "$LIB_DIR/__install_piolib.sh"
+            import "$LIB_DIR/__install_dsptoolkit.sh"
         else
             info "skipping dsptoolkit install as it is up to date"
         fi

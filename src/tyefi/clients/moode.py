@@ -7,9 +7,9 @@ import requests as req
 import subprocess
 
 
-class MoodeClient(UI_Client):
+class MoodeClient(UIClient):
     def __init__(self, x11: X11_Manager, volume_step: int=2, mpd: MPD=None):
-        super().__init__(x11, TyefiUI.MOODE, [TYEFI_ROOT["bin/run_moode.sh"].absolute])
+        super().__init__(x11, TyefiClients.MOODE, [TYEFI_ROOT["bin/run_moode.sh"].absolute])
         self.db = sqlite3.connect('/var/local/www/db/moode-sqlite3.db')
         self.db.row_factory = sqlite3.Row
         self.db.text_factory = str
@@ -31,6 +31,10 @@ class MoodeClient(UI_Client):
     @property
     def volume(self):
         return self.get_volume()
+    
+    @volume.setter
+    def volume(self, value):
+        self.set_volume(value)
         
     @property
     def is_muted(self):
@@ -79,7 +83,10 @@ class MoodeClient(UI_Client):
             row = self.db_cursor.fetchone()
             self.__volume = int(row['value'])
         return self.__volume
-        
+    
+    def set_volume(self, value: int):
+        return self.update_volume(new_volume=value)
+    
     def update_volume(self, new_volume: float=None, step: float=None, is_muted: bool=None):
         self.db_cursor.execute("SELECT value FROM cfg_system WHERE param='volknob' OR param='volume_mpd_max'")
         row = self.db_cursor.fetchone()

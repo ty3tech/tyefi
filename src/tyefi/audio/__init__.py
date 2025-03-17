@@ -5,6 +5,7 @@ from beget.core.types import IDisposable
 
 class AudioDevice(IDisposable):
     def __init__(self, audio_mode: TyefiAudioModes):
+        super().__init__()
         self.__mode = audio_mode
         self.__is_active = False
     

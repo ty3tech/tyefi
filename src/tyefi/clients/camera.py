@@ -3,9 +3,9 @@ from tyefi.clients.__init__ import *
 from tyefi.video import VideoCamera
 
 
-class CameraClient(UI_Client):
+class CameraClient(UIClient):
     def __init__(self, x11, camera: VideoCamera):
-        super().__init__(x11, TyefiUI.CAMERA)
+        super().__init__(x11, TyefiClients.CAMERA)
         self.__camera = camera
         
     def _on_start_ui(self):
