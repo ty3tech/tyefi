@@ -45,8 +45,8 @@ class CarplayMessages:
     STOP = 'stop',
 
 class CarplayClient(UIClient):
-    def __init__(self, x11: X11_Manager, host="0.0.0.0", port=6666, timeout=60):
-        super().__init__(x11, TyefiClients.CARPLAY, [f"{TYEFI_ROOT.absolute}/bin/run_carplay.sh"])
+    def __init__(self, loop: aio.AbstractEventLoop, x11: X11_Manager, host="0.0.0.0", port=6666, timeout=60):
+        super().__init__(loop, x11, TyefiClients.CARPLAY, [f"{TYEFI_ROOT.absolute}/bin/run_carplay.sh"])
         self.__host = host
         self.__port = port
         self.__timeout = timeout

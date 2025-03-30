@@ -9,8 +9,9 @@ from tyefi.video.x11 import X11_Manager
 
 
 class UIClient(IAsyncDisposable):
-    def __init__(self, x11: X11_Manager, client_name: TyefiClients, is_async=False, process_args: list[str]=None):
+    def __init__(self, loop: aio.AbstractEventLoop, x11: X11_Manager, client_name: TyefiClients, is_async=False, process_args: list[str]=None):
         self._x11 = x11
+        self._loop = loop
         self._win = None
         self.__client_name = client_name
         self._ui_proc: subprocess.Popen = None
@@ -29,7 +30,7 @@ class UIClient(IAsyncDisposable):
     
     def start_ui(self):
         if self.__is_async:
-            aio.ensure_future(self._on_start_ui_async())
+            await aio.ensure_future(self._on_start_ui_async(), self._loop)
         else:
             self._on_start_ui()
         # if not self._x11.is_win_registered(self.client_name):

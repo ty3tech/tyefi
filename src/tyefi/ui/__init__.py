@@ -69,8 +69,8 @@ class TyefiUI(UIClient):
     
         
     # def __init__(self, x11: X11_Manager, hw: HwInfo, car_acc_sw: IOButton, cam_trig: IOSwitch, cam_sw: IOSwitch, auto_restart_on_error=True):
-    def __init__(self, x11: X11_Manager, initial_screen: "UIScreen" = None, async_loop: AbstractEventLoop=None, auto_restart_on_error=True):
-        super().__init__(x11, TyefiClients.TYEFI, is_async=False)
+    def __init__(self, loop: aio.AbstractEventLoop, x11: X11_Manager, initial_screen: "UIScreen" = None, async_loop: AbstractEventLoop=None, auto_restart_on_error=True):
+        super().__init__(loop, x11, TyefiClients.TYEFI, is_async=False)
         
         self.__thread: threading.Thread = None
         self.__async_task: aio.Task = None
@@ -463,13 +463,20 @@ class UIScreen(IAsyncDisposable):
     
     def init_ui(self):
         if not self.__is_initialized:
-            
             if self.__root is None:
                 self.__root = ThemedTk(screenName=self.main._x11.def_display_name, theme = self.__theme)
             else:
                 error(f"UIScreen.init_ui: root is already initialized. destroying and reinitializing")
                 self.__root.destroy()
                 self.__root = ThemedTk(screenName=self.main._x11.def_display_name, theme = self.__theme)
+
+            self.__style = self.main.create_style(self.root)
+            self.root.configure(background="#444")
+            self.root.title("Tyefi")
+            self.root.geometry("1024x600")
+            # self.root.attributes('-zoomed', True)
+            self.root.attributes("-fullscreen", True)
+            
             self._on_init_ui()
             self.__is_initialized = True
     

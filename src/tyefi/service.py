@@ -299,7 +299,7 @@ class Tyefi(IAsyncDisposable):
         # self.start_ui()
         info("x11 started, creating TyefiUI")
         
-        self.__ui = TyefiUI(self.__x11, auto_restart_on_error=False)
+        self.__ui = TyefiUI(self.__loop, self.__x11, auto_restart_on_error=False)
         
         # self.__ui.start_ui()
         on_log_write_event.subscribe(self, main_msg)
@@ -319,7 +319,7 @@ class Tyefi(IAsyncDisposable):
         await self.__mpd.get_stats()
     
     async def __init_moode(self):
-        self.__moode = MoodeClient(self.__x11, self.__mpd)
+        self.__moode = MoodeClient(self.__loop, self.__x11, self.__mpd)
         # self.__moode.start_ui()
         if self.__active_audio:
             self.__moode.set_mute(self.__active_audio.get_is_muted())
@@ -328,10 +328,10 @@ class Tyefi(IAsyncDisposable):
         
     async def __init_camera(self):
         self.__backup_cam = Cv2Camera(name="backup_cam")
-        self.__camera = CameraClient(self.__x11, self.__backup_cam)
+        self.__camera = CameraClient(self.__loop, self.__x11, self.__backup_cam)
         
     async def __init_carplay(self):
-        self.__carplay = CarplayClient(self.__x11)
+        self.__carplay = CarplayClient(self.__loop, self.__x11)
         # self.__carplay.start_ui()
         # if not await self.__carplay.connect():
         #     error("failed to connect to carplay client!")
@@ -544,37 +544,41 @@ class Tyefi(IAsyncDisposable):
     def __close_all_windows(self):
         info("closing all open windows")
         
-        subprocess.Popen([TYEFI_ROOT["bin/kill_ui.sh"].absolute, 
-                          TyefiClients.MOODE.value,
-                          TyefiClients.CARPLAY.value,
-                          TyefiClients.CAMERA.value])
-        
-        if self.__active_ui:
-            info(f"stopping active_ui: {self.__active_ui.client_name}")
-            try:
-                self.__active_ui.stop_ui()
-                self.__active_ui = None
-            except Exception as ex:
-                error(f"error stopping active_ui: {self.__active_ui.client_name}")
-        
-        # for client in self.__clients.values():
-        #     if client != self.__ui:
-        #         try:
-        #             client.stop_ui()
-        #         except Exception as ex:
-        #             error(f"error while stopping ui {client.client_name}", ex)
-                    
-        # if self.__moode:
-        #     await self.__moode.dispose_async()
-        #     self.__moode = None
-        # if self.__carplay:
-        #     await self.__carplay.dispose_async()
-        #     self.__carplay = None
+        if self.__active_ui.client_name == TyefiClients.TYEFI:
+            info("tyefi is active, not closing all windows")
+        else:
+            subprocess.Popen([TYEFI_ROOT["bin/kill_ui.sh"].absolute, 
+                            TyefiClients.MOODE.value,
+                            TyefiClients.CARPLAY.value,
+                            TyefiClients.CAMERA.value])
+            
+            if self.__active_ui:
+                info(f"stopping active_ui: {self.__active_ui.client_name}")
+                try:
+                    self.__active_ui.stop_ui()
+                    self.__active_ui = None
+                except Exception as ex:
+                    error(f"error stopping active_ui: {self.__active_ui.client_name}")
+            
+            # for client in self.__clients.values():
+            #     if client != self.__ui:
+            #         try:
+            #             client.stop_ui()
+            #         except Exception as ex:
+            #             error(f"error while stopping ui {client.client_name}", ex)
+                        
+            # if self.__moode:
+            #     await self.__moode.dispose_async()
+            #     self.__moode = None
+            # if self.__carplay:
+            #     await self.__carplay.dispose_async()
+            #     self.__carplay = None
         
     def __on_ui_cmd(self, cmd):
         if cmd == TyefiUI.CLOSE_ALL_CMD:
             aio.ensure_future(self.__close_all_windows(), loop=self.__loop)
         elif cmd == TyefiUI.SHUTDOWN_CMD:
+            info("calling shutdown.sh...")
             subprocess.Popen([f"{TYEFI_ROOT.absolute}/bin/shutdown.sh"])
         
     def __change_ui(self, next_ui: TyefiClients):

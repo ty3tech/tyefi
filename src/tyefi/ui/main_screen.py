@@ -11,25 +11,28 @@ class MainScreen(UIScreen):
         main_msg_changed.on(self.__change_msg)
         hw.temp.on_value_changed.subscribe(self, self.__update_hw_labels)
         hw.v_psu.on_value_changed.subscribe(self, self.__update_hw_labels)
-        # car_acc_sw.changed.subscribe(self, self.__update_car_acc)
-        # cam_trig.changed.subscribe(self, self.__update_cam_trig)
-        # cam_sw.changed.subscribe(self, self.__update_cam_sw)
+        self.__car_acc_sw = car_acc_sw
+        self.__cam_trig = cam_trig
+        self.__cam_sw = cam_sw
+        car_acc_sw.changed.subscribe(self, self.__update_car_acc)
+        cam_trig.changed.subscribe(self, self.__update_cam_trig)
+        cam_sw.changed.subscribe(self, self.__update_cam_sw)
         self.ui_selected = Event("ui_selected")
         self.ui_cmd = Event("cmd_selected")
     
     @property
     def name(self):
-        return "MainScreen"
+        return "main"
         
     def _on_init_ui(self):
         self.root.grid_columnconfigure(0, weight=1)
         self.root.grid_rowconfigure(0, weight=1)
-        self.__style = self.main.create_style(self.root)
-        self.root.configure(background="#444")
-        self.root.title("Tyefi")
-        self.root.geometry("1024x600")
-        # self.root.attributes('-zoomed', True)
-        self.root.attributes("-fullscreen", True)
+        # self.__style = self.main.create_style(self.root)
+        # self.root.configure(background="#444")
+        # self.root.title("Tyefi")
+        # self.root.geometry("1024x600")
+        # # self.root.attributes('-zoomed', True)
+        # self.root.attributes("-fullscreen", True)
         
         
         self.__lbl_title = ttk.Label(self.root, 
@@ -86,15 +89,19 @@ class MainScreen(UIScreen):
         self.__lbl_v_psu.configure(padding=(10, 0))
         self.__lbl_v_psu.grid(row=1, column=0, padx=10, pady=10, sticky="w")
         
-        self.__lbl_acc_pwr = ttk.Label(self.__attr_frame, text="ACC: OFF", style="HWStat.TLabel")
+        self.__lbl_acc_pwr = ttk.Label(self.__attr_frame, text=f"ACC: {'ON' if self.__car_acc_sw.is_pressed else 'OFF'}", style="HWStat.TLabel")
         self.__lbl_acc_pwr.configure(padding=(10, 0))
         self.__lbl_acc_pwr.grid(row=0, column=1, padx=10, pady=10, sticky="w")
         
-        self.__lbl_cam_pwr = ttk.Label(self.__attr_frame, text="CAM: OFF", style="HWStat.TLabel")
+        self.__lbl_cam_pwr = ttk.Label(self.__attr_frame, text=f"CAM: {'ON' if (self.__cam_trig.is_active or self.__cam_sw.is_active) else 'OFF'}", style="HWStat.TLabel")
         self.__lbl_cam_pwr.configure(padding=(10, 0))
         self.__lbl_cam_pwr.grid(row=1, column=1, padx=10, pady=10, sticky="w")
         
-        self.__btn_shutdown = ttk.Button(self.__attr_frame, text="SHUTDOWN", command=async_handler(self.__on_btn_shutdown_click), style="Danger.Secondary.TButton")
+        self.__btn_logs = ttk.Button(self.__attr_frame, text="LOGS", command=self.__on_btn_logs_click, style="Secondary.TButton")
+        self.__btn_logs.configure(padding=20)
+        self.__btn_logs.grid(row=0, column=2, padx=10, pady=10, sticky="e")
+        
+        self.__btn_shutdown = ttk.Button(self.__attr_frame, text="SHUTDOWN", command=self.__on_btn_shutdown_click, style="Danger.Secondary.TButton")
         self.__btn_shutdown.configure(padding=20)
         self.__btn_shutdown.grid(row=1, column=2, padx=10, pady=10, sticky="e")
         
@@ -109,7 +116,12 @@ class MainScreen(UIScreen):
         return super().load_ui()
     
     def __on_main_msg_click(self, event):
-        self.__main.change_screen("log")
+        # self.__main.change_screen("logs")
+        pass
+
+    def __on_btn_logs_click(self, event):
+        # self.__main.change_screen("logs")
+        pass
 
     def __update_hw_labels(self, sender: HwMeasurement):
         if self.is_initialized:
@@ -121,20 +133,28 @@ class MainScreen(UIScreen):
     def __update_car_acc(self, sender: IOButton):
         if self.is_initialized:
             self.__lbl_acc_pwr.configure(text=f"ACC: {'ON' if sender.is_pressed else 'OFF'}")
+            self.__lbl_acc_pwr.configure(foreground="#ffcc00" if sender.is_pressed else "#cccccc")
         else:
             warn("__update_car_acc: UI is not yet initialized")
     
-    def __update_cam_trig(self, sender: IOSwitch):
+    def __update_cam_lbl(self):
         if self.is_initialized:
-            self.__lbl_cam_pwr.configure(text=f"CAM: {'ON' if sender.is_on else 'OFF'}")
+            state = 'BOTH' if (self.__cam_trig.is_active and self.__cam_sw.is_active) else \
+                    'TRIG' if self.__cam_trig.is_active else \
+                    'SW' if self.__cam_sw.is_active else 'OFF'
+            self.__lbl_cam_pwr.configure(text=f"CAM: {state}")
+            if state != 'OFF':
+                self.__lbl_cam_pwr.configure(foreground="#ffcc00")
+            else:
+                self.__lbl_cam_pwr.configure(foreground="#cccccc")
         else:
             warn("__update_cam_trig: UI is not yet initialized")
+    
+    def __update_cam_trig(self, sender: IOSwitch):
+        self.__update_cam_lbl()
             
     def __update_cam_sw(self, sender: IOSwitch):
-        if self.is_initialized:
-            self.__lbl_cam_pwr.configure(text=f"CAM: {'ON' if sender.is_on else 'OFF'}")
-        else:
-            warn("__update_cam_sw: UI is not yet initialized")
+        self.__update_cam_lbl()
         
     def __change_msg(self, msg: str, severity: LogSeverities):
         if self.is_initialized:
@@ -158,28 +178,23 @@ class MainScreen(UIScreen):
     # async def __change_msg(self, msg: str, severity: LogSeverities):
     #     self.main.exec_async(self.__call_change_msg(msg, severity))
     
-    @async_handler
-    async def __on_btn_moode_click(self):
+    def __on_btn_moode_click(self):
         info("MOODE BUTTON CLICKED")
         self.ui_selected.emit(ui=TyefiClients.MOODE)
     
-    @async_handler
-    async def __on_btn_carplay_click(self):
+    def __on_btn_carplay_click(self):
         info("CARPLAY BUTTON CLICKED")
         self.ui_selected.emit(ui=TyefiClients.CARPLAY)
         
-    @async_handler
-    async def __on_btn_camera_click(self):
+    def __on_btn_camera_click(self):
         info("CAMERA BUTTON CLICKED")
         self.ui_selected.emit(ui=TyefiClients.CAMERA)
     
-    @async_handler
-    async def __on_btn_shutdown_click(self):
+    def  __on_btn_shutdown_click(self):
         info("TyefiClient: shutdown initiated")
         self.ui_cmd.emit(cmd=TyefiUI.SHUTDOWN_CMD)
     
-    @async_handler
-    async def __on_btn_close_click(self):
+    def __on_btn_close_click(self):
         info("TyefiClient: close all windows")
         self.ui_cmd.emit(cmd=TyefiUI.CLOSE_ALL_CMD)
         
