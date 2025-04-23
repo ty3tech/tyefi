@@ -4,8 +4,8 @@ from tyefi.video import VideoCamera
 
 
 class CameraClient(UIClient):
-    def __init__(self, loop: aio.AbstractEventLoop, x11, camera: VideoCamera):
-        super().__init__(loop, x11, TyefiClients.CAMERA)
+    def __init__(self, x11, camera: VideoCamera):
+        super().__init__(x11, TyefiClients.CAMERA)
         self.__camera = camera
         
     def _on_start_ui(self):

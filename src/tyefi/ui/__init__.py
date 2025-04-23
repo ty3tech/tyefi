@@ -69,8 +69,8 @@ class TyefiUI(UIClient):
     
         
     # def __init__(self, x11: X11_Manager, hw: HwInfo, car_acc_sw: IOButton, cam_trig: IOSwitch, cam_sw: IOSwitch, auto_restart_on_error=True):
-    def __init__(self, loop: aio.AbstractEventLoop, x11: X11_Manager, initial_screen: "UIScreen" = None, async_loop: AbstractEventLoop=None, auto_restart_on_error=True):
-        super().__init__(loop, x11, TyefiClients.TYEFI, is_async=False)
+    def __init__(self, x11: X11_Manager, initial_screen: "UIScreen" = None, async_loop: AbstractEventLoop=None, auto_restart_on_error=True):
+        super().__init__(x11, TyefiClients.TYEFI)
         
         self.__thread: threading.Thread = None
         self.__async_task: aio.Task = None
@@ -151,114 +151,120 @@ class TyefiUI(UIClient):
             }
         })
         
-    async def __run_async(self):
-        try:
-            if (self.__next_screen == None):
-                if self.default_screen == None:
-                    raise Exception("UI has no current_screen set")
-                else:
-                    self.__next_screen = self.default_screen
+    # async def __run_async(self):
+    #     try:
+    #         if (self.__next_screen == None):
+    #             if self.default_screen == None:
+    #                 raise Exception("UI has no current_screen set")
+    #             else:
+    #                 self.__next_screen = self.default_screen
 
-            info(f"initializing UI on thread: {threading.current_thread().name}")
+    #         info(f"initializing UI on thread: {threading.current_thread().name}")
             
-            if self.__current_screen != None:
-                warn("UI.__run is changing screens but __current_screen has not been unloaded yet.")
-                self.__current_screen.unload_ui()
+    #         if self.__current_screen != None:
+    #             warn("UI.__run is changing screens but __current_screen has not been unloaded yet.")
+    #             self.__current_screen.unload_ui()
                 
-            self.__current_screen = self.__next_screen
-            self.__next_screen = None
+    #         self.__current_screen = self.__next_screen
+    #         self.__next_screen = None
             
-            # if self.__thread.ident != threading.current_thread().ident:
-            #     raise Exception("UI must be initialized on the same thread it is run on")
+    #         # if self.__thread.ident != threading.current_thread().ident:
+    #         #     raise Exception("UI must be initialized on the same thread it is run on")
 
-            if not self.__current_screen.is_initialized:
-                self.__current_screen.init_ui()
+    #         if not self.__current_screen.is_initialized:
+    #             self.__current_screen.init_ui()
                 
-            self.__current_screen.load_ui()
-        except Exception as ex:
-            error(f"failed to initialize UI: {ex}", ex)
-            self._is_running = False
-            return
+    #         self.__current_screen.load_ui()
+    #     except Exception as ex:
+    #         error(f"failed to initialize UI: {ex}", ex)
+    #         self._is_running = False
+    #         return
         
-        while self._is_running:
-            try:
-                info("UI starting mainloop")
-                async_mainloop(self.__current_screen.root)
-            except CancelledError:
-                info("UI thread received CancelledError, exiting")
-                self._is_running = False
-                self.__async_task = None
-            except KeyboardInterrupt:
-                info("UI thread received KeyboardInterrupt, exiting")
-                self._is_running = False
-                self.__async_task = None
-            except threading.ThreadError as ex:
-                error(f"UI thread failed: {ex}", ex)
-                if self.__auto_restart:
-                    warn("auto-restarting UI thread")
-                else:
-                    warn("UI.auto_restart is False, UI thread is exiting.")
-                    self.__async_task = None
-                    self._is_running = False
-            except Exception as ex:
-                error(f"UI thread failed: {ex}", ex)
-                if self.__auto_restart:
-                    warn("auto-restarting UI thread")
-                else:
-                    warn("UI.auto_restart is False, UI thread is exiting.")
-                    self.__async_task = None
-                    self._is_running = False
+    #     while self._is_running:
+    #         try:
+    #             info("UI starting mainloop")
+    #             async_mainloop(self.__current_screen.root)
+    #         except CancelledError:
+    #             info("UI thread received CancelledError, exiting")
+    #             self._is_running = False
+    #             self.__async_task = None
+    #         except KeyboardInterrupt:
+    #             info("UI thread received KeyboardInterrupt, exiting")
+    #             self._is_running = False
+    #             self.__async_task = None
+    #         except threading.ThreadError as ex:
+    #             error(f"UI thread failed: {ex}", ex)
+    #             if self.__auto_restart:
+    #                 warn("auto-restarting UI thread")
+    #             else:
+    #                 warn("UI.auto_restart is False, UI thread is exiting.")
+    #                 self.__async_task = None
+    #                 self._is_running = False
+    #         except Exception as ex:
+    #             error(f"UI thread failed: {ex}", ex)
+    #             if self.__auto_restart:
+    #                 warn("auto-restarting UI thread")
+    #             else:
+    #                 warn("UI.auto_restart is False, UI thread is exiting.")
+    #                 self.__async_task = None
+    #                 self._is_running = False
 
-    def run_async(self):
-        if self._is_running:
-            if self.__async_task is None or self.__async_task.done():
-                error("UI task is already running, but __async_task is None or not alive. starting new task")
-                self.__async_task = None
-            else:
-                error("UI task is already running")
-                return
+    # def run_async(self):
+    #     if self._is_running:
+    #         if self.__async_task is None or self.__async_task.done():
+    #             error("UI task is already running, but __async_task is None or not alive. starting new task")
+    #             self.__async_task = None
+    #         else:
+    #             error("UI task is already running")
+    #             return
         
-        if self.__async_task is not None:
-            if not self.__async_task.done():
-                error("ui task is already running")
-                return
-            else:
-                warn("UI.__async_task is not None, but is it not alive. starting a new thread.")
-                self.__async_task = None
+    #     if self.__async_task is not None:
+    #         if not self.__async_task.done():
+    #             error("ui task is already running")
+    #             return
+    #         else:
+    #             warn("UI.__async_task is not None, but is it not alive. starting a new thread.")
+    #             self.__async_task = None
         
-        if self.__async_task is None:
-            self._is_running = True
-            self.__async_task = aio.ensure_future(self.__run_async())
-        else:
-            error("failed to start UI task")
+    #     if self.__async_task is None:
+    #         self._is_running = True
+    #         self.__async_task = aio.ensure_future(self.__run_async())
+    #     else:
+    #         error("failed to start UI task")
             
-        return self._is_running
+    #     return self._is_running
 
-    async def _on_start_ui_async(self):
-        if self._is_running:
-            if self.__async_task is None or self.__async_task.done():
-                error("UI thread is already running, but __thread is None or not alive. starting new thread")
-                self.__async_task = None
-            else:
-                error("UI thread is already running")
-                return
+    # async def _on_start_ui_async(self):
+    #     if self._is_running:
+    #         if self.__async_task is None or self.__async_task.done():
+    #             error("UI thread is already running, but __thread is None or not alive. starting new thread")
+    #             self.__async_task = None
+    #         else:
+    #             error("UI thread is already running")
+    #             return
         
-        if self.__async_task is not None:
-            if not self.__async_task.done():
-                error("ui thread is already running")
-                return
-            else:
-                warn("UI.__thread is not None, but is it not alive. starting a new thread.")
-                self.__async_task = None
+    #     if self.__async_task is not None:
+    #         if not self.__async_task.done():
+    #             error("ui thread is already running")
+    #             return
+    #         else:
+    #             warn("UI.__thread is not None, but is it not alive. starting a new thread.")
+    #             self.__async_task = None
         
-        if self.__async_task is None:
-            info("TyefiUI: starting UI task")
-            self._is_running = True
-            self.__async_task = aio.ensure_future(self.__run_async())
-        else:
-            error("failed to start UI task")
+    #     if self.__async_task is None:
+    #         info("TyefiUI: starting UI task")
+    #         self._is_running = True
+    #         self.__async_task = aio.ensure_future(self.__run_async())
+    #     else:
+    #         error("failed to start UI task")
         
-        return await aio.sleep(0)
+    #     return await aio.sleep(0)
+
+    @property
+    def is_on_ui_thread(self):
+        if self.__thread is None:
+            return False
+        return self.__thread.ident == threading.current_thread().ident
 
     def _on_start_ui(self):
         if self._is_running:
@@ -288,6 +294,10 @@ class TyefiUI(UIClient):
             
     def __run(self):
         try:
+            if not self.is_on_ui_thread:
+                error("UI thread is not running on the UI thread")
+                return
+            
             if (self.__next_screen == None):
                 if self.default_screen == None:
                     raise Exception("UI has no current_screen set")
@@ -351,7 +361,7 @@ class TyefiUI(UIClient):
     
     def _on_stop_ui(self):
         if self._is_running:
-            info("UI stopping mainloop thread")
+            warn("UI stopping mainloop thread")
             
         self._is_running = False
         if self.__thread is not None:
@@ -360,12 +370,14 @@ class TyefiUI(UIClient):
                     self.__thread.join(5)
                 except Exception as ex:
                     error(f"failed to join UI thread after 5 seconds: {ex}", ex)
+                    return False
             else:
                 self.__thread = None
+        return True
                 
-    def exec_async(self, task):
-        if self.__async_task is not None:
-            return aio.ensure_future(task, loop=self.__async_task.get_loop())
+    # def exec_async(self, task):
+    #     if self.__async_task is not None:
+    #         return aio.ensure_future(task, loop=self.__async_task.get_loop())
                 
     def register_screen(self, screen: "UIScreen"):
         if screen is None:
@@ -403,9 +415,13 @@ class TyefiUI(UIClient):
             info(f"TyefiUI.change_screen: from {(self.__current_screen if self.__current_screen else '(none)')} to {screen}")
             
             if self._is_running:
-                self._on_stop_ui()
-                self.__next_screen = screen
-                self.run_async()
+                if self._on_stop_ui():
+                    self.__next_screen = screen
+                    # self.run_async()
+                    self.__run()
+                else:
+                    error("failed to stop UI thread")
+                    return False
             else:
                 self.__next_screen = screen
         except Exception as ex:
@@ -424,9 +440,9 @@ class TyefiUI(UIClient):
         except Exception as ex:
             error(f"failed to destroy UI root: {ex}", ex)
     
-    async def _on_dispose_async(self):
-        self._on_dispose()
-        return await super()._on_dispose_async()
+    # async def _on_dispose_async(self):
+    #     self._on_dispose()
+    #     return await super()._on_dispose_async()
     
     
 

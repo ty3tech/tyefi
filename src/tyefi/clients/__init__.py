@@ -4,21 +4,19 @@ import subprocess
 import time
 import asyncio as aio
 
-from beget.core.types import IAsyncDisposable
+from beget.core.types import IDisposable
 from tyefi.video.x11 import X11_Manager
 
 
-class UIClient(IAsyncDisposable):
-    def __init__(self, loop: aio.AbstractEventLoop, x11: X11_Manager, client_name: TyefiClients, is_async=False, process_args: list[str]=None):
+class UIClient(IDisposable):
+    def __init__(self, x11: X11_Manager, client_name: TyefiClients, process_args: list[str]=None):
         self._x11 = x11
-        self._loop = loop
         self._win = None
         self.__client_name = client_name
         self._ui_proc: subprocess.Popen = None
         self._ui_start_time = None
         self._is_running = False
         self.__proc_args = process_args
-        self.__is_async = is_async
 
     @property
     def client_name(self):
@@ -29,10 +27,10 @@ class UIClient(IAsyncDisposable):
         return self._is_running
     
     def start_ui(self):
-        if self.__is_async:
-            await aio.ensure_future(self._on_start_ui_async(), self._loop)
-        else:
-            self._on_start_ui()
+        # if self.__is_async:
+        #     aio.ensure_future(self._on_start_ui_async(), self._loop)
+        # else:
+        self._on_start_ui()
         # if not self._x11.is_win_registered(self.client_name):
         #     info("UIClient: registering window...")
         #     start = time.time()
@@ -52,10 +50,11 @@ class UIClient(IAsyncDisposable):
         #     self._win = self._x11.unregister_win(self.client_name)
         self._on_stop_ui()
     
-    async def _on_start_ui_async(self):
-        self._on_start_ui()
-        return await aio.sleep(0)
+    # async def _on_start_ui_async(self):
+    #     self._on_start_ui()
+    #     return await aio.sleep(0)
     
+    # OVERRIDABLE
     def _on_start_ui(self):
         if not self.__proc_args:
             error(f"UIClient._on_start_ui({self}) has no proc_args")
@@ -69,13 +68,18 @@ class UIClient(IAsyncDisposable):
         self._ui_proc.stdout = sys.stdout
         self._ui_proc.stderr = sys.stderr
         
-    async def _on_stop_ui_async(self):
-        self._on_stop_ui()
-        return await aio.sleep(0)
+    # async def _on_stop_ui_async(self):
+    #     self._on_stop_ui()
+    #     return await aio.sleep(0)
     
     def _on_stop_ui(self):
         try:
             if self._ui_proc != None:
+                if self._ui_proc.poll() != None:
+                    warn(f"{self.client_name} ui_proc is already terminated")
+                    return
+                
+                info(f"{self.client_name} terminating ui_proc")
                 self._ui_proc.terminate()
                 self._ui_proc.wait(3)
                 if self._ui_proc.poll() != None:
@@ -113,6 +117,6 @@ class UIClient(IAsyncDisposable):
     def update(self):
         self._on_update()
     
-    async def _on_dispose_async(self):
+    def _on_dispose(self):
         self.stop_ui()
-        return await super()._on_dispose_async()
+        return super()._on_dispose()

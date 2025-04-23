@@ -167,6 +167,71 @@ class TyefiEnv(Envars):
     #         return path(default)
 
 
+class TyefiTask:
+    def __init__(self, name, task, is_async, priority=0, *args, **kwlist):
+        self.name = name
+        self.task = task
+        self.priority = priority
+        self.is_async = is_async
+        self.args = args
+        self.kwlist = kwlist
+        self.timestamp = time.time()
+        self.run_time: int = None
+
+    def invoke(self):
+        if self.is_async:
+            error(f"TyefiTask[{self.name}]: task is async, use invoke_async()")
+            return
+        elif self.task == None:
+            error(f"TyefiTask[{self.name}]: task is NULL")
+            return
+        elif self.run_time != None:
+            error(f"TyefiTask[{self.name}]: task already run")
+            return
+        
+        self.run_time = time.time()
+        
+        if self.args != None and self.kwlist != None:
+            return self.task(*self.args, **self.kwlist)
+        elif self.args != None:
+            return self.task(*self.args)
+        elif self.kwlist != None:
+            return self.task(**self.kwlist)
+        else:
+            return self.task()
+        
+    async def invoke_async(self):
+        if not self.is_async:
+            error(f"TyefiTask[{self.name}]: task is not async, use invoke")
+            return
+        elif self.task == None:
+            error(f"TyefiTask[{self.name}]: task is NULL")
+            return
+        elif self.run_time != None:
+            error(f"TyefiTask[{self.name}]: task already run")
+            return
+        
+        self.run_time = time.time()
+        
+        if self.args != None and self.kwlist != None:
+            return await self.task(*self.args, **self.kwlist)
+        elif self.args != None:
+            return await self.task(*self.args)
+        elif self.kwlist != None:
+            return await self.task(**self.kwlist)
+        else:
+            return await self.task()
+
+    def __gt__(self, other):
+        return self.priority > other.priority
+
+    def __lt__(self, other):
+        return self.priority < other.priority
+    
+    def __str__(self):
+        return f"{self.name}[{self.priority}]"
+
+
 class Tyefi(IAsyncDisposable):
     def __init__(self):
         # self.display = display.Display(":0")
@@ -187,7 +252,7 @@ class Tyefi(IAsyncDisposable):
             self.__active_ui: UIClient = None
             self.__clients: dict[TyefiClients, UIClient] = None
             self.__loop: aio.AbstractEventLoop = None
-            self.__task_queue = aio.Queue()
+            self.__task_queue = aio.PriorityQueue(maxsize=32)
             self.__ui_proc = None
             self.__backup_cam: Cv2Camera = None
             self.__alsa: ALSA = None
@@ -236,7 +301,6 @@ class Tyefi(IAsyncDisposable):
             
             self.__alsa_card = None
             self.__volume_mixer = None
-            self.__vol_task = None
             self.__camera_task = None
 
             self.__mute_task = None
@@ -250,34 +314,35 @@ class Tyefi(IAsyncDisposable):
     @property
     def is_muted(self):
         if self.__moode:
-            if is_on_main_thread():
-                return self.__moode.get_mute(cached=True)
-            else:
-                return self.__moode.is_muted
+            # if is_on_main_thread():
+            return self.__moode.get_mute(cached=True)
+            # else:
+            #     return self.__moode.is_muted
         elif self.__mpd:
             return self.__mpd.is_muted
         else:
             error("unable to determine audio source of truth for is_muted")
             return False
         
-    @property
-    def volume(self):
-        if self.__moode:
-            if is_on_main_thread():
-                return self.__moode.get_volume(cached=True)
-            else:
-                return self.__moode.volume
-        elif self.__mpd:
-            try:
-                f = asyncio.run_coroutine_threadsafe(self.__mpd.get_volume(), self.__loop)
-                return f.result(.1)
-            except TimeoutError as tex:
-                error(f"timeout getting mpd volume: {tex}")
-            except Exception as ex:
-                error(f"failed to get mpd volume: {ex}", ex)
-        else:
-            error("unable to determine audio source of truth for volume")
-        return 0
+    # @property
+    # def volume(self):
+    #     if self.__moode:
+    #         if is_on_main_thread():
+    #             return self.__moode.get_volume(cached=True)
+    #         else:
+    #             return self.__moode.volume
+    #     elif self.__mpd:
+    #         try:
+    #             self.__enqueue_async_task("mpd_get_volume", )
+    #             f = asyncio.run_coroutine_threadsafe(self.__mpd.get_volume(), self.__loop)
+    #             return f.result(.1)
+    #         except TimeoutError as tex:
+    #             error(f"timeout getting mpd volume: {tex}")
+    #         except Exception as ex:
+    #             error(f"failed to get mpd volume: {ex}", ex)
+    #     else:
+    #         error("unable to determine audio source of truth for volume")
+    #     return 0
 
     @property
     def camera_override(self):
@@ -299,7 +364,7 @@ class Tyefi(IAsyncDisposable):
         # self.start_ui()
         info("x11 started, creating TyefiUI")
         
-        self.__ui = TyefiUI(self.__loop, self.__x11, auto_restart_on_error=False)
+        self.__ui = TyefiUI(self.__x11, auto_restart_on_error=False)
         
         # self.__ui.start_ui()
         on_log_write_event.subscribe(self, main_msg)
@@ -319,7 +384,7 @@ class Tyefi(IAsyncDisposable):
         await self.__mpd.get_stats()
     
     async def __init_moode(self):
-        self.__moode = MoodeClient(self.__loop, self.__x11, self.__mpd)
+        self.__moode = MoodeClient(self.__x11, self.__mpd)
         # self.__moode.start_ui()
         if self.__active_audio:
             self.__moode.set_mute(self.__active_audio.get_is_muted())
@@ -328,10 +393,10 @@ class Tyefi(IAsyncDisposable):
         
     async def __init_camera(self):
         self.__backup_cam = Cv2Camera(name="backup_cam")
-        self.__camera = CameraClient(self.__loop, self.__x11, self.__backup_cam)
+        self.__camera = CameraClient(self.__x11, self.__backup_cam)
         
     async def __init_carplay(self):
-        self.__carplay = CarplayClient(self.__loop, self.__x11)
+        self.__carplay = CarplayClient(self.__x11)
         # self.__carplay.start_ui()
         # if not await self.__carplay.connect():
         #     error("failed to connect to carplay client!")
@@ -385,6 +450,14 @@ class Tyefi(IAsyncDisposable):
         
         self.__change_ui(TyefiClients.TYEFI)
         
+    def __enqueue_task(self, name, task, *args, priority=0, **kwlist):
+        info(f"enqueueing TyefiTask: {name}")
+        self.__task_queue.put_nowait(TyefiTask(name, task, False, priority=priority, *args, **kwlist))
+        
+    def __enqueue_async_task(self, name, task, *args, priority=0, **kwlist):
+        info(f"enqueueing async TyefiTask: {name}")
+        self.__task_queue.put_nowait(TyefiTask(name, task, True, priority=priority, *args, **kwlist))
+        
     async def run(self):
         try:
             self.__loop = aio.get_running_loop()
@@ -410,13 +483,34 @@ class Tyefi(IAsyncDisposable):
         
             while self.__state.value < TyefiState.STOPPED.value:
                 try:
-                    if not self.__task_queue.empty():
-                        task = await self.__task_queue.get_nowait()
-                        log(f"executing async task {task}")
+                    while not self.__task_queue.empty():
                         try:
-                            await task()
+                            ttask: TyefiTask = self.__task_queue.get_nowait()
+                            if ttask == None:
+                                error("enqueued task is NULL")
+                                continue
+                                
+                            log(f"executing TyefiTask task: {ttask}")
+                            if ttask.is_async:
+                                result = await ttask.invoke_async()
+                            else:
+                                result = ttask.invoke()
+                            
+                            if result != None:
+                                if isinstance(result, bool):
+                                    if result:
+                                        info(f"task {ttask.name} completed successfully")
+                                    else:
+                                        error(f"task {ttask.name} failed")
+                                else:
+                                    info(f"task {ttask.name} returned: {result}")
+                            else:
+                                info(f"task {ttask.name} completed")
+                        except aio.QueueEmpty as ex:
+                            warn("task queue is empty but still inside processing loop")
+                            break
                         except Exception as ex:
-                            error(f"error executing task: {task}", ex)
+                            error(f"error executing task: {ttask}", ex)
                         finally:
                             self.__task_queue.task_done()
                             
@@ -469,7 +563,8 @@ class Tyefi(IAsyncDisposable):
             return False
         info("showing camera")
         # self.__backup_cam.begin_stream()
-        self.__camera_task = aio.ensure_future(self.__backup_cam.begin_stream(), loop=self.__loop)
+        # self.__camera_task = aio.ensure_future(self.__backup_cam.begin_stream(), loop=self.__loop)
+        self.__enqueue_task("show_camera", self.__backup_cam.begin_stream)
         return True
     
     def __hide_camera(self):
@@ -490,7 +585,7 @@ class Tyefi(IAsyncDisposable):
         else:
             return self.__show_camera()
 
-    async def __toggle_mute(self, is_muted=None):
+    def __toggle_mute(self, is_muted=None):
         try:
             if is_muted == None:
                 if self.__active_audio:
@@ -524,7 +619,8 @@ class Tyefi(IAsyncDisposable):
             error("__mute_task already running, wait for it to finish")
         else:
             info("__on_mute_pressed")
-            self.__mute_task = aio.ensure_future(self.__toggle_mute(), loop=self.__loop)
+            self.__enqueue_task("mute", self.__toggle_mute)
+            # self.__mute_task = aio.ensure_future(self.__toggle_mute(), loop=self.__loop)
     
     def __on_aux_sw_held(self):
         warn("AUX SWITCH HELD, SHUTTING DOWN...")
@@ -544,13 +640,17 @@ class Tyefi(IAsyncDisposable):
     def __close_all_windows(self):
         info("closing all open windows")
         
-        if self.__active_ui.client_name == TyefiClients.TYEFI:
+        if self.__active_ui.client_name.value == TyefiClients.TYEFI.value:
             info("tyefi is active, not closing all windows")
         else:
-            subprocess.Popen([TYEFI_ROOT["bin/kill_ui.sh"].absolute, 
+            proc = subprocess.Popen([TYEFI_ROOT["bin/kill_ui.sh"].absolute, 
                             TyefiClients.MOODE.value,
                             TyefiClients.CARPLAY.value,
                             TyefiClients.CAMERA.value])
+            result = proc.wait(5)
+            
+            if result != 0:
+                error(f"kill_ui.sh failed with exit code: {result}")
             
             if self.__active_ui:
                 info(f"stopping active_ui: {self.__active_ui.client_name}")
@@ -558,7 +658,7 @@ class Tyefi(IAsyncDisposable):
                     self.__active_ui.stop_ui()
                     self.__active_ui = None
                 except Exception as ex:
-                    error(f"error stopping active_ui: {self.__active_ui.client_name}")
+                    error(f"error stopping active_ui: {self.__active_ui.client_name}", ex)
             
             # for client in self.__clients.values():
             #     if client != self.__ui:
@@ -576,14 +676,15 @@ class Tyefi(IAsyncDisposable):
         
     def __on_ui_cmd(self, cmd):
         if cmd == TyefiUI.CLOSE_ALL_CMD:
-            aio.ensure_future(self.__close_all_windows(), loop=self.__loop)
+            self.__enqueue_task("close_all_windows", self.__close_all_windows)
+            # aio.ensure_future(self.__close_all_windows(), loop=self.__loop)
         elif cmd == TyefiUI.SHUTDOWN_CMD:
             info("calling shutdown.sh...")
             subprocess.Popen([f"{TYEFI_ROOT.absolute}/bin/shutdown.sh"])
         
     def __change_ui(self, next_ui: TyefiClients):
         try:
-            if self.__active_ui != None and self.__active_ui.client_name == next_ui:
+            if self.__active_ui is not None and self.__active_ui.client_name == next_ui:
                 warn(f"Tyefi.__change_ui: {next_ui} is already active")
                 return
             
@@ -599,11 +700,12 @@ class Tyefi(IAsyncDisposable):
             else:
                 error(f"unable to locate ui: {next_ui}")
         except Exception as ex:
-            error(f"failed to change ui from {self.__active_ui} to {next_ui}")
+            error(f"failed to change ui from {self.__active_ui} to {next_ui}", ex)
 
     def __on_ui_selected(self, ui: TyefiClients):
-        self.__x11.print_win_tree()
+        # self.__x11.print_win_tree()
         
+        # TODO: can we call this here or do we need to enqueue the task?
         self.__change_ui(ui)
         
         # if self.__active_ui:
@@ -656,8 +758,9 @@ class Tyefi(IAsyncDisposable):
                 return 
             
             self.__vol_changes.put_nowait(kwargs.get("dir"))
-            if self.__vol_task == None or self.__vol_task.done():
-                self.__vol_task = aio.ensure_future(self.__change_volume(), loop=self.__loop)
+            # if self.__vol_task == None or self.__vol_task.done():
+                # self.__vol_task = aio.ensure_future(self.__change_volume(), loop=self.__loop)
+            self.__enqueue_async_task("change_volume", self.__change_volume)
         except Exception as ex:
             error(f"failed to set volume: {ex}", ex)
             self.__vol_task = None
@@ -696,6 +799,12 @@ class Tyefi(IAsyncDisposable):
                 if self.__active_ui:
                     self.__active_ui.update_volume(updated_volume, step * dir, False)
                     
+                if self.__mpd:
+                    await self.__mpd.set_volume(updated_volume)
+                    
+                if self.__alsa:
+                    self.__alsa.set_volume(updated_volume)
+                    
                 # if self.__moode.is_muted:
                 #     self.__moode.set_mute(False)
                 # if self.__mpd.is_muted:
@@ -733,7 +842,7 @@ class Tyefi(IAsyncDisposable):
                 self.__vol_task = None
             else:
                 verbose("restarting __change_volume task")
-                self.__vol_task = aio.ensure_future(self.__change_volume(), loop=self.__loop)
+                self.__enqueue_async_task("change_volume", self.__change_volume)
                 
     def __update_volume_lights1(self, current_volume):
         pct = current_volume / 100.0

@@ -36,7 +36,8 @@ setup(name='tyefi',
         'ttkthemes',
         # 'rpi_ws281x',
         # 'sqlite3',
-        # 'opencv-python',
+        'opencv-python',
+        'python-mpd2',
         # 'musicpd', # packaged used by moOde
     ],
     scripts=[

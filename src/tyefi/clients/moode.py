@@ -8,8 +8,8 @@ import subprocess
 
 
 class MoodeClient(UIClient):
-    def __init__(self, loop: aio.AbstractEventLoop, x11: X11_Manager, volume_step: int=2, mpd: MPD=None):
-        super().__init__(loop, x11, TyefiClients.MOODE, [TYEFI_ROOT["bin/run_moode.sh"].absolute])
+    def __init__(self, x11: X11_Manager, volume_step: int=2, mpd: MPD=None):
+        super().__init__(x11, TyefiClients.MOODE, [TYEFI_ROOT["bin/run_moode.sh"].absolute])
         self.db = sqlite3.connect('/var/local/www/db/moode-sqlite3.db')
         self.db.row_factory = sqlite3.Row
         self.db.text_factory = str
@@ -122,6 +122,9 @@ class MoodeClient(UIClient):
             self.db.commit()
             
             self.__volume = updated_volume
+            
+            if self.__mpd != None:
+                self.__mpd.set_volume(updated_volume)
             
         return self.__volume
     
