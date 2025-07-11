@@ -193,47 +193,10 @@ fi
 echo "python virtual environment activated: $VIRTUAL_ENV"
 
 
-if [[ $((INSTALL_BEGET + INSTALL_DSPTOOLKIT + INSTALL_CARPLAY + INSTALL_PIOLIB)) -eq 0 ]]; then
+if [[ $(( INSTALL_DSPTOOLKIT + INSTALL_TY3 )) -eq 0 ]]; then
     info "installing all packages"
-    INSTALL_BEGET=1
     INSTALL_DSPTOOLKIT=1
-    INSTALL_CARPLAY=1
-    INSTALL_PIOLIB=1
     INSTALL_TY3=1
-fi
-
-
-#### PIOLIB INSTALLATION ####
-if [[ "$INSTALL_PIOLIB" -eq 1 ]]; then
-    begin_section "installing rpi5_piolib"
-    do_build=0
-    envar PIOLIB_ROOT "$LIB_DIR/rpi5_piolib"
-
-    if is_false $FORCE_BUILD; then
-        check_for_newer "$PIOLIB_ROOT"
-
-        if is_true $FRESH_BUILD; then
-            info "no existing build of rpi5_piolib detected, building fresh build"
-            do_build=1
-        elif [[ "$NEWER_FILES_COUNT" -gt 0 ]]; then
-            warn "$TOTAL_NEWER_COUNT source files are newer in piolib:"
-            for file in "${TOTAL_NEWER_FILES[@]}"; do
-                echo "  $file"
-            done
-            do_build=1
-            import "$LIB_DIR/__install_piolib.sh"
-        else
-            info "skipping piolib install as it is up to date"
-        fi
-    else
-        do_build=1
-        warn "force-building piolib"
-    fi
-    
-    if is_true $do_build; then
-        import "$LIB_DIR/__install_piolib.sh"
-    fi
-    end_section
 fi
 
 
@@ -243,49 +206,6 @@ if [[ "$INSTALL_TY3" -eq 1 ]]; then
     begin_section "installing ty3"
     py_install "$TY3_ROOT"
     end_section
-fi
-
-
-#### BEGET INSTALLATION ####
-if [[ "$INSTALL_BEGET" -eq 1 ]]; then
-    begin_section "installing beget"
-
-    do_build=0
-    
-    if is_false $FORCE_BUILD; then
-        TOTAL_NEWER_COUNT=0
-        TOTAL_NEWER_FILES=()
-
-        for pkg in "beget" "beget_pi" "beget_ui"; do
-            check_for_newer "$LIB_DIR/$pkg/src/beget" "./bin/__build/build_time" "*.py"
-            TOTAL_NEWER_COUNT=$(( TOTAL_NEWER_COUNT + NEWER_FILES_COUNT ))
-            TOTAL_NEWER_FILES+=( "${NEWER_FILES[@]}" )
-        done
-
-        if is_true $FRESH_BUILD; then
-            info "no existing build of beget detected, building fresh build"
-            do_build=1
-        elif [[ "$TOTAL_NEWER_COUNT" -gt 0 ]]; then
-            warn "$TOTAL_NEWER_COUNT source files are newer in beget:"
-            for file in "${TOTAL_NEWER_FILES[@]}"; do
-                echo "  $file"
-            done
-            do_build=1
-        else
-            verbose "beget libs are up to date"
-        fi
-    else
-        do_build=1
-        warn "force-building beget libs"
-    fi
-
-    if is_true $do_build; then
-        import "$LIB_DIR/__install_beget.sh"
-    fi
-    
-    end_section
-else
-    verbose "skipping beget install"
 fi
 
 
@@ -322,42 +242,6 @@ if [[ "$INSTALL_DSPTOOLKIT" -eq 1 ]]; then
     end_section
 else
     verbose "skipping dsptoolkit install"
-fi
-
-
-#### CARPLAY INSTALLATION ####
-if [[ "$INSTALL_CARPLAY" -eq 1 ]]; then
-    begin_section "installing carplay"
-
-    do_build=0
-    if is_false $FORCE_BUILD; then
-        check_for_newer "$LIB_DIR/carplay"
-
-        if is_true $FRESH_BUILD; then
-            info "no existing build of carplay detected, building fresh build"
-            do_build=1
-        elif [[ "$NEWER_FILES_COUNT" -gt 0 ]]; then
-            warn "$TOTAL_NEWER_COUNT source files are newer in carplay:"
-            for file in "${TOTAL_NEWER_FILES[@]}"; do
-                echo "  $file"
-            done
-            do_build=1
-            import "$LIB_DIR/__install_carplay.sh"
-        else
-            info "skipping carplay install as it is up to date"
-        fi
-    else
-        do_build=1
-        warn "force-building carplay"
-    fi
-    
-    if is_true $do_build; then
-        import "$LIB_DIR/__install_carplay.sh"
-    fi
-    
-    end_section
-else
-    verbose "skipping carplay install"
 fi
 
 
