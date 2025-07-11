@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 *$py.class
 
+__bak
 __build
 bin/beget
 carplay.appimage

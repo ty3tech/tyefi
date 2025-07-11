@@ -1,11 +1,8 @@
 #!/usr/bin/bash
 
 FORCE_BUILD=0
-INSTALL_BEGET=0
 INSTALL_TY3=0
 INSTALL_DSPTOOLKIT=0
-INSTALL_CARPLAY=0
-INSTALL_PIOLIB=0
 SHOW_HELP=0
 EXIT_CODE=0
 
@@ -34,7 +31,7 @@ do
 done
 
 
-TEMP=$(getopt -o 'hfbtcdpa' -al '--help,--force,--beget,--ty3,--dsptoolkit,--carplay,--piolib,--all' -n '$package' -- "$@")
+TEMP=$(getopt -o 'hfbtcdpa' -al '--help,--force,--ty3,--dsptoolkit,--all' -n '$package' -- "$@")
 
 if [ $? -ne 0 ]; then
     echo 'invalid arguments, terminating...' >&2
@@ -56,23 +53,12 @@ while test $# -gt 0; do
             echo "options:"
             echo "-h, --help                show this help message"
             echo "-f, --force               force a rebuild of the library"
-            echo "-p, --piolib              install piolib extension"
-            echo "-b, --beget               install beget library"
             echo "-d, --dsptoolkit          install dsptoolkit library"
-            echo "-c, --carplay             install carplay library"
             exit 0
             ;;
         -f)
             shift
             FORCE_BUILD=1
-        ;;
-        -p|--piolib)
-            INSTALL_PIOLIB=1
-            shift
-        ;;
-        -b|--beget)
-            INSTALL_BEGET=1
-            shift
         ;;
         -t|--ty3)
             INSTALL_TY3=1
@@ -80,10 +66,6 @@ while test $# -gt 0; do
         ;;
         -d|--dsptoolkit)
             INSTALL_DSPTOOLKIT=1
-            shift
-            ;;
-        -c|--carplay)
-            INSTALL_CARPLAY=1
             shift
             ;;
         -a|--all)
