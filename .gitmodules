@@ -34,3 +34,9 @@
 [submodule "lib/pcm-ringbuf-player"]
 	path = lib/pcm-ringbuf-player
 	url = git@github.com:tye-begotten/pcm-ringbuf-player.git
+[submodule "lib/ty3"]
+	path = lib/ty3
+	url = git@github.com:tye-begotten/ty3_py.git
+[submodule "lib/utils"]
+	path = lib/utils
+	url = git@github.com:tye-begotten/utils-bash.git

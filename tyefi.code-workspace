@@ -12,6 +12,7 @@
 		"python.autoComplete.extraPaths": [
 			"${workspaceFolder}/lib/rpi5_piolib",
 			"${workspaceFolder}/lib/beget",
+			"${workspaceFolder}/lib/ty3",
 			"${workspaceFolder}/lib/beget_pi",
 			"${workspaceFolder}/lib/beget_ui",
 		],
