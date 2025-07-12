@@ -1,36 +1,15 @@
-[submodule "lib/beget_ui"]
-	path = lib/beget_ui
-	url = git@github.com:tye-begotten/beget_ui.git
-[submodule "lib/beget"]
-	path = lib/beget
-	url = git@github.com:tye-begotten/beget.git
-[submodule "lib/beget_pi"]
-	path = lib/beget_pi
-	url = git@github.com:tye-begotten/beget_pi.git
 [submodule "dsp/profiles"]
 	path = dsp/profiles
 	url = https://github.com/hifiberry/dspprofiles.git
-[submodule "lib/carplay"]
-	path = lib/carplay
-	url = git@github.com:tye-begotten/react-carplay.git
 [submodule "lib/hifiberry-dsp"]
 	path = lib/hifiberry-dsp
 	url = git@github.com:tye-begotten/hifiberry-dsp.git
 [submodule "src/tyefi/utils"]
 	path = src/tyefi/utils
 	url = git@github.com:tye-begotten/utils-py.git
-[submodule "lib/beget_micro"]
-	path = lib/beget_micro
-	url = git@github.com:tye-begotten/beget_micro.git
-[submodule "lib/rpi5_piolib"]
-	path = lib/rpi5_piolib
-	url = git@github.com:tye-begotten/rpi5_piolib.git
-[submodule "lib/bash-oo"]
-	path = lib/bash-oo
-	url = git@github.com:tye-begotten/bash-oo-framework.git
-[submodule "lib/node-carplay"]
-	path = lib/node-carplay
-	url = git@github.com:tye-begotten/node-CarPlay.git
-[submodule "lib/pcm-ringbuf-player"]
-	path = lib/pcm-ringbuf-player
-	url = git@github.com:tye-begotten/pcm-ringbuf-player.git
+[submodule "lib/ty3"]
+	path = lib/ty3
+	url = git@github.com:tye-begotten/ty3_py.git
+[submodule "lib/utils"]
+	path = lib/utils
+	url = git@github.com:tye-begotten/utils-bash.git

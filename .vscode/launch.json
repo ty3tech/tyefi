@@ -17,6 +17,17 @@
             "preLaunchTask": "build_tyefi",
         },
         {
+            "name": "dsp_gen",
+            "type": "debugpy",
+            "python": "/home/tye/src/tyefi/.venv/bin/python3",
+            "envFile": "${workspaceFolder}/.env",
+            "request": "launch",
+            "program": "/home/tye/src/tyefi/src/tyefi/dsp.py",
+            "console": "integratedTerminal",
+            "args": [],
+            "justMyCode": false,
+        },
+        {
             "name": "sigmatcpserver",
             "type": "debugpy",
             "python": "/home/tye/src/tyefi/.venv/bin/python3",

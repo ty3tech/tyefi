@@ -1,10 +1,8 @@
 #!/usr/bin/bash
 
 FORCE_BUILD=0
-INSTALL_BEGET=0
+INSTALL_TY3=0
 INSTALL_DSPTOOLKIT=0
-INSTALL_CARPLAY=0
-INSTALL_PIOLIB=0
 SHOW_HELP=0
 EXIT_CODE=0
 
@@ -33,7 +31,7 @@ do
 done
 
 
-TEMP=$(getopt -o 'hfbcdpa' -al '--help,--force,--beget,--dsptoolkit,--carplay,--piolib,--all' -n '$package' -- "$@")
+TEMP=$(getopt -o 'hfbtcdpa' -al '--help,--force,--ty3,--dsptoolkit,--all' -n '$package' -- "$@")
 
 if [ $? -ne 0 ]; then
     echo 'invalid arguments, terminating...' >&2
@@ -55,30 +53,19 @@ while test $# -gt 0; do
             echo "options:"
             echo "-h, --help                show this help message"
             echo "-f, --force               force a rebuild of the library"
-            echo "-p, --piolib              install piolib extension"
-            echo "-b, --beget               install beget library"
             echo "-d, --dsptoolkit          install dsptoolkit library"
-            echo "-c, --carplay             install carplay library"
             exit 0
             ;;
         -f)
             shift
             FORCE_BUILD=1
         ;;
-        -p|--piolib)
-            INSTALL_PIOLIB=1
-            shift
-        ;;
-        -b|--beget)
-            INSTALL_BEGET=1
+        -t|--ty3)
+            INSTALL_TY3=1
             shift
         ;;
         -d|--dsptoolkit)
             INSTALL_DSPTOOLKIT=1
-            shift
-            ;;
-        -c|--carplay)
-            INSTALL_CARPLAY=1
             shift
             ;;
         -a|--all)
@@ -121,15 +108,18 @@ fi
 
 echo "TYEFI_ROOT set to $TYEFI_ROOT"
 
-source "$TYEFI_ROOT/tools/util.sh"
 
 LIB_DIR="$TYEFI_ROOT/lib"
+UTILS_DIR="$LIB_DIR/utils"
 BIN_DIR="$TYEFI_ROOT/bin"
 PY_ENV="$TYEFI_ROOT/.venv"
 PY_BIN="$PY_ENV/bin"
 PY_SITE_PKGS="$PY_ENV/lib/python3.11/site-packages"
+TY3_ROOT="$LIB_DIR/ty3"
 CARPLAY_ROOT="$LIB_DIR/carplay"
 DSPTOOLKIT_ROOT="$LIB_DIR/hifiberry-dsp"
+
+source "$UTILS_DIR/util.sh"
 
 
 if [[ ! -d "$PY_ENV" ]]; then
@@ -209,6 +199,7 @@ if [[ $((INSTALL_BEGET + INSTALL_DSPTOOLKIT + INSTALL_CARPLAY + INSTALL_PIOLIB))
     INSTALL_DSPTOOLKIT=1
     INSTALL_CARPLAY=1
     INSTALL_PIOLIB=1
+    INSTALL_TY3=1
 fi
 
 
@@ -242,6 +233,15 @@ if [[ "$INSTALL_PIOLIB" -eq 1 ]]; then
     if is_true $do_build; then
         import "$LIB_DIR/__install_piolib.sh"
     fi
+    end_section
+fi
+
+
+
+#### TY3 INSTALLATION ####
+if [[ "$INSTALL_TY3" -eq 1 ]]; then
+    begin_section "installing ty3"
+    py_install "$TY3_ROOT"
     end_section
 fi
 
