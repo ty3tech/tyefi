@@ -8,10 +8,10 @@ from ty3.fs import *
 
 
 TYEFI_ROOT = path(os.environ["TYEFI_ROOT"])
+TYEFI_VENV = TYEFI_ROOT[".venv"]
+DSPTOOLKIT = path("/home/tye/src/tyefi/lib/hifiberry-dsp/bin/dsptoolkit")
 
-
-# TYEFI_ROOT = path(os.environ["TYEFI_ROOT"])
-# CURRENT_UI_FILE = path(f"{os.environ['HOME']}/.tyefi_ui")
+CURRENT_UI_FILE = path(f"{os.environ['HOME']}/.tyefi_ui")
 
 # MAIN_THREAD_ID = threading.main_thread().ident
 

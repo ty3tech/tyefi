@@ -9,7 +9,9 @@ else
 
     SITE_PKGS_DIR="$PY_SITE_PKGS/hifiberrydsp"
 
-    check_for_newer_build "$SITE_PKGS_DIR"
+    if [[ -d "$SITE_PKGS_DIR" ]]; then
+        check_for_newer_build "$SITE_PKGS_DIR"
+    fi
 
     if [[ ! -d "$DSPTOOLKIT_ROOT" ]]; then
         error "hifiberry-dsp not found at $DSPTOOLKIT_ROOT. are submodules initialized?"

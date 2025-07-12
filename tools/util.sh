@@ -593,7 +593,7 @@ check_for_newer() {
             fi
         elif [[ ! -d "$src_dir" ]]; then
             RESULT=1
-            error "no src_dir directory or build_tile found at $1"
+            error "no src_dir directory or build_time found at $1"
         fi
     else
         warn "check_for_newer failure 1, RESULT=$RESULT"
