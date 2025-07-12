@@ -69,10 +69,8 @@ while test $# -gt 0; do
             shift
             ;;
         -a|--all)
-            INSTALL_PIOLIB=1
-            INSTALL_BEGET=1
             INSTALL_DSPTOOLKIT=1
-            INSTALL_CARPLAY=1
+            INSTALL_TY3=1
             shift
         ;;
         '--')
@@ -110,16 +108,17 @@ echo "TYEFI_ROOT set to $TYEFI_ROOT"
 
 
 LIB_DIR="$TYEFI_ROOT/lib"
-UTILS_DIR="$LIB_DIR/utils"
+if [[ -z "$SH_UTILS_DIR" ]]; then
+    SH_UTILS_DIR="$LIB_DIR/utils"
+fi
 BIN_DIR="$TYEFI_ROOT/bin"
 PY_ENV="$TYEFI_ROOT/.venv"
 PY_BIN="$PY_ENV/bin"
 PY_SITE_PKGS="$PY_ENV/lib/python3.11/site-packages"
 TY3_ROOT="$LIB_DIR/ty3"
-CARPLAY_ROOT="$LIB_DIR/carplay"
 DSPTOOLKIT_ROOT="$LIB_DIR/hifiberry-dsp"
 
-source "$UTILS_DIR/util.sh"
+source "$SH_UTILS_DIR/util.sh"
 
 
 if [[ ! -d "$PY_ENV" ]]; then

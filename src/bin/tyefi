@@ -1,7 +1,8 @@
 #!/usr/bin/env /home/tye/src/tyefi/.venv/bin/python3
 
 import asyncio as aio
-from tyefi.service import main
+# from tyefi.service import main
+from tyefi.simple import main
 
 if __name__ == "__main__":
     aio.run(main())

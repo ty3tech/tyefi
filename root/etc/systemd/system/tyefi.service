@@ -9,8 +9,9 @@ Type=simple
 Environment="TYEFI_ROOT=/home/tye/src/tyefi"
 WorkingDirectory=/home/tye/src/tyefi/bin
 RuntimeDirectory=tyefi
-ExecStart=xinit
+# ExecStart=xinit
 # ExecStart=/home/tye/src/tyefi/.venv/bin/python3 /home/tye/src/tyefi/src/tyefi/service.py
+ExecStart=/home/tye/src/tyefi/.venv/bin/python3 /home/tye/src/tyefi/src/tyefi/service.py
 Restart=always
 RestartSec=5s
 StandardOutput=journal
