@@ -9,6 +9,9 @@ from tyefi.utils.linq import *
 
 
 TYEFI_ROOT = path(os.environ["TYEFI_ROOT"])
+TYEFI_VENV = TYEFI_ROOT[".venv"]
+DSPTOOLKIT = path("/home/tye/src/tyefi/lib/hifiberry-dsp/bin/dsptoolkit")
+
 CURRENT_UI_FILE = path(f"{os.environ['HOME']}/.tyefi_ui")
 
 MAIN_THREAD_ID = threading.main_thread().ident
