@@ -10,3 +10,6 @@
 [submodule "lib/utils"]
 	path = lib/utils
 	url = git@github.com:tye-begotten/utils-bash.git
+[submodule "lib/ty3_pi"]
+	path = lib/ty3_pi
+	url = git@github.com:tye-begotten/ty3_pi.git
