@@ -4,12 +4,14 @@
 # from beget.core.fs import *
 # from beget.core.log import *
 # from tyefi.utils.linq import *
-from ty3.fs import *
+from ty3.core.fs import *
 
 
 TYEFI_ROOT = path(os.environ["TYEFI_ROOT"])
 TYEFI_VENV = TYEFI_ROOT[".venv"]
-DSPTOOLKIT = path("/home/tye/src/tyefi/lib/hifiberry-dsp/bin/dsptoolkit")
+TYEFI_PY = TYEFI_VENV["bin/python3"]
+DSPTOOLKIT = TYEFI_VENV["bin/dsptoolkit"]
+# DSPTOOLKIT = path("/home/tye/src/tyefi/lib/hifiberry-dsp/bin/dsptoolkit")
 
 CURRENT_UI_FILE = path(f"{os.environ['HOME']}/.tyefi_ui")
 
@@ -101,10 +103,10 @@ CURRENT_UI_FILE = path(f"{os.environ['HOME']}/.tyefi_ui")
     
 
 
-# class TyefiState(Enum):
-#     INIT = 0
-#     RUNNING = 1
-#     PAUSED = 2
-#     STOPPED = 2
-#     DISPOSING = 3
-#     DISPOSED = 4
+class TyefiState(Enum):
+    INIT = 0
+    RUNNING = 1
+    PAUSED = 2
+    STOPPED = 2
+    DISPOSING = 3
+    DISPOSED = 4

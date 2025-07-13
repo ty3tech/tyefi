@@ -34,5 +34,17 @@
 			
 		]
 	},
+	"extensions": {
+		"recommendations": [
+			"ms-python.debugpy",
+			"ms-python.isort",
+			"ms-python.pylint",
+			"ms-python.vscode-python-envs",
+			"ms-python.vscode-pylance",
+			"ms-python.python",
+			"almenon.arepl",
+			"visualstudioexptteam.vscodeintellicode"
+		]
+	},
 	
 }

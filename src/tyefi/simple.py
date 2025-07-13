@@ -1,8 +1,10 @@
-from beget.pi.io import RotaryEncoder, gpio_dispose
-from beget.core.config import Envars
-from tyefi.utils.proc import run_proc, run_proc_async
+# from ty3.pi.io import RotaryEncoder, gpio_dispose
+from ty3.core.env import Envars
+from ty3.core.proc import run_proc, run_proc_async
 from tyefi.__init__ import *
 import asyncio as aio
+from gpiozero import RotaryEncoder, Button
+
 
 class VolumeFormat(Enum):
     RAW = "raw"
@@ -66,20 +68,33 @@ class TyefiSimple:
         self.volume_rot = RotaryEncoder(
             self.env.get_int("PIN_VOLUME_A"),
             self.env.get_int("PIN_VOLUME_B"),
-            self.env.get_int("PIN_MUTE_SW"),
-            rot_bounce_time=0,
-            sw_active_state=False,
-            sw_bounce_time=.05,
+            bounce_time=0.05,
         )
+        self.mute_btn = Button(
+            self.env.get_int("PIN_MUTE_SW"),
+            bounce_time=0.05,
+        )
+        
+        self.volume_rot.when_rotated = self.__on_volume_changed
+        self.mute_btn.when_pressed = self.__on_mute_pressed
+        
+        # self.volume_rot = RotaryEncoder(
+        #     self.env.get_int("PIN_VOLUME_A"),
+        #     self.env.get_int("PIN_VOLUME_B"),
+        #     self.env.get_int("PIN_MUTE_SW"),
+        #     # rot_bounce_time=0,
+        #     sw_active_state=False,
+        #     # sw_bounce_time=.05,
+        # )
         
         self.volume: VolumeValues = self.get_volume(VolumeFormat.ALL)
         self.is_muted = self.set_mute(False)
 
-        self.volume_rot.sw.pressed.on(self.__on_mute_pressed)
-        self.volume_rot.rotate.on(self.__on_volume_changed)
+        # self.volume_rot.sw.pressed.on(self.__on_mute_pressed)
+        # self.volume_rot.rotate.on(self.__on_volume_changed)
         
     def dsptoolkit(self, cmd: str, *args) -> str:
-        proc = run_proc([DSPTOOLKIT.absolute, cmd, *args], env=self.env)
+        proc = run_proc([TYEFI_PY.absolute, DSPTOOLKIT.absolute, cmd, *args], env=self.env)
         if proc is None or proc.stdout is None:
             return None
         else:
@@ -180,11 +195,11 @@ async def main():
         log("tyefi cancelled")
     except Exception as ex:
         error("unhandled exception in main", ex)
-    finally:
-        try:
-            gpio_dispose()
-        except Exception as ex:
-            error("failed to dispose GPIO", ex)
+    # finally:
+    #     try:
+    #         gpio_dispose()
+    #     except Exception as ex:
+    #         error("failed to dispose GPIO", ex)
 
 # def main():
 #     try:

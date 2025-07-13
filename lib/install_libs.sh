@@ -1,5 +1,15 @@
 #!/usr/bin/bash
 
+LIB_DIR="$TYEFI_ROOT/lib"
+
+if [[ -z "$SH_UTILS_DIR" ]]; then
+    SH_UTILS_DIR="$LIB_DIR/utils"
+    echo "SH_UTILS_DIR not set, using default: $SH_UTILS_DIR"
+fi
+
+source "$SH_UTILS_DIR/util.sh"
+
+
 FORCE_BUILD=0
 INSTALL_TY3=0
 INSTALL_DSPTOOLKIT=0
@@ -31,7 +41,7 @@ do
 done
 
 
-TEMP=$(getopt -o 'hfbtcdpa' -al '--help,--force,--ty3,--dsptoolkit,--all' -n '$package' -- "$@")
+TEMP=$(getopt -o 'hftda' -al '--help,--force,--ty3,--dsptoolkit,--all' -n '$package' -- "$@")
 
 if [ $? -ne 0 ]; then
     echo 'invalid arguments, terminating...' >&2
@@ -108,9 +118,6 @@ echo "TYEFI_ROOT set to $TYEFI_ROOT"
 
 
 LIB_DIR="$TYEFI_ROOT/lib"
-if [[ -z "$SH_UTILS_DIR" ]]; then
-    SH_UTILS_DIR="$LIB_DIR/utils"
-fi
 BIN_DIR="$TYEFI_ROOT/bin"
 PY_ENV="$TYEFI_ROOT/.venv"
 PY_BIN="$PY_ENV/bin"
@@ -118,7 +125,6 @@ PY_SITE_PKGS="$PY_ENV/lib/python3.11/site-packages"
 TY3_ROOT="$LIB_DIR/ty3"
 DSPTOOLKIT_ROOT="$LIB_DIR/hifiberry-dsp"
 
-source "$SH_UTILS_DIR/util.sh"
 
 
 if [[ ! -d "$PY_ENV" ]]; then
@@ -203,7 +209,8 @@ fi
 #### TY3 INSTALLATION ####
 if [[ "$INSTALL_TY3" -eq 1 ]]; then
     begin_section "installing ty3"
-    py_install "$TY3_ROOT"
+    py_install "$LIB_DIR/ty3"
+    py_install "$LIB_DIR/ty3_pi"
     end_section
 fi
 

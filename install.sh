@@ -56,7 +56,7 @@ done
 
 
 
-
+PY_BIN="$TYEFI_ROOT/.venv/bin"
 
 cd "$TYEFI_ROOT" || fatal "cannot cd to tyefi root: $TYEFI_ROOT, it does not exist"
 source "$TYEFI_ROOT/tools/util.sh"
