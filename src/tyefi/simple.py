@@ -1,4 +1,5 @@
 # from ty3.pi.io import RotaryEncoder, gpio_dispose
+from math import inf
 from ty3.core.env import Envars
 from ty3.core.proc import run_proc, run_proc_async
 from tyefi.__init__ import *
@@ -39,16 +40,20 @@ class VolumeValues:
         self.db = max(-120.0, min(self.db, 0.0))
         
     def incr(self):
+        info(f"volume_incr before: {self}")
         self.raw = min(self.raw + VolumeValues.STEP_SIZE_RAW, 1.0)
         self.pct = min(self.pct + VolumeValues.STEP_SIZE_PCT, 100.0)
         self.db = min(self.db + VolumeValues.STEP_SIZE_DB, 0.0)
         self.clamp()
-        
+        info(f"volume_incr after: {self}")
+
     def decr(self):
+        info(f"volume_decr before: {self}")
         self.raw = max(self.raw - VolumeValues.STEP_SIZE_RAW, 0.0)
         self.pct = max(self.pct - VolumeValues.STEP_SIZE_PCT, 0.0)
         self.db = max(self.db - VolumeValues.STEP_SIZE_DB, -120.0)
         self.clamp()
+        info(f"volume_decr after: {self}")
 
     def __str__(self):
         return f"VolumeValues(raw={self.raw}, pct={self.pct}, db={self.db})"
@@ -75,7 +80,9 @@ class TyefiSimple:
             bounce_time=0.05,
         )
         
-        self.volume_rot.when_rotated = self.__on_volume_changed
+        # self.volume_rot.when_rotated = self.__on_volume_changed
+        self.volume_rot.when_rotated_clockwise = self.__on_volume_increase
+        self.volume_rot.when_rotated_counter_clockwise = self.__on_volume_decrease
         self.mute_btn.when_pressed = self.__on_mute_pressed
         
         # self.volume_rot = RotaryEncoder(
@@ -103,6 +110,16 @@ class TyefiSimple:
     def __on_mute_pressed(self, **kwargs):
         self.is_muted = self.set_mute(not self.is_muted)
     
+    def __on_volume_increase(self, **kwargs):
+        self.volume: VolumeValues = self.get_volume(VolumeFormat.ALL)
+        self.volume.incr()
+        self.set_volume(self.volume.pct, VolumeFormat.PCT)
+        
+    def __on_volume_decrease(self, **kwargs):
+        self.volume: VolumeValues = self.get_volume(VolumeFormat.ALL)
+        self.volume.decr()
+        self.set_volume(self.volume.pct, VolumeFormat.PCT)
+
     def __on_volume_changed(self, **kwargs):
         self.volume: VolumeValues = self.get_volume(VolumeFormat.ALL)
         if self.volume_rot.dir > 0:
@@ -137,6 +154,9 @@ class TyefiSimple:
             # db
             db = float(tokens[2].replace("db", ""))
             
+            if db == float("inf") or db == -float("inf"):
+                db = -120.0  # clamp to -120db if infinite
+            
             values = VolumeValues(raw, pct, db)
             # log(f"Volume values: {values}")
             
@@ -156,6 +176,7 @@ class TyefiSimple:
             return None
     
     def set_volume(self, volume: float, format: VolumeFormat) -> bool:
+        info(f"set_volume called with volume={volume}, format={format}")
         if format == VolumeFormat.RAW:
             info(self.dsptoolkit("set-volume", str(volume)))
         elif format == VolumeFormat.PCT:
