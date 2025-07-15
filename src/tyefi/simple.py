@@ -1,75 +1,28 @@
 # from ty3.pi.io import RotaryEncoder, gpio_dispose
+from tyefi.__init__ import *
+from functools import partial
 from math import inf
-from ty3.core.env import Envars
-from ty3.core.proc import run_proc, run_proc_async
+from time import sleep
+from ty3.env import Envars
+from ty3.proc import run_proc, run_proc_async
+from ty3.time import TimedAction
+from ty3.linq import *
 from tyefi.__init__ import *
 import asyncio as aio
 from gpiozero import RotaryEncoder, Button
+from tyefi.ui.main import TyefiUI
+from tyefi.ui.home import HomeScene
 
 
-class VolumeFormat(Enum):
-    RAW = "raw"
-    PCT = "pct"
-    DB = "db"
-    ALL = "all"
-
-    @staticmethod
-    def from_str(value: str):
-        if value.lower() == "raw":
-            return VolumeFormat.RAW
-        elif value.lower() == "pct":
-            return VolumeFormat.PCT
-        elif value.lower() == "db":
-            return VolumeFormat.DB
-        else:
-            raise ValueError(f"Invalid volume format: {value}")
-
-class VolumeValues:
-    STEP_SIZE_RAW = 0.05
-    STEP_SIZE_PCT = 5.0
-    STEP_SIZE_DB = 1.0
-    
-    def __init__(self, raw: float, pct: float, db: float):
-        self.raw = raw
-        self.pct = pct
-        self.db = db
-        
-    def clamp(self):
-        self.raw = max(0.0, min(self.raw, 1.0))
-        self.pct = max(0.0, min(self.pct, 100.0))
-        self.db = max(-120.0, min(self.db, 0.0))
-        
-    def incr(self):
-        info(f"volume_incr before: {self}")
-        self.raw = min(self.raw + VolumeValues.STEP_SIZE_RAW, 1.0)
-        self.pct = min(self.pct + VolumeValues.STEP_SIZE_PCT, 100.0)
-        self.db = min(self.db + VolumeValues.STEP_SIZE_DB, 0.0)
-        self.clamp()
-        info(f"volume_incr after: {self}")
-
-    def decr(self):
-        info(f"volume_decr before: {self}")
-        self.raw = max(self.raw - VolumeValues.STEP_SIZE_RAW, 0.0)
-        self.pct = max(self.pct - VolumeValues.STEP_SIZE_PCT, 0.0)
-        self.db = max(self.db - VolumeValues.STEP_SIZE_DB, -120.0)
-        self.clamp()
-        info(f"volume_decr after: {self}")
-
-    def __str__(self):
-        return f"VolumeValues(raw={self.raw}, pct={self.pct}, db={self.db})"
-    
-    def to_dict(self):
-        return {
-            "raw": self.raw,
-            "pct": self.pct,
-            "db": self.db
-        }
 
 class TyefiSimple:
-    def __init__(self):
+    def __init__(self, loop: aio.AbstractEventLoop = None, ui: TyefiUI = None):
         self.env = Envars(f"{TYEFI_ROOT.absolute}/tyefi.env")
+        self.__loop = loop if loop is not None else aio.get_event_loop()
+        self.__ui = ui
         self.__state = TyefiState.INIT
         self.__task_queue = aio.Queue()
+        self.__timed_actions = []
         self.volume_rot = RotaryEncoder(
             self.env.get_int("PIN_VOLUME_A"),
             self.env.get_int("PIN_VOLUME_B"),
@@ -96,7 +49,7 @@ class TyefiSimple:
         
         self.volume: VolumeValues = self.get_volume(VolumeFormat.ALL)
         self.is_muted = self.set_mute(False)
-
+        
         # self.volume_rot.sw.pressed.on(self.__on_mute_pressed)
         # self.volume_rot.rotate.on(self.__on_volume_changed)
         
@@ -112,11 +65,17 @@ class TyefiSimple:
     
     def __on_volume_increase(self, **kwargs):
         self.volume: VolumeValues = self.get_volume(VolumeFormat.ALL)
+        if self.volume is None:
+            error("Failed to get current volume, cannot increase")
+            return
         self.volume.incr()
         self.set_volume(self.volume.pct, VolumeFormat.PCT)
         
     def __on_volume_decrease(self, **kwargs):
         self.volume: VolumeValues = self.get_volume(VolumeFormat.ALL)
+        if self.volume is None:
+            error("Failed to get current volume, cannot decrease")
+            return
         self.volume.decr()
         self.set_volume(self.volume.pct, VolumeFormat.PCT)
 
@@ -183,39 +142,75 @@ class TyefiSimple:
             info(self.dsptoolkit("set-volume", f"{volume}%"))
         elif format == VolumeFormat.DB:
             info(self.dsptoolkit("set-volume", "--", f"{volume}db"))
+            
+        self.__ui.handle_event(TyefiEvents.VOLUME_CHANGED, self.get_volume(VolumeFormat.ALL))
     
     def set_mute(self, mute: bool):
         if mute:
             self.dsptoolkit("mute")
         else:
             self.dsptoolkit("unmute")
+            
+        self.__ui.handle_event(TyefiEvents.MUTE_TOGGLED, mute)
+        
         return mute
     
-    async def run(self):
+    def save_state(self):
+        """Save the current state of the Tyefi system."""
+        info("Saving Tyefi state...")
+        #TODO: keep a flag to indicate if the state has changed so we don't save unnecessarily
+        self.dsptoolkit("save")
+        self.dsptoolkit("store")
+        self.dsptoolkit("store-filters")
+    
+    def run(self):
         try:
-            self.__loop = aio.get_running_loop()
+            if self.__loop is None:
+                self.__loop = aio.get_running_loop()
+                
+            self.__timed_actions.append(TimedAction(self.dsptoolkit, 15.0, "store"))
+            self.__timed_actions.append(TimedAction(self.dsptoolkit, 30.0, "save"))
+            self.__timed_actions.append(TimedAction(self.dsptoolkit, 60.0, "store-filters"))
+            
             self.__state = TyefiState.RUNNING
+            
+            if self.volume is not None:
+                self.__ui.handle_event(TyefiEvents.VOLUME_CHANGED, self.volume)
       
             while self.__state.value < TyefiState.STOPPED.value:
-                try:
-                    await aio.sleep(0.05)
-                except aio.CancelledError or aio.exceptions.CancelledError:
-                    break
+                foreach(self.__timed_actions, lambda action: action.update())
+                sleep(0.01)
+                # try:
+                #     await aio.sleep(0.05)
+                # except aio.CancelledError or aio.exceptions.CancelledError:
+                #     break
         except Exception as ex:
             error("unhandled error in tyefi.run", ex)
         finally:
             info("exiting main loop and shutting down")
         
         
+
+def _run_aio_loop(loop, ui: TyefiUI):
+    asyncio.set_event_loop(loop)
+    tyefi = TyefiSimple(loop, ui)
+    tyefi.run()
+
+
+
         
-async def main():
-    try:
-        tyefi = TyefiSimple()
-        await tyefi.run()
-    except aio.CancelledError or aio.exceptions.CancelledError:
-        log("tyefi cancelled")
-    except Exception as ex:
-        error("unhandled exception in main", ex)
+# async def __main():
+#     try:
+#         asyncio.set_event_loop_policy(aiotkinter.TkinterEventLoopPolicy())
+#         loop = asyncio.get_event_loop()
+#         ui = TyefiUI()
+#         # loop.run_forever()
+#         tyefi = TyefiSimple()
+#         await tyefi.run()
+#     except aio.CancelledError or aio.exceptions.CancelledError:
+#         log("tyefi cancelled")
+#     except Exception as ex:
+#         error("unhandled exception in main", ex)
     # finally:
     #     try:
     #         gpio_dispose()
@@ -231,5 +226,27 @@ async def main():
 #     except Exception as ex:
 #         error("unhandled exception in main", ex)
 
+
+
+
+def main():
+    ui = TyefiUI()
+    home = HomeScene(ui)
+    ui.load_scene(home)
+    
+    aioloop = asyncio.new_event_loop()
+    t = threading.Thread(target=partial(_run_aio_loop, aioloop, ui))
+    t.daemon = True  # Optional depending on how you plan to shutdown the app
+    t.start()
+    ui.run()
+
+
 if __name__ == "__main__":
-    aio.run(main())
+    main()
+    
+    # asyncio.set_event_loop_policy(aiotkinter.TkinterEventLoopPolicy())
+    # loop = asyncio.get_event_loop()
+    # loop.run_forever()
+    # ui = TyefiUI()
+    
+    # aio.run(main())

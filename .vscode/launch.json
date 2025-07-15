@@ -10,7 +10,7 @@
             "python": "/home/tye/src/tyefi/.venv/bin/python3",
             "envFile": "${workspaceFolder}/tyefi.env",
             "request": "launch",
-            "program": "/home/tye/src/tyefi/src/bin/tyefi",
+            "program": "/home/tye/src/tyefi/src/tyefi/simple.py",
             "console": "integratedTerminal",
             "args": [],
             "justMyCode": false,

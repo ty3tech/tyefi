@@ -159,7 +159,7 @@ if [[ "$INSTALL_TYEFI" -eq 1 ]]; then
 fi
 
 # TODO: auto-update service unit when package changes unless forced off
-sudo cp "$TYEFI_ROOT/root/home/tye/.xinitrc" ~/.xinitrc
+# sudo cp "$TYEFI_ROOT/root/home/tye/.xinitrc" ~/.xinitrc
 
 if [[ "$INSTALL_UNIT" -eq 1 ]]; then
     begin_section "installing tyefi service"
@@ -171,8 +171,8 @@ if [[ "$INSTALL_UNIT" -eq 1 ]]; then
         sudo systemctl daemon-reload
     fi
 
-    info "killing any remaining ui procs or x11 servers"
-    "$TYEFI_ROOT/bin/kill_ui.sh"
+    # info "killing any remaining ui procs or x11 servers"
+    # "$TYEFI_ROOT/bin/kill_ui.sh"
 
     sudo cp "$TYEFI_ROOT/root/etc/systemd/system/tyefi.service" /etc/systemd/system/tyefi.service
     sudo systemctl daemon-reload

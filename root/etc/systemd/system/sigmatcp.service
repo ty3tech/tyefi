@@ -8,7 +8,8 @@ Type=simple
 User=tye
 Group=tye
 Environment="TYEFI_ROOT=/home/tye/src/tyefi"
-ExecStart=/home/tye/src/tyefi/.venv/bin/python3 /home/tye/src/tyefi/.venv/bin/sigmatcpserver --enable-rest -v
+ExecStart=/home/tye/src/tyefi/.venv/bin/python3 /home/tye/src/tyefi/.venv/bin/sigmatcpserver -v
+# ExecStart=/home/tye/src/tyefi/.venv/bin/python3 /home/tye/src/tyefi/.venv/bin/sigmatcpserver --enable-rest -v
 StandardOutput=journal
 
 [Install]

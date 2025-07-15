@@ -4,7 +4,8 @@
 # from beget.core.fs import *
 # from beget.core.log import *
 # from tyefi.utils.linq import *
-from ty3.core.fs import *
+from ty3.fs import *
+from ty3.log import *
 
 
 TYEFI_ROOT = path(os.environ["TYEFI_ROOT"])
@@ -16,6 +17,70 @@ DSPTOOLKIT = TYEFI_VENV["bin/dsptoolkit"]
 CURRENT_UI_FILE = path(f"{os.environ['HOME']}/.tyefi_ui")
 
 # MAIN_THREAD_ID = threading.main_thread().ident
+
+
+
+class VolumeFormat(Enum):
+    RAW = "raw"
+    PCT = "pct"
+    DB = "db"
+    ALL = "all"
+
+    @staticmethod
+    def from_str(value: str):
+        if value.lower() == "raw":
+            return VolumeFormat.RAW
+        elif value.lower() == "pct":
+            return VolumeFormat.PCT
+        elif value.lower() == "db":
+            return VolumeFormat.DB
+        else:
+            raise ValueError(f"Invalid volume format: {value}")
+
+class VolumeValues:
+    STEP_SIZE_RAW = 0.05
+    STEP_SIZE_PCT = 5.0
+    STEP_SIZE_DB = 1.0
+    
+    EMPTY: "VolumeValues" = None
+    
+    def __init__(self, raw: float, pct: float, db: float):
+        self.raw = raw
+        self.pct = pct
+        self.db = db
+        
+    def clamp(self):
+        self.raw = max(0.0, min(self.raw, 1.0))
+        self.pct = max(0.0, min(self.pct, 100.0))
+        self.db = max(-120.0, min(self.db, 0.0))
+        
+    def incr(self):
+        info(f"volume_incr before: {self}")
+        self.raw = min(self.raw + VolumeValues.STEP_SIZE_RAW, 1.0)
+        self.pct = min(self.pct + VolumeValues.STEP_SIZE_PCT, 100.0)
+        self.db = min(self.db + VolumeValues.STEP_SIZE_DB, 0.0)
+        self.clamp()
+        info(f"volume_incr after: {self}")
+
+    def decr(self):
+        info(f"volume_decr before: {self}")
+        self.raw = max(self.raw - VolumeValues.STEP_SIZE_RAW, 0.0)
+        self.pct = max(self.pct - VolumeValues.STEP_SIZE_PCT, 0.0)
+        self.db = max(self.db - VolumeValues.STEP_SIZE_DB, -120.0)
+        self.clamp()
+        info(f"volume_decr after: {self}")
+
+    def __str__(self):
+        return f"VolumeValues(raw={self.raw}, pct={self.pct}, db={self.db})"
+    
+    def to_dict(self):
+        return {
+            "raw": self.raw,
+            "pct": self.pct,
+            "db": self.db
+        }
+
+VolumeValues.EMPTY = VolumeValues(0.0, 0.0, -120.0)
 
 
 # class TyefiUI(Enum):
@@ -110,3 +175,13 @@ class TyefiState(Enum):
     STOPPED = 2
     DISPOSING = 3
     DISPOSED = 4
+
+class TyefiEvents(Enum):
+    VOLUME_CHANGED = "volume_changed"
+    MUTE_TOGGLED = "mute_toggled"
+    DSP_CONFIGURED = "dsp_configured"
+    DSP_ERROR = "dsp_error"
+    UI_STARTED = "ui_started"
+    UI_STOPPED = "ui_stopped"
+    UI_ERROR = "ui_error"
+    UI_SCENE_CHANGED = "ui_scene_changed"

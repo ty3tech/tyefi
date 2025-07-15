@@ -129,6 +129,54 @@ class DspBoard:
 
 
 class DspParams:
+    @staticmethod
+    def parse(params_file: PathType) -> 'DspParams':
+        params_file = path(params_file)
+        
+        if not params_file.exists:
+            raise FileNotFoundError(f"Parameters file {params_file} does not exist.")
+        
+        dsp_params = DspParams()
+        
+        with params_file.open('r') as f:
+            params_lines = f.read().strip().split('\n')
+        params_lines = [line.strip() for line in params_lines if line.strip() and not line.startswith('#')]
+        current_param = None
+
+        cell_name = None
+        param_name = None
+        param_addr = None
+        param_value = None
+        param_data = None
+        param_data_next = False
+        
+        for line in params_lines:
+            if line.startswith(DspParam.CELL_NAME):
+                if current_param is not None:
+                    dsp_params.add_param(DspParam(cell_name, param_name, param_addr, param_value, param_data))
+                cell_name = line.split('=')[1].strip()
+                current_param = cell_name
+            elif param_data_next:
+                param_data = line.strip()
+                param_data_next = False
+            elif line.startswith(DspParam.PARAMETER_NAME):
+                param_name = line.split('=')[1].strip()
+            elif line.startswith(DspParam.PARAMETER_ADDRESS):
+                param_addr = line.split('=')[1].strip()
+            elif line.startswith(DspParam.PARAMETER_VALUE):
+                param_value = line.split('=')[1].strip()
+            elif line.startswith(DspParam.PARAMETER_DATA):
+                param_data_next = True
+            # elif line.strip() == "" and current_param is None:
+            #     current_param = DspParam(cell_name, param_name, param_addr, param_value, param_data)
+            #     dsp_params.add_param(current_param)
+
+        if current_param is not None:
+            dsp_params.add_param(DspParam(cell_name, param_name, param_addr, param_value, param_data))
+            current_param = None
+            
+        return dsp_params
+    
     def __init__(self):
         self.boards: dict[str, DspBoard] = {}
         self.cells: dict[str, DspCell] = {}
@@ -165,53 +213,6 @@ class DspParams:
         else:
             self.boards[board.name] = board
         
-
-def parse_dsp_params(params_file):
-    params_file = path(params_file)
-    
-    if not params_file.exists:
-        raise FileNotFoundError(f"Parameters file {params_file} does not exist.")
-    
-    dsp_params = DspParams()
-    
-    with params_file.open('r') as f:
-        params_lines = f.read().strip().split('\n')
-    params_lines = [line.strip() for line in params_lines if line.strip() and not line.startswith('#')]
-    current_param = None
-
-    cell_name = None
-    param_name = None
-    param_addr = None
-    param_value = None
-    param_data = None
-    param_data_next = False
-    
-    for line in params_lines:
-        if line.startswith(DspParam.CELL_NAME):
-            if current_param is not None:
-                dsp_params.add_param(DspParam(cell_name, param_name, param_addr, param_value, param_data))
-            cell_name = line.split('=')[1].strip()
-            current_param = cell_name
-        elif param_data_next:
-            param_data = line.strip()
-            param_data_next = False
-        elif line.startswith(DspParam.PARAMETER_NAME):
-            param_name = line.split('=')[1].strip()
-        elif line.startswith(DspParam.PARAMETER_ADDRESS):
-            param_addr = line.split('=')[1].strip()
-        elif line.startswith(DspParam.PARAMETER_VALUE):
-            param_value = line.split('=')[1].strip()
-        elif line.startswith(DspParam.PARAMETER_DATA):
-            param_data_next = True
-        # elif line.strip() == "" and current_param is None:
-        #     current_param = DspParam(cell_name, param_name, param_addr, param_value, param_data)
-        #     dsp_params.add_param(current_param)
-
-    if current_param is not None:
-        dsp_params.add_param(DspParam(cell_name, param_name, param_addr, param_value, param_data))
-        current_param = None
-        
-    return dsp_params
 
 
 # <Register>
