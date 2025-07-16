@@ -6,12 +6,18 @@
 # from tyefi.utils.linq import *
 from ty3.fs import *
 from ty3.log import *
+from ty3.env import Envars
+from ty3.proc import run_proc, run_proc_async
+from ty3.time import TimedAction
+from ty3.linq import *
+from ty3.events import *
 
 
 TYEFI_ROOT = path(os.environ["TYEFI_ROOT"])
 TYEFI_VENV = TYEFI_ROOT[".venv"]
 TYEFI_PY = TYEFI_VENV["bin/python3"]
 DSPTOOLKIT = TYEFI_VENV["bin/dsptoolkit"]
+TYEFI_DSP_SCHEMA_FILE = TYEFI_ROOT["dsp/projects/output/tyefi.xml"]
 # DSPTOOLKIT = path("/home/tye/src/tyefi/lib/hifiberry-dsp/bin/dsptoolkit")
 
 CURRENT_UI_FILE = path(f"{os.environ['HOME']}/.tyefi_ui")
@@ -37,38 +43,142 @@ class VolumeFormat(Enum):
         else:
             raise ValueError(f"Invalid volume format: {value}")
 
+
+class VolumeSteps:
+    STEP_SIZE_RAW_DEFAULT = 0.05
+    STEP_SIZE_PCT_DEFAULT = 5.0
+    STEP_SIZE_DB_DEFAULT = 1.0
+    
+    @staticmethod
+    def default():
+        return VolumeSteps(
+            raw=VolumeSteps.STEP_SIZE_RAW_DEFAULT,
+            pct=VolumeSteps.STEP_SIZE_PCT_DEFAULT,
+            db=VolumeSteps.STEP_SIZE_DB_DEFAULT
+        )
+
+    def __init__(self, raw: float = None, pct: float = None, db: float = None):
+        self.raw = raw if raw is not None else VolumeSteps.STEP_SIZE_RAW_DEFAULT
+        self.pct = pct if pct is not None else VolumeSteps.STEP_SIZE_PCT_DEFAULT
+        self.db = db if db is not None else VolumeSteps.STEP_SIZE_DB_DEFAULT
+
+
 class VolumeValues:
-    STEP_SIZE_RAW = 0.05
-    STEP_SIZE_PCT = 5.0
-    STEP_SIZE_DB = 1.0
+    DB_MIN = -60.0
+    DB_MAX = 0.0
+    PCT_MIN = 0.0
+    PCT_MAX = 100.0
+    RAW_MIN = 0.0
+    RAW_MAX = 1.0
     
     EMPTY: "VolumeValues" = None
     
-    def __init__(self, raw: float, pct: float, db: float):
+    @staticmethod
+    def from_db(db: float):
+        result = VolumeValues()
+        result.set_db(db)
+        return result
+    
+    @staticmethod
+    def from_pct(pct: float):
+        result = VolumeValues()
+        result.set_pct(pct)
+        return result
+    
+    @staticmethod
+    def from_raw(raw: float):
+        result = VolumeValues()
+        result.set_raw(raw)
+        return result
+
+    def __init__(self, raw: float = None, pct: float = None, db: float = None, steps: VolumeSteps = None):
         self.raw = raw
         self.pct = pct
         self.db = db
+        self.steps = steps if steps is not None else VolumeSteps.default()
         
-    def clamp(self):
-        self.raw = max(0.0, min(self.raw, 1.0))
-        self.pct = max(0.0, min(self.pct, 100.0))
-        self.db = max(-120.0, min(self.db, 0.0))
+        if self.raw is None:
+            self.__calc_raw()
+        if self.pct is None:
+            self.__calc_pct()
+        if self.db is None:
+            self.__calc_db()
+
+    def __clamp(self):
+        self.raw = max(VolumeValues.RAW_MIN, min(self.raw, VolumeValues.RAW_MAX))
+        self.pct = max(VolumeValues.PCT_MIN, min(self.pct, VolumeValues.PCT_MAX))
+        self.db = max(VolumeValues.DB_MIN, min(self.db, VolumeValues.DB_MAX))
+        return self
+    
+    def __calc_raw(self):
+        if self.pct is not None:
+            self.raw = VolumeValues.RAW_MIN + (VolumeValues.RAW_MAX * (self.pct / 100.0))
+        elif self.db is not None:
+            self.raw = VolumeValues.RAW_MIN + (VolumeValues.RAW_MAX * ((self.db - VolumeValues.DB_MIN) / (VolumeValues.DB_MAX - VolumeValues.DB_MIN)))
+        else:
+            self.raw = VolumeValues.RAW_MIN
+            
+    def __calc_pct(self):
+        if self.raw is not None:
+            self.pct = VolumeValues.PCT_MIN + (VolumeValues.PCT_MAX * self.raw)
+        elif self.db is not None:
+            self.pct = VolumeValues.PCT_MIN + (VolumeValues.PCT_MAX * ((self.db - VolumeValues.DB_MIN) / (VolumeValues.DB_MAX - VolumeValues.DB_MIN)))
+        else:
+            self.pct = VolumeValues.PCT_MIN
+            
+    def __calc_db(self):
+        if self.raw is not None:
+            self.db = VolumeValues.DB_MIN + (VolumeValues.DB_MAX * self.raw)
+        elif self.pct is not None:
+            self.db = VolumeValues.DB_MIN + (VolumeValues.DB_MAX * ((self.pct - VolumeValues.PCT_MIN) / (VolumeValues.PCT_MAX - VolumeValues.PCT_MIN)))
+        else:
+            self.db = VolumeValues.DB_MIN
+
+    def set_raw(self, value: float):
+        self.raw = value
+        self.pct = VolumeValues.PCT_MIN + (VolumeValues.PCT_MAX * self.raw)
+        self.db = VolumeValues.DB_MAX + (VolumeValues.DB_MIN * self.raw)
+        self.__clamp()
+        return self
+    
+    def set_pct(self, value: float):
+        self.pct = value
+        self.raw = VolumeValues.RAW_MIN + (VolumeValues.RAW_MAX * (self.pct / 100.0))
+        self.db = VolumeValues.DB_MAX + (VolumeValues.DB_MIN * (self.pct / 100.0))
+        self.__clamp()
+        return self
+        
+    def set_db(self, value: float):
+        self.db = value
+        self.raw = VolumeValues.RAW_MIN + (VolumeValues.RAW_MAX * ((self.db - VolumeValues.DB_MIN) / (VolumeValues.DB_MAX - VolumeValues.DB_MIN)))
+        self.pct = VolumeValues.PCT_MIN + (VolumeValues.PCT_MAX * ((self.db - VolumeValues.DB_MIN) / (VolumeValues.DB_MAX - VolumeValues.DB_MIN)))
+        self.__clamp()
+        return self
+        
+    def set(self, format: VolumeFormat, value: float):
+        if format == VolumeFormat.RAW:
+            self.set_raw(value)
+        elif format == VolumeFormat.PCT:
+            self.set_pct(value)
+        elif format == VolumeFormat.DB:
+            self.set_db(value)
+        else:
+            raise ValueError(f"Invalid volume format: {format}")
+        return self
         
     def incr(self):
-        info(f"volume_incr before: {self}")
-        self.raw = min(self.raw + VolumeValues.STEP_SIZE_RAW, 1.0)
-        self.pct = min(self.pct + VolumeValues.STEP_SIZE_PCT, 100.0)
-        self.db = min(self.db + VolumeValues.STEP_SIZE_DB, 0.0)
-        self.clamp()
-        info(f"volume_incr after: {self}")
+        self.raw = min(self.raw + self.steps.raw, VolumeValues.RAW_MAX)
+        self.pct = min(self.pct + self.steps.pct, VolumeValues.PCT_MAX)
+        self.db = min(self.db + self.steps.db, VolumeValues.DB_MAX)
+        self.__clamp()
+        return self
 
     def decr(self):
-        info(f"volume_decr before: {self}")
-        self.raw = max(self.raw - VolumeValues.STEP_SIZE_RAW, 0.0)
-        self.pct = max(self.pct - VolumeValues.STEP_SIZE_PCT, 0.0)
-        self.db = max(self.db - VolumeValues.STEP_SIZE_DB, -120.0)
-        self.clamp()
-        info(f"volume_decr after: {self}")
+        self.raw = max(self.raw - self.steps.raw, VolumeValues.RAW_MIN)
+        self.pct = max(self.pct - self.steps.pct, VolumeValues.PCT_MIN)
+        self.db = max(self.db - self.steps.db, VolumeValues.DB_MIN)
+        self.__clamp()
+        return self
 
     def __str__(self):
         return f"VolumeValues(raw={self.raw}, pct={self.pct}, db={self.db})"

@@ -1,8 +1,12 @@
+from queue import Queue
+import time
 from tyefi.__init__ import *
 # from tkinter import *
 import tkinter as tk
 from tkinter import ttk
 from ttkthemes import ThemedTk
+
+from tyefi.dsp.dsptoolkit import DspToolkit
 
 
 class TyefiScene(ttk.Frame):
@@ -25,6 +29,11 @@ class TyefiScene(ttk.Frame):
     def ui(self):
         """Get the TyefiUI instance associated with this scene."""
         return self.__ui
+    
+    @property
+    def dsptoolkit(self) -> DspToolkit:
+        """Get the DspToolkit instance associated with this scene."""
+        return self.__ui.dsptoolkit
         
     def create_widgets(self):
         """Override this method to create widgets for the scene."""
@@ -54,6 +63,7 @@ class TyefiUI:
             os.environ.__setitem__('DISPLAY', ':0.0')
         
         self.__is_running = False
+        self.__dsptoolkit: DspToolkit = None
         self.__root = ThemedTk(theme="equilux", screenName=":0.0")
         self.__root.configure(background="#000")
         self.__root.title("Tyefi")
@@ -62,10 +72,37 @@ class TyefiUI:
         self.__root.attributes("-fullscreen", True)
         self.__current_scene = None
         self.__scenes: dict[str, TyefiScene] = {}
-        
+        self.__screen_width = self.__root.winfo_screenwidth()
+        self.__screen_height = self.__root.winfo_screenheight()
+        self.__event_queue = Queue()
+
     @property
     def root(self):
         return self.__root
+    
+    @property
+    def screen_width(self):
+        """Get the width of the screen."""
+        return self.__screen_width
+    
+    @property
+    def screen_height(self):
+        """Get the height of the screen."""
+        return self.__screen_height
+
+    @property
+    def dsptoolkit(self) -> DspToolkit:
+        """Get the DspToolkit instance associated with this UI."""
+        return self.__dsptoolkit
+    
+    def set_dsptoolkit(self, dsptoolkit: DspToolkit):
+        """Set a new DspToolkit instance for this UI."""
+        if not isinstance(dsptoolkit, DspToolkit):
+            error("dsptoolkit must be an instance of DspToolkit.")
+            return
+        
+        self.__dsptoolkit = dsptoolkit
+        info("DspToolkit instance set successfully.")
     
     def register_scene(self, scene: TyefiScene):
         if scene.name in self.__scenes:
@@ -91,20 +128,40 @@ class TyefiUI:
         
         self.__root.update_idletasks()
         
-    def handle_event(self, event: TyefiEvents, *args, **kwargs):
+    def __process_events(self):
         if self.__current_scene is None:
             error("No current scene to handle event.")
             return
         
-        if event in self.__current_scene.subscribed_events:
-            self.__current_scene.handle_event(event, *args, **kwargs)
+        while not self.__event_queue.empty():
+            event, timestamp, args, kwargs = self.__event_queue.get()
+            info(f"Handling event: {event} at {timestamp}")
+            if event in self.__current_scene.subscribed_events:
+                self.__current_scene.handle_event(event, *args, **kwargs)
+            else:
+                warn(f"Event {event} not handled by current scene: {self.__current_scene.name}")
+        
+    def handle_event(self, event: TyefiEvents, *args, **kwargs):
+        self.__event_queue.put((event, time.monotonic(), args, kwargs))
         
     def run(self):
         self.__is_running = True
         try:
-            self.__root.mainloop()
+            while self.__is_running:
+                self.__process_events()
+                self.__root.update()
+                time.sleep(0.01)
         except Exception as ex:
             error(f"An error occurred within TyefiUI main loop: {ex}", ex)
         finally:
             self.__is_running = False
+            
+    def quit(self):
+        """Quit the application."""
+        if self.__is_running:
+            self.__is_running = False
+            self.__root.quit()
+            info("TyefiUI has been quit successfully.")
+        else:
+            warn("TyefiUI is not running, nothing to quit.")
         

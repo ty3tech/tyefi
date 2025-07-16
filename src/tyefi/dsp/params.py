@@ -1,11 +1,10 @@
-import xml.etree
-import xml.etree.ElementTree
+
 from tyefi.__init__ import *
 from ty3.fs import *
 from ty3.log import *
 from ty3.proc import *
 from ty3.env import *
-import xml
+
 
 SPEAKER_EQ_CELL = "Loudspeaker EQ"
 SPDIF_EQ_CELL = "SPDIF EQ"
@@ -25,8 +24,9 @@ class DspParam:
         tokens = cell_name.split('.')
         self.__name = param_name.strip()
         
+        #TODO: try to parse the module name and param from self.__name
         # SignalDetectAlgS3003counterdown
-        for i in len(self.__name):
+        # for i in len(self.__name):
             
         
         if len(tokens) > 1:
@@ -215,95 +215,6 @@ class DspParams:
         
 
 
-# <Register>
-#     <Name>IC 1.SOFT_RESET</Name>
-#     <Address>63632</Address>
-#     <AddrIncr>0</AddrIncr>
-#     <Size>2</Size>
-#     <Data>0x00, 0x00, </Data>
-# </Register>
-class DspReg:
-    def __init__(self, name: str, address: int, addr_incr: int, size: int, data: list[int]):
-        self.name = name
-        self.address = address
-        self.addr_incr = addr_incr
-        self.size = size
-        self.data = data
-    
-    def __repr__(self):
-        return f"DspReg(name={self.name}, address={self.address}, addr_incr={self.addr_incr}, size={self.size}, data={self.data})"
-    
-    
-# <ModuleParameter>
-#     <Name>EQS300MultiS3B2_5</Name>
-#     <Type>FixedPoint</Type>
-#     <Address>433</Address>
-#     <Value>0</Value>
-#     <Size>4</Size>
-#     <Data>0x00, 0x00, 0x00, 0x00, </Data>
-# </ModuleParameter>
-class DspModuleParam:
-    def __init__(self, name: str, type_: str, address: int, value: float, size: int, data: list[int]):
-        self.name = name
-        self.type = type_
-        self.address = address
-        self.value = value
-        self.size = size
-        self.data = data
-    
-    def __repr__(self):
-        return f"DspModuleParam(name={self.name}, type={self.type}, address={self.address}, value={self.value}, size={self.size}, data={self.data})"
-    
-# <Module>
-#     <CellName>SPDIF EQ.Invert_D_2</CellName>
-#     <Algorithm>
-#         <AlgoName>ALG0</AlgoName>
-#         <DetailedName>EQS300Invert2</DetailedName>
-#         <Description>Invert( 1 ) : OnOff[ False ];</Description>
-#         <ModuleParameter>
-#             <Name>EQS300Invert2invert</Name>
-#             <Type>FixedPoint</Type>
-#             <Address>6721</Address>
-#             <Value>0</Value>
-#             <Size>4</Size>
-#             <Data>0x00, 0x00, 0x00, 0x00, </Data>
-#         </ModuleParameter>
-#     </Algorithm>
-# </Module>
-class DspModule:
-    pass
-
-
-class DspIC:
-    def __init__(self, name: str, partnum: str):
-        self.name = name
-        self.partnum = partnum
-        self.regs: dict[str, DspParam] = {}
-    
-    def add_param(self, param: DspParam):
-        if param.name in self.params:
-            error(ValueError(f"Parameter {param.name} already exists in IC {self.name}."))
-        else:
-            self.params[param.name] = param
-
-    def __repr__(self):
-        return f"DspIC(name={self.name}, params={self.params})"
-
-class DspSchema:
-    def __init__(self):
-        pass
-    
-    
-
-
-def parse_dsp_schema(schema_file):
-    schema_file = path(schema_file)
-    
-    if not schema_file.exists:
-        raise FileNotFoundError(f"Schema file {schema_file} does not exist.")
-    
-    tree = xml.etree.ElementTree.parse(schema_file.absolute)
-    root = tree.getroot()
     
     
 
