@@ -311,15 +311,20 @@ class DspSchema:
             
             for param in module.findall("Algorithm/ModuleParameter"):
                 name = param.find("Name").text
-                type_ = param.find("Type").text
+                if name.startswith(detailed_name):
+                    name = name[len(detailed_name):].strip()
+                if not name:
+                    error(ValueError(f"Module parameter name is empty in module {cell_name}."))
+                    continue
+                param_type = param.find("Type").text
                 address = int(param.find("Address").text)
                 value = None
-                if param.find("Value") != None:
+                if param.find("Value") is not None:
                     value = float(param.find("Value").text)
                 size = int(param.find("Size").text)
                 data = [int(x, 16) for x in param.find("Data").text.split(",") if x.strip()]
                 
-                dsp_module.add_param(DspModuleParam(name, type_, address, value, size, data))
+                dsp_module.add_param(DspModuleParam(name, param_type, address, value, size, data))
                 
             schema.ic.add_module(dsp_module)
 
@@ -330,6 +335,12 @@ class DspSchema:
         
     def find_module(self, cell_name: str) -> DspModule:
         return self.ic.modules.get(cell_name)
+    
+    def find_module_param(self, cell_name: str, param_name: str) -> DspModuleParam:
+        module = self.find_module(cell_name)
+        if module:
+            return module.params.get(param_name)
+        return None
 
     def search_modules(self, cell_name: str = None, algo_name: str = None, detailed_name: str = None, description: str = None) -> list[DspModule]:
         results = []

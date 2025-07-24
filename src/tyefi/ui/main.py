@@ -5,6 +5,7 @@ from tyefi.__init__ import *
 import tkinter as tk
 from tkinter import ttk
 from ttkthemes import ThemedTk
+from ty3.time import Stopwatch
 
 from tyefi.dsp.dsptoolkit import DspToolkit
 
@@ -38,8 +39,8 @@ class TyefiScene(ttk.Frame):
     def create_widgets(self):
         """Override this method to create widgets for the scene."""
         raise NotImplementedError("Subclasses should implement this method.")
-    
-    def handle_event(self, event: TyefiEvents, *args, **kwargs) -> bool:
+
+    def handle_event(self, event: TyefiEventArgs) -> bool:
         """Handle events specific to this scene.
         Return True if the event was handled, False otherwise.
         """
@@ -57,11 +58,16 @@ class TyefiController:
 
 
 class TyefiUI:
+    IDLE_TASK_UPDATE_INTERVAL = 0.1
+    USER_TASK_UPDATE_INTERVAL = 0.25
+    TYEFI_EVENTS_UPDATE_INTERVAL = 0.05
+    
     def __init__(self):
         if os.environ.get('DISPLAY','') == '':
             print('no display found. Using :0.0')
             os.environ.__setitem__('DISPLAY', ':0.0')
         
+        self.__client_id = TyefiEventClient.UI
         self.__is_running = False
         self.__dsptoolkit: DspToolkit = None
         self.__root = ThemedTk(theme="equilux", screenName=":0.0")
@@ -75,6 +81,9 @@ class TyefiUI:
         self.__screen_width = self.__root.winfo_screenwidth()
         self.__screen_height = self.__root.winfo_screenheight()
         self.__event_queue = Queue()
+        self.__idle_tasks_timer = Stopwatch(duration=self.IDLE_TASK_UPDATE_INTERVAL, repeat=True)
+        self.__user_tasks_timer = Stopwatch(duration=self.USER_TASK_UPDATE_INTERVAL, repeat=True)
+        self.__tyefi_events_timer = Stopwatch(duration=self.TYEFI_EVENTS_UPDATE_INTERVAL, repeat=True)
 
     @property
     def root(self):
@@ -133,24 +142,38 @@ class TyefiUI:
             error("No current scene to handle event.")
             return
         
-        while not self.__event_queue.empty():
-            event, timestamp, args, kwargs = self.__event_queue.get()
-            info(f"Handling event: {event} at {timestamp}")
-            if event in self.__current_scene.subscribed_events:
-                self.__current_scene.handle_event(event, *args, **kwargs)
+        # TODO: should each scene have it's own queue?
+        event = TyefiEventManager.instance.get_next_event(self.__client_id)
+        while event is not None:
+            info(f"Handling event: {event}")
+            if event.event_id in self.__current_scene.subscribed_events:
+                info(f"Event {event.event_id} handled by current scene: {self.__current_scene.name}")
+                self.__current_scene.handle_event(event)
             else:
                 warn(f"Event {event} not handled by current scene: {self.__current_scene.name}")
+            event = TyefiEventManager.instance.get_next_event(self.__client_id)
         
-    def handle_event(self, event: TyefiEvents, *args, **kwargs):
-        self.__event_queue.put((event, time.monotonic(), args, kwargs))
+    # def handle_event(self, event: TyefiEvents, *args, **kwargs):
+    #     self.__event_queue.put((event, time.monotonic(), args, kwargs))
         
     def run(self):
         self.__is_running = True
         try:
+            now = time.monotonic()
+            self.__idle_tasks_timer.start(now)
+            self.__user_tasks_timer.start(now)
+            self.__tyefi_events_timer.start(now)
+
             while self.__is_running:
-                self.__process_events()
-                self.__root.update()
+                if self.__idle_tasks_timer.update(now):
+                    self.__root.update_idletasks()
+                if self.__user_tasks_timer.update(now):
+                    self.__root.update()
+                if self.__tyefi_events_timer.update(now):
+                    self.__process_events()
+
                 time.sleep(0.01)
+                now = time.monotonic()
         except Exception as ex:
             error(f"An error occurred within TyefiUI main loop: {ex}", ex)
         finally:

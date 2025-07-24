@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ROM IC="ADAU1451" IC_Address="1" Address_byte_length="2">
 	<beometa>
-		<metadata type="balanceRegister">702</metadata>
-		<metadata type="muteRegister">6781</metadata>
+		<metadata type="balanceRegister" storable="yes">702</metadata>
+		<metadata type="muteRegister" storable="yes">6781</metadata>
 		<metadata type="volumeControlRegister" storable="yes">93</metadata>
 		<metadata type="checksum">8BB235CFADFA8E2192832796EE7662D4</metadata>
 	</beometa>

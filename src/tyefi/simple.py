@@ -15,11 +15,11 @@ from tyefi.dsp.dsptoolkit import DspToolkit
 
 class TyefiSimple:
     def __init__(self, loop: aio.AbstractEventLoop = None, ui: TyefiUI = None):
+        self.__client_id = TyefiEventClient.SERVICE
         self.env = Envars(f"{TYEFI_ROOT.absolute}/tyefi.env")
         self.__loop = loop if loop is not None else aio.get_event_loop()
         self.__ui = ui
         self.__state = TyefiState.INIT
-        self.__task_queue = aio.Queue()
         self.__timed_actions = []
         self.volume_rot = RotaryEncoder(
             self.env.get_int("PIN_VOLUME_A"),
@@ -31,19 +31,9 @@ class TyefiSimple:
             bounce_time=0.05,
         )
         
-        # self.volume_rot.when_rotated = self.__on_volume_changed
         self.volume_rot.when_rotated_clockwise = self.__on_volume_decrease
         self.volume_rot.when_rotated_counter_clockwise = self.__on_volume_increase
         self.mute_btn.when_pressed = self.__on_mute_pressed
-        
-        # self.volume_rot = RotaryEncoder(
-        #     self.env.get_int("PIN_VOLUME_A"),
-        #     self.env.get_int("PIN_VOLUME_B"),
-        #     self.env.get_int("PIN_MUTE_SW"),
-        #     # rot_bounce_time=0,
-        #     sw_active_state=False,
-        #     # sw_bounce_time=.05,
-        # )
         
         self.__dsptoolkit = DspToolkit(
             py_bin=TYEFI_PY,
@@ -51,13 +41,11 @@ class TyefiSimple:
             env=self.env
         )
         
-        self.__ui.set_dsptoolkit(self.__dsptoolkit)
+        if self.__ui is not None:
+            self.__ui.set_dsptoolkit(self.__dsptoolkit)
         
         self.volume: VolumeValues = self.get_volume(VolumeFormat.ALL)
         self.is_muted = self.set_mute(False)
-        
-        # self.volume_rot.sw.pressed.on(self.__on_mute_pressed)
-        # self.volume_rot.rotate.on(self.__on_volume_changed)
     
     @property
     def is_running(self) -> bool:
@@ -97,7 +85,7 @@ class TyefiSimple:
         if result is not None:
             self.volume = result
             info(f"Volume successfully set to: {self.volume}")
-            self.__ui.handle_event(TyefiEvents.VOLUME_CHANGED, self.volume)
+            TyefiEventManager.instance.handle_event(self.__client_id, TyefiEventClient.UI, TyefiEvents.VOLUME_CHANGED, volume=self.volume)
             return True
         else:
             error(f"Failed to set volume to {volume} {format}, dsptoolkit returned None")
@@ -105,7 +93,7 @@ class TyefiSimple:
     
     def set_mute(self, mute: bool):
         if self.__dsptoolkit.set_mute(mute):
-            self.__ui.handle_event(TyefiEvents.MUTE_TOGGLED, mute)
+            TyefiEventManager.instance.handle_event(self.__client_id, TyefiEventClient.UI, TyefiEvents.MUTE_CHANGED, is_muted=mute)
             return mute
         else:
             error(f"Failed to set mute state to {mute}")
@@ -132,11 +120,16 @@ class TyefiSimple:
             
             self.__state = TyefiState.RUNNING
             
+            # set the initial volume and mute state
             if self.volume is not None:
-                self.__ui.handle_event(TyefiEvents.VOLUME_CHANGED, self.volume)
+                TyefiEventManager.instance.handle_event(self.__client_id, TyefiEventClient.UI, TyefiEvents.VOLUME_CHANGED, volume=self.volume)
       
             while self.__state.value < TyefiState.STOPPED.value:
-                foreach(self.__timed_actions, lambda action: action.update())
+                if len(self.__timed_actions) > 0:
+                    # update all timed actions
+                    for action in self.__timed_actions:
+                        action.update()
+                #     await aio.sleep(0.05)
                 sleep(0.01)
                 # try:
                 #     await aio.sleep(0.05)
@@ -158,38 +151,9 @@ def _run_aio_loop(loop, ui: TyefiUI):
 
 
 
-        
-# async def __main():
-#     try:
-#         asyncio.set_event_loop_policy(aiotkinter.TkinterEventLoopPolicy())
-#         loop = asyncio.get_event_loop()
-#         ui = TyefiUI()
-#         # loop.run_forever()
-#         tyefi = TyefiSimple()
-#         await tyefi.run()
-#     except aio.CancelledError or aio.exceptions.CancelledError:
-#         log("tyefi cancelled")
-#     except Exception as ex:
-#         error("unhandled exception in main", ex)
-    # finally:
-    #     try:
-    #         gpio_dispose()
-    #     except Exception as ex:
-    #         error("failed to dispose GPIO", ex)
-
-# def main():
-#     try:
-#         tyefi = Tyefi()
-#         aio.run(tyefi.run())
-#     except aio.CancelledError or aio.exceptions.CancelledError:
-#         log("tyefi cancelled")
-#     except Exception as ex:
-#         error("unhandled exception in main", ex)
-
-
-
 
 def main():
+    ui = None
     ui = TyefiUI()
     home = HomeScene(ui)
     
@@ -197,6 +161,10 @@ def main():
     t = threading.Thread(target=partial(_run_aio_loop, aioloop, ui))
     t.daemon = True  # Optional depending on how you plan to shutdown the app
     t.start()
+    
+    while tyefi is None:
+        info("Waiting for TyefiSimple instance to be initialized...")
+        sleep(0.1)
     
     while ui.dsptoolkit is None:
         info("Waiting for DspToolkit to be set in UI...")

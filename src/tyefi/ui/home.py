@@ -21,7 +21,7 @@ from tyefi.dsp.schema import *
 class HomeScene(TyefiScene):
     def __init__(self, ui: TyefiUI):
         super().__init__("home", ui)
-        self.__subscribed_events = [TyefiEvents.VOLUME_CHANGED, TyefiEvents.MUTE_TOGGLED]
+        self.__subscribed_events = [TyefiEvents.VOLUME_CHANGED, TyefiEvents.MUTE_CHANGED]
         self.__last_volume = VolumeValues.EMPTY
         
         self.__label_title = None
@@ -111,17 +111,20 @@ class HomeScene(TyefiScene):
         else:
             info("No module selected.")
         
-    def handle_event(self, event: TyefiEvents, *args, **kwargs) -> bool:
-        if event == TyefiEvents.VOLUME_CHANGED:
-            volume: VolumeValues = args[0] if args else VolumeValues.EMPTY
+    def handle_event(self, event: TyefiEventArgs) -> bool:
+        if event.event_id == TyefiEvents.VOLUME_CHANGED:
+            volume: VolumeValues = event.get("volume")
+            if volume is None:
+                error("Volume changed event received with no volume data.")
+                return False
             self.__last_volume = volume
             self.__label_volume.config(text=f"Volume: {int(volume.pct)}%")
             return True
-        elif event == TyefiEvents.MUTE_TOGGLED:
-            mute: bool = args[0] if args else False
-            self.__label_volume.config(text="Volume: Muted" if mute else "Volume: Unmuted")
+        elif event.event_id == TyefiEvents.MUTE_CHANGED:
+            mute: bool = event.get("is_muted", False)
+            self.__label_volume.config(text=f"Volume: MUTED ({int(self.__last_volume.pct)}%)" if mute else f"Volume: {int(self.__last_volume.pct)}%")
             return True
         else:
-            return super().handle_event(event, *args, **kwargs)
+            return super().handle_event(event)
         
     

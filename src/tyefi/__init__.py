@@ -11,6 +11,9 @@ from ty3.proc import run_proc, run_proc_async
 from ty3.time import TimedAction
 from ty3.linq import *
 from ty3.events import *
+from queue import Queue
+from time import monotonic
+import math
 
 
 TYEFI_ROOT = path(os.environ["TYEFI_ROOT"])
@@ -23,6 +26,60 @@ TYEFI_DSP_SCHEMA_FILE = TYEFI_ROOT["dsp/projects/output/tyefi.xml"]
 CURRENT_UI_FILE = path(f"{os.environ['HOME']}/.tyefi_ui")
 
 # MAIN_THREAD_ID = threading.main_thread().ident
+
+
+
+#### TAKEN FROM HIFIBERRY-DSP/volume.py ####
+def decibel2amplification(db):
+    return pow(10, db / 20)
+
+def amplification2decibel(amplification):
+    if (amplification > 0):
+        return math.log10(amplification) * 20
+    else:
+        return float('-inf')
+
+def log_coefficients(dbrange):
+
+    if dbrange <= 50:
+        a = 0.0031623
+        b = 5.757
+    elif dbrange <= 60:
+        a = 0.001
+        b = 6.908
+    elif dbrange <= 70:
+        a = 0.00031623
+        b = 8.059
+    elif dbrange <= 80:
+        a = 0.0001
+        b = 9.210
+    elif dbrange <= 90:
+        a = 0.000031623
+        b = 10.36
+    else:
+        a = 0.00001
+        b = 11.51
+
+    return (a, b)
+
+def percent2amplification(percent, dbrange=60):
+    if percent <= 0:
+        return 0
+
+    (a, b) = log_coefficients(dbrange)
+    return a * math.exp(b * float(percent) / 100)
+
+def amplification2percent(amplification, dbrange=60):
+
+    if amplification <= 0:
+        return 0
+
+    if amplification >= 1:
+        return 100
+
+    (a, b) = log_coefficients(dbrange)
+    return round((math.log(amplification / a) / b) * 100)
+#### TAKEN FROM HIFIBERRY-DSP/volume.py ####
 
 
 
@@ -190,92 +247,7 @@ class VolumeValues:
             "db": self.db
         }
 
-VolumeValues.EMPTY = VolumeValues(0.0, 0.0, -120.0)
-
-
-# class TyefiUI(Enum):
-#     TYEFI = "tyefi"
-#     MOODE = "moode"
-#     CARPLAY = "carplay"
-#     CAMERA = "camera"
-    
-#     def to_win_name(self):
-#         if self == TyefiUI.TYEFI:
-#             return "Tyefi"
-#         elif self == TyefiUI.CARPLAY:
-#             return "react-carplay"
-#         elif self == TyefiUI.MOODE:
-#             return "chromium-browser"
-#         elif self == TyefiUI.CAMERA:
-#             # TODO: proc name?
-#             return "camera"
-#         else:
-#             error(f"invalid or unimplemented TyefiUI: {self}")
-#             return None
-    
-#     @staticmethod
-#     def is_valid(value):
-#         if not value:
-#             return False
-#         if isinstance(value, TyefiUI):
-#             return True
-#         if isinstance(value, str):
-#             return value in [ui.value for ui in TyefiUI]
-#         if isinstance(value, int):
-#             return 0 <= value < len(TyefiUI)
-#         return False
-    
-#     @staticmethod
-#     def index_of(value):
-#         if not TyefiUI.is_valid(value):
-#             return -1
-#         return [ui.value for ui in TyefiUI].index(value)
-    
-#     @staticmethod
-#     def next_ui(value):
-#         if not TyefiUI.is_valid(value):
-#             return None
-#         return TyefiUI((TyefiUI.index_of(value) + 1) % len(TyefiUI))
-    
-#     @staticmethod
-#     def prev_ui(value):
-#         if not TyefiUI.is_valid(value):
-#             return None
-#         return TyefiUI((TyefiUI.index_of(value) - 1) % len(TyefiUI))
-    
-#     @staticmethod
-#     def from_index(index):
-#         if 0 <= index < len(TyefiUI):
-#             return TyefiUI(index)
-#         return None
-    
-#     @staticmethod
-#     def find_ui(value):
-#         if not value:
-#             return None
-#         if isinstance(value, TyefiUI):
-#             return value
-#         if isinstance(value, str):
-#             for ui in TyefiUI:
-#                 if ui.value == value:
-#                     return ui
-#         if isinstance(value, int):
-#             if 0 <= value < len(TyefiUI):
-#                 return TyefiUI[value].value
-#         return None
-    
-#     @staticmethod-034
-#     def get_ui_str(value):
-#         if TyefiUI.is_valid(value):
-#             if isinstance(value, TyefiUI):
-#                 return value.value
-#             if isinstance(value, str):
-#                 return value
-#             if isinstance(value, int):
-#                 # TODO: is this the proper way to get an enum member by index?
-#                 return TyefiUI[value].value
-#         return None
-    
+VolumeValues.EMPTY = VolumeValues(0.0, 0.0, VolumeValues.DB_MIN)
 
 
 class TyefiState(Enum):
@@ -286,12 +258,96 @@ class TyefiState(Enum):
     DISPOSING = 3
     DISPOSED = 4
 
+
 class TyefiEvents(Enum):
     VOLUME_CHANGED = "volume_changed"
-    MUTE_TOGGLED = "mute_toggled"
+    MUTE_CHANGED = "mute_toggled"
     DSP_CONFIGURED = "dsp_configured"
     DSP_ERROR = "dsp_error"
     UI_STARTED = "ui_started"
     UI_STOPPED = "ui_stopped"
     UI_ERROR = "ui_error"
     UI_SCENE_CHANGED = "ui_scene_changed"
+    
+
+class TyefiEventClient(Enum):
+    SERVICE = 0,
+    UI = 1,
+    CONTROLLER = 2,
+
+    
+class TyefiEventArgs(EventArgs):
+    def __init__(self, source: TyefiEventClient, target: TyefiEventClient, event_id: TyefiEvents, **kwargs):
+        super().__init__(**kwargs)
+        self.source = source
+        self.target = target
+        self.event_id = event_id
+        self.timestamp = monotonic()
+        
+    def __str__(self):
+        return f"TyefiEventArgs(event_id={self.event_id}, timestamp={self.timestamp}, kwargs={self.items()})"
+
+    
+class TyefiEventManager:
+    @classmethod
+    @property
+    def instance(cls) -> "TyefiEventManager":
+        """Get the singleton instance of TyefiEventManager."""
+        if not hasattr(TyefiEventManager, "_instance"):
+            TyefiEventManager._instance = TyefiEventManager()
+        return TyefiEventManager._instance
+    
+    def __init__(self):
+        if hasattr(TyefiEventManager, "_instance"):
+            raise Exception("TyefiEventManager is a singleton and cannot be instantiated multiple times.")
+        
+        self.__event_queues = dict[TyefiEventClient, Queue]()
+        self.__queue_sizes = dict[TyefiEventClient, int]()
+        
+        self.__event_queues[TyefiEventClient.SERVICE] = Queue()
+        self.__queue_sizes[TyefiEventClient.SERVICE] = 0
+        self.__event_queues[TyefiEventClient.UI] = Queue()
+        self.__queue_sizes[TyefiEventClient.UI] = 0
+        self.__event_queues[TyefiEventClient.CONTROLLER] = Queue()
+        self.__queue_sizes[TyefiEventClient.CONTROLLER] = 0
+        
+    def handle_event(self, source: TyefiEventClient, target: TyefiEventClient | list[TyefiEventClient], event_id: TyefiEvents, **kwargs):
+        """Handle an event by emitting it to the event manager."""
+        if source in self.__event_queues:
+            if isinstance(target, list):
+                for t in target:
+                    if t in self.__event_queues:
+                        # Emit to each target in the list
+                        self.__event_queues[t].put(TyefiEventArgs(source, t, event_id, **kwargs))
+                        self.__queue_sizes[t] += 1
+                    else:
+                        error(f"Invalid target for event: {t}")
+                        return
+            else:
+                if target in self.__event_queues:
+                    self.__event_queues[target].put(TyefiEventArgs(source, target, event_id, **kwargs))
+                    self.__queue_sizes[target] += 1
+                else:
+                    error(f"Invalid target for event: {target}")
+                    return
+        else:
+            error(f"Invalid source for event: {source}")
+            return
+
+    
+    def get_next_event(self, client: TyefiEventClient) -> TyefiEventArgs | None:
+        """Get the next event for the specified client, or None if no events are available."""
+        if client in self.__event_queues:
+            try:
+                if self.__queue_sizes[client] > 0:
+                    event = self.__event_queues[client].get_nowait()
+                    
+                    if event is not None:
+                        self.__queue_sizes[client] -= 1
+                        return event
+            except Exception as ex:
+                error(f"No events available for client: {client}", ex)
+        else:
+            error(f"No event queue found for client: {client}")
+        
+        return None
