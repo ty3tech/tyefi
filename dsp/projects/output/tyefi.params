@@ -892,9 +892,9 @@ Parameter Data :
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B0_4
 Parameter Address = 517
-Parameter Value   = 0.794328212738037
+Parameter Value   = 1.25892543792725
 Parameter Data :
-0x00 ,	0xCB ,	0x59 ,	0x18 ,	
+0x01 ,	0x42 ,	0x48 ,	0xF0 ,	
 
 
 
@@ -964,45 +964,45 @@ Parameter Data :
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B2_6
 Parameter Address = 525
-Parameter Value   = 0
+Parameter Value   = 1.11157637834549
 Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
+0x01 ,	0x1C ,	0x90 ,	0x45 ,	
 
 
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B1_6
 Parameter Address = 526
-Parameter Value   = 0
+Parameter Value   = -2.23460030555725
 Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
+0xFD ,	0xC3 ,	0xF1 ,	0x3C ,	
 
 
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B0_6
 Parameter Address = 527
-Parameter Value   = 1
+Parameter Value   = 1.12321537733078
 Parameter Data :
-0x01 ,	0x00 ,	0x00 ,	0x00 ,	
+0x01 ,	0x1F ,	0x8B ,	0x0B ,	
 
 
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A2_6
 Parameter Address = 528
-Parameter Value   = 0
+Parameter Value   = -0.99176025390625
 Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
+0xFF ,	0x02 ,	0x1C ,	0x00 ,	
 
 
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A1_6
 Parameter Address = 529
-Parameter Value   = 0
+Parameter Value   = 1.99158960580826
 Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
+0x01 ,	0xFD ,	0xD8 ,	0xD1 ,	
 
 
 
@@ -1414,45 +1414,45 @@ Parameter Data :
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B2_16
 Parameter Address = 575
-Parameter Value   = 0.000667750835418701
+Parameter Value   = 0.00103664398193359
 Parameter Data :
-0x00 ,	0x00 ,	0x2B ,	0xC3 ,	
+0x00 ,	0x00 ,	0x43 ,	0xF0 ,	
 
 
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B1_16
 Parameter Address = 576
-Parameter Value   = 0.0013355016708374
+Parameter Value   = 0.00207328796386719
 Parameter Data :
-0x00 ,	0x00 ,	0x57 ,	0x86 ,	
+0x00 ,	0x00 ,	0x87 ,	0xE0 ,	
 
 
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B0_16
 Parameter Address = 577
-Parameter Value   = 0.000667750835418701
+Parameter Value   = 0.00103664398193359
 Parameter Data :
-0x00 ,	0x00 ,	0x2B ,	0xC3 ,	
+0x00 ,	0x00 ,	0x43 ,	0xF0 ,	
 
 
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A2_16
 Parameter Address = 578
-Parameter Value   = -0.948998630046844
+Parameter Value   = -0.936667919158936
 Parameter Data :
-0xFF ,	0x0D ,	0x0E ,	0x6D ,	
+0xFF ,	0x10 ,	0x36 ,	0x88 ,	
 
 
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A1_16
 Parameter Address = 579
-Parameter Value   = 1.94632762670517
+Parameter Value   = 1.93252140283585
 Parameter Data :
-0x01 ,	0xF2 ,	0x42 ,	0x87 ,	
+0x01 ,	0xEE ,	0xB9 ,	0xB9 ,	
 
 
 
@@ -6163,9 +6163,9 @@ Parameter Data :
 Cell Name         = speaker_levels
 Parameter Name    = HWGainADAU145XAlg4target
 Parameter Address = 673
-Parameter Value   = 0.316227793693542
+Parameter Value   = 0.398107171058655
 Parameter Data :
-0x00, 0x50, 0xF4, 0x4E, 
+0x00, 0x65, 0xEA, 0x5A, 
 
 
 
@@ -6181,9 +6181,9 @@ Parameter Data :
 Cell Name         = speaker_levels
 Parameter Name    = HWGainADAU145XAlg5target
 Parameter Address = 676
-Parameter Value   = 0.316227793693542
+Parameter Value   = 0.398107171058655
 Parameter Data :
-0x00, 0x50, 0xF4, 0x4E, 
+0x00, 0x65, 0xEA, 0x5A, 
 
 
 
@@ -6199,9 +6199,9 @@ Parameter Data :
 Cell Name         = master_level
 Parameter Name    = HWGainADAU145XAlg6target
 Parameter Address = 93
-Parameter Value   = 0.025118887424469
+Parameter Value   = 0.00999999046325684
 Parameter Data :
-0x00, 0x06, 0x6E, 0x31, 
+0x00, 0x02, 0x8F, 0x5C, 
 
 
 
@@ -6388,9 +6388,9 @@ Parameter Data :
 Cell Name         = spdif1_level
 Parameter Name    = HWGainADAU145XAlg7target
 Parameter Address = 661
-Parameter Value   = 0.630957365036011
+Parameter Value   = 1
 Parameter Data :
-0x00, 0xA1, 0x86, 0x6C, 
+0x01, 0x00, 0x00, 0x00, 
 
 
 
@@ -6406,9 +6406,9 @@ Parameter Data :
 Cell Name         = spdif2_level
 Parameter Name    = HWGainADAU145XAlg8target
 Parameter Address = 664
-Parameter Value   = 0.630957365036011
+Parameter Value   = 1
 Parameter Data :
-0x00, 0xA1, 0x86, 0x6C, 
+0x01, 0x00, 0x00, 0x00, 
 
 
 
