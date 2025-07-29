@@ -1,0 +1,11 @@
+[Unit]
+Description=tyefi ui
+
+[Service]
+Environment=TYEFI_ROOT=/home/tye/src/tyfi
+ExecStart=/usr/bin/bash /home/tye/tyefi.sh
+Restart=no
+KillMode=process
+
+[Install]
+WantedBy=graphical.target

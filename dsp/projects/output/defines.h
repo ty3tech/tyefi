@@ -1,7 +1,7 @@
 /*
  * File:           defines.h
  *
- * Created:        Monday, July 21, 2025 7:59:06 PM
+ * Created:        Monday, July 28, 2025 11:29:09 AM
  * Description:    tyefi IC default download data definitions.
  *
  * This software is distributed in the hope that it will be useful,
@@ -19,7 +19,7 @@
 #ifndef __DEFINES_H__
 #define __DEFINES_H__
 
-#define BufferSize_IC_1     	57606
+#define BufferSize_IC_1     	58178
 #define NumTransactions_IC_1	108
 
 

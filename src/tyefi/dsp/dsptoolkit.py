@@ -2,6 +2,8 @@ from tyefi.__init__ import *
 from tyefi.dsp.schema import DspSchema
 
 
+VOLUME_STEPS_PATH = TYEFI_ROOT["dsp/volume_steps.txt"]
+
 
 class DspToolkit:
     DB_MIN = -60.0
@@ -22,6 +24,17 @@ class DspToolkit:
             raise FileNotFoundError(f"Python binary {self.__py_bin} does not exist.")
         if not self.__dsp_toolkit_bin.exists:
             raise FileNotFoundError(f"DSP Toolkit {self.__dsp_toolkit_bin} does not exist.")
+        
+        self.__volume_steps = []
+        if VOLUME_STEPS_PATH.exists:
+            i = 0
+            for line in VOLUME_STEPS_PATH.read_lines():
+                level = float(line)
+                self.__volume_steps.append(level)
+                i += 1
+            info(f"Loaded {i} volume steps from {VOLUME_STEPS_PATH}")
+        else:
+            raise FileNotFoundError(f"Volume steps file {VOLUME_STEPS_PATH} does not exist.")
         
     @property
     def on_cmd_finished(self) -> Event:
@@ -56,45 +69,89 @@ class DspToolkit:
             self.__on_cmd_finished.emit(cmd=cmd, args=args, output=result)
             return result
         
-    def get_volume(self, format: VolumeFormat = VolumeFormat.ALL) -> VolumeValues | float | None:
+    def read_hex(self, addr: int):
+        """Read a 16-bit value from the DSP memory at the given address."""
+        result = self.run("read-hex", str(addr))
+        if result is None:
+            return None
         try:
-            result = self.run("get-volume")
-            if result is None or not isinstance(result, str):
-                raise ValueError("dsptoolkit get-volume returned None or invalid type")
-            elif result == "Profile doesn't support volume control":
-                raise ValueError("Profile doesn't support volume control")
-            
-            # format: raw    / pct / db
-            # Volume: 0.0398 / 53% / -28db
-            tokens = result.strip().replace("Volume: ", "").split(" / ")
-            if len(tokens) < 3:
-                error("unexpected output from dsptoolkit get-volume")
+            result = result.replace(" ", "")
+            return int(result, 16)
+        except ValueError:
+            error(f"Failed to parse hex value from {result}")
+            return None
+        
+    def get_volume(self, return_format: VolumeFormat = VolumeFormat.ALL) -> VolumeValues | float | None:
+        try:
+            index = self.read_hex(0x008D)
+            if index is None:
+                error("Failed to read volume from DSP memory.")
                 return None
             
-            # raw volume
-            raw = float(tokens[0])
-            # percentage
-            pct = float(tokens[1].replace("%", ""))
-            # db
-            db = float(tokens[2].replace("db", ""))
+            if self.__volume_steps is None or len(self.__volume_steps) == 0:
+                error("Volume steps are not loaded or empty.")
+                return None
             
-            if db == float("inf") or db == -float("inf"):
-                db = VolumeValues.DB_MIN  # clamp to -120db if infinite
-
-            values = VolumeValues(raw, pct, db)
-            # log(f"Volume values: {values}")
+            if index < 0 or index >= len(self.__volume_steps):
+                error(f"Volume index {index} is out of bounds (0-{len(self.__volume_steps) - 1}).")
+                return None
             
-            if format == VolumeFormat.RAW:
+            raw = self.__volume_steps[index]
+            if return_format == VolumeFormat.RAW:
                 return raw
-            elif format == VolumeFormat.PCT:
-                return pct
-            elif format == VolumeFormat.DB:
-                return db
-            elif format == VolumeFormat.ALL:
-                return values
+            
+            volume = VolumeValues.from_raw(raw)
+            
+            if return_format == VolumeFormat.PCT:
+                return volume.pct
+            elif return_format == VolumeFormat.DB:
+                return volume.db
+            elif return_format == VolumeFormat.ALL:
+                return volume
             else:
-                error(f"invalid volume format: {format}")
+                error(f"invalid volume format: {return_format}")
                 return 0
+            
+            # return VolumeValues.from_raw(raw)
+            
+            
+            # result = self.run("get-volume")
+            # if result is None or not isinstance(result, str):
+            #     raise ValueError("dsptoolkit get-volume returned None or invalid type")
+            # elif result == "Profile doesn't support volume control":
+            #     raise ValueError("Profile doesn't support volume control")
+            
+            # # format: raw    / pct / db
+            # # Volume: 0.0398 / 53% / -28db
+            # tokens = result.strip().replace("Volume: ", "").split(" / ")
+            # if len(tokens) < 3:
+            #     error("unexpected output from dsptoolkit get-volume")
+            #     return None
+            
+            # # raw volume
+            # raw = float(tokens[0])
+            # # percentage
+            # pct = float(tokens[1].replace("%", ""))
+            # # db
+            # db = float(tokens[2].replace("db", ""))
+            
+            # if db == float("inf") or db == -float("inf"):
+            #     db = VolumeValues.DB_MIN  # clamp to -120db if infinite
+
+            # values = VolumeValues(raw, pct, db)
+            # # log(f"Volume values: {values}")
+            
+            # if format == VolumeFormat.RAW:
+            #     return raw
+            # elif format == VolumeFormat.PCT:
+            #     return pct
+            # elif format == VolumeFormat.DB:
+            #     return db
+            # elif format == VolumeFormat.ALL:
+            #     return values
+            # else:
+            #     error(f"invalid volume format: {format}")
+            #     return 0
         except Exception as ex:
             error("failed to get volume", ex)
             return None

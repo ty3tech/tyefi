@@ -12,18 +12,26 @@ from ty3.time import TimedAction
 from ty3.linq import *
 from ty3.events import *
 from queue import Queue
-from time import monotonic
+import time
 import math
 
 
+SHUTDOWN_DELAY_SEC = 2
+RESET_DELAY_SEC = 2
+
+
+os.environ.setdefault("TYEFI_ROOT", "/home/tye/src/tyefi")
 TYEFI_ROOT = path(os.environ["TYEFI_ROOT"])
+if not TYEFI_ROOT.exists:
+    warn(f"TYEFI_ROOT {TYEFI_ROOT} does not exist. Using current working directory instead.")
+    TYEFI_ROOT = path("/home/tye/src/tyefi")
 TYEFI_VENV = TYEFI_ROOT[".venv"]
 TYEFI_PY = TYEFI_VENV["bin/python3"]
 DSPTOOLKIT = TYEFI_VENV["bin/dsptoolkit"]
 TYEFI_DSP_SCHEMA_FILE = TYEFI_ROOT["dsp/projects/output/tyefi.xml"]
 # DSPTOOLKIT = path("/home/tye/src/tyefi/lib/hifiberry-dsp/bin/dsptoolkit")
 
-CURRENT_UI_FILE = path(f"{os.environ['HOME']}/.tyefi_ui")
+# CURRENT_UI_FILE = path(f"{os.environ['HOME']}/.tyefi_ui")
 
 # MAIN_THREAD_ID = threading.main_thread().ident
 
@@ -121,7 +129,8 @@ class VolumeSteps:
 
 
 class VolumeValues:
-    DB_MIN = -60.0
+    DB_RANGE = 60.0
+    DB_MIN = -DB_RANGE
     DB_MAX = 0.0
     PCT_MIN = 0.0
     PCT_MAX = 100.0
@@ -169,46 +178,58 @@ class VolumeValues:
     
     def __calc_raw(self):
         if self.pct is not None:
-            self.raw = VolumeValues.RAW_MIN + (VolumeValues.RAW_MAX * (self.pct / 100.0))
+            self.raw = percent2amplification(self.pct, dbrange=-VolumeValues.DB_MIN)
+            # self.raw = VolumeValues.RAW_MIN + (VolumeValues.RAW_MAX * (self.pct / 100.0))
         elif self.db is not None:
-            self.raw = VolumeValues.RAW_MIN + (VolumeValues.RAW_MAX * ((self.db - VolumeValues.DB_MIN) / (VolumeValues.DB_MAX - VolumeValues.DB_MIN)))
+            self.raw = decibel2amplification(self.db)
+            # self.raw = VolumeValues.RAW_MIN + (VolumeValues.RAW_MAX * ((self.db - VolumeValues.DB_MIN) / (VolumeValues.DB_MAX - VolumeValues.DB_MIN)))
         else:
             self.raw = VolumeValues.RAW_MIN
             
     def __calc_pct(self):
         if self.raw is not None:
+            # self.pct = amplification2percent(self.raw, dbrange=-VolumeValues.DB_MIN)
             self.pct = VolumeValues.PCT_MIN + (VolumeValues.PCT_MAX * self.raw)
         elif self.db is not None:
+            # self.pct = amplification2percent(decibel2amplification(self.db), dbrange=-VolumeValues.DB_MIN)
             self.pct = VolumeValues.PCT_MIN + (VolumeValues.PCT_MAX * ((self.db - VolumeValues.DB_MIN) / (VolumeValues.DB_MAX - VolumeValues.DB_MIN)))
         else:
             self.pct = VolumeValues.PCT_MIN
             
     def __calc_db(self):
         if self.raw is not None:
-            self.db = VolumeValues.DB_MIN + (VolumeValues.DB_MAX * self.raw)
+            self.db = amplification2decibel(self.raw)
+            # self.db = VolumeValues.DB_MIN + (VolumeValues.DB_MAX * self.raw)
         elif self.pct is not None:
-            self.db = VolumeValues.DB_MIN + (VolumeValues.DB_MAX * ((self.pct - VolumeValues.PCT_MIN) / (VolumeValues.PCT_MAX - VolumeValues.PCT_MIN)))
+            self.db = amplification2decibel(percent2amplification(self.pct, dbrange=-VolumeValues.DB_MIN))
+            # self.db = VolumeValues.DB_MIN + (VolumeValues.DB_MAX * ((self.pct - VolumeValues.PCT_MIN) / (VolumeValues.PCT_MAX - VolumeValues.PCT_MIN)))
         else:
             self.db = VolumeValues.DB_MIN
 
     def set_raw(self, value: float):
         self.raw = value
-        self.pct = VolumeValues.PCT_MIN + (VolumeValues.PCT_MAX * self.raw)
-        self.db = VolumeValues.DB_MAX + (VolumeValues.DB_MIN * self.raw)
+        self.__calc_pct()
+        self.__calc_db()
+        # self.pct = VolumeValues.PCT_MIN + (VolumeValues.PCT_MAX * self.raw)
+        # self.db = VolumeValues.DB_MAX + (VolumeValues.DB_MIN * self.raw)
         self.__clamp()
         return self
     
     def set_pct(self, value: float):
         self.pct = value
-        self.raw = VolumeValues.RAW_MIN + (VolumeValues.RAW_MAX * (self.pct / 100.0))
-        self.db = VolumeValues.DB_MAX + (VolumeValues.DB_MIN * (self.pct / 100.0))
+        self.__calc_raw()
+        self.__calc_db()
+        # self.raw = VolumeValues.RAW_MIN + (VolumeValues.RAW_MAX * (self.pct / 100.0))
+        # self.db = VolumeValues.DB_MAX + (VolumeValues.DB_MIN * (self.pct / 100.0))
         self.__clamp()
         return self
         
     def set_db(self, value: float):
         self.db = value
-        self.raw = VolumeValues.RAW_MIN + (VolumeValues.RAW_MAX * ((self.db - VolumeValues.DB_MIN) / (VolumeValues.DB_MAX - VolumeValues.DB_MIN)))
-        self.pct = VolumeValues.PCT_MIN + (VolumeValues.PCT_MAX * ((self.db - VolumeValues.DB_MIN) / (VolumeValues.DB_MAX - VolumeValues.DB_MIN)))
+        self.__calc_raw()
+        self.__calc_pct()
+        # self.raw = VolumeValues.RAW_MIN + (VolumeValues.RAW_MAX * ((self.db - VolumeValues.DB_MIN) / (VolumeValues.DB_MAX - VolumeValues.DB_MIN)))
+        # self.pct = VolumeValues.PCT_MIN + (VolumeValues.PCT_MAX * ((self.db - VolumeValues.DB_MIN) / (VolumeValues.DB_MAX - VolumeValues.DB_MIN)))
         self.__clamp()
         return self
         
@@ -260,6 +281,8 @@ class TyefiState(Enum):
 
 
 class TyefiEvents(Enum):
+    ACK = "ack"
+    PING = "ping"
     VOLUME_CHANGED = "volume_changed"
     MUTE_CHANGED = "mute_toggled"
     DSP_CONFIGURED = "dsp_configured"
@@ -267,7 +290,10 @@ class TyefiEvents(Enum):
     UI_STARTED = "ui_started"
     UI_STOPPED = "ui_stopped"
     UI_ERROR = "ui_error"
+    UI_EXIT = "ui_exit"
     UI_SCENE_CHANGED = "ui_scene_changed"
+    RESET_PRESSED = "reset_pressed"
+    POWER_PRESSED = "power_pressed"
     
 
 class TyefiEventClient(Enum):
@@ -275,79 +301,145 @@ class TyefiEventClient(Enum):
     UI = 1,
     CONTROLLER = 2,
 
+class TyefiEventManager:
+    __NEXT_EVENT_ID = 0
+
+    @staticmethod
+    def get_next_event_id() -> int:
+        """Get the next event ID."""
+        next_id = TyefiEventManager.__NEXT_EVENT_ID
+        TyefiEventManager.__NEXT_EVENT_ID += 1
+        return next_id
+
+    @staticmethod
+    def instance() -> "TyefiEventManager":
+        """Get the singleton instance of TyefiEventManager."""
+        if not hasattr(TyefiEventManager, "_instance"):
+            ex = RuntimeError("TyefiEventManager has not been initialized. Call TyefiEventManager.init() first.")
+            error(ex)
+            raise ex
+        return TyefiEventManager._instance
+    
+    def __init__(self, source_client: TyefiEventClient):
+        if hasattr(TyefiEventManager, "_instance"):
+            raise Exception("TyefiEventManager is a singleton and cannot be instantiated multiple times.")
+
+        TyefiEventManager._instance = self
+        self.__source_client = source_client
+        self.__event_queue = Queue()
+        self.__queue_size = 0
+        
+        # self.__event_queues = dict[TyefiEventClient, Queue]()
+        # self.__queue_sizes = dict[TyefiEventClient, int]()
+        
+        # self.__event_queues[TyefiEventClient.SERVICE] = Queue()
+        # self.__queue_sizes[TyefiEventClient.SERVICE] = 0
+        # self.__event_queues[TyefiEventClient.UI] = Queue()
+        # self.__queue_sizes[TyefiEventClient.UI] = 0
+        # self.__event_queues[TyefiEventClient.CONTROLLER] = Queue()
+        # self.__queue_sizes[TyefiEventClient.CONTROLLER] = 0
+        
+    @property
+    def source_client(self) -> TyefiEventClient:
+        """Get the source client of the event manager."""
+        return self.__source_client
+
+    def handle_event(self, message: "TyefiEventArgs"):
+        """Handle an incoming IPC message."""
+        if message.event_id == TyefiEvents.ACK:
+            info(f"Received ACK for message: {message.id}")
+        else:
+            info(f"Received IPC message: {message.event_id.name}")
+            self.__event_queue.put(message)
+            self.__queue_size += 1
+
+    def get_next_event(self):
+        if self.__queue_size > 0:
+            event = self.__event_queue.get_nowait()
+
+            if event is not None:
+                self.__queue_size -= 1
+                return event
+        return None
+
+    # def handle_event(self, source: TyefiEventClient, target: TyefiEventClient | list[TyefiEventClient], event_id: TyefiEvents, **kwargs):
+    #     """Handle an event by emitting it to the event manager."""
+    #     if source in self.__event_queues:
+    #         if isinstance(target, list):
+    #             for t in target:
+    #                 if t in self.__event_queues:
+    #                     # Emit to each target in the list
+    #                     self.__event_queues[t].put(TyefiEventArgs(source, t, event_id, **kwargs))
+    #                     self.__queue_sizes[t] += 1
+    #                 else:
+    #                     error(f"Invalid target for event: {t}")
+    #                     return
+    #         else:
+    #             if target in self.__event_queues:
+    #                 self.__event_queues[target].put(TyefiEventArgs(source, target, event_id, **kwargs))
+    #                 self.__queue_sizes[target] += 1
+    #             else:
+    #                 error(f"Invalid target for event: {target}")
+    #                 return
+    #     else:
+    #         error(f"Invalid source for event: {source}")
+    #         return
+
+    
+    # def get_next_event(self, client: TyefiEventClient) -> TyefiEventArgs | None:
+    #     """Get the next event for the specified client, or None if no events are available."""
+    #     if client in self.__event_queues:
+    #         try:
+    #             if self.__queue_sizes[client] > 0:
+    #                 event = self.__event_queues[client].get_nowait()
+                    
+    #                 if event is not None:
+    #                     self.__queue_sizes[client] -= 1
+    #                     return event
+    #         except Exception as ex:
+    #             error(f"No events available for client: {client}", ex)
+    #     else:
+    #         error(f"No event queue found for client: {client}")
+        
+    #     return None
+    
     
 class TyefiEventArgs(EventArgs):
-    def __init__(self, source: TyefiEventClient, target: TyefiEventClient, event_id: TyefiEvents, **kwargs):
+    @staticmethod
+    def ack(message: "TyefiEventArgs"):
+        return TyefiEventArgs(message.source, TyefiEvents.ACK, id=message.id)
+
+    def __init__(self, target: TyefiEventClient, event_id: TyefiEvents, **kwargs):
+        if TyefiEventManager.instance() is None:
+            ex = RuntimeError("TyefiEventManager has not been initialized. Call TyefiEventManager.init() first.")
+            error(ex)
+            raise ex
+        
         super().__init__(**kwargs)
-        self.source = source
+        
+        self.id = TyefiEventManager.get_next_event_id()
+        self.source = TyefiEventManager.instance().source_client
         self.target = target
         self.event_id = event_id
-        self.timestamp = monotonic()
+        self.timestamp = time.time()
+        
+    def get(self, key: str, default=None):
+        """Get a value from the event arguments."""
+        if hasattr(self, key):
+            return getattr(self, key)
+        else:
+            return default
+    
+    def get_or_fail(self, key: str):
+        """Get a value from the event arguments or raise an error if it does not exist."""
+        result = self.get(key)
+        if result is None:
+            raise KeyError(f"Key '{key}' not found in event arguments.")
+        return result
+        
+    def has(self, key: str) -> bool:
+        """Check if the event arguments contain a specific key."""
+        return key in self
         
     def __str__(self):
         return f"TyefiEventArgs(event_id={self.event_id}, timestamp={self.timestamp}, kwargs={self.items()})"
-
-    
-class TyefiEventManager:
-    @classmethod
-    @property
-    def instance(cls) -> "TyefiEventManager":
-        """Get the singleton instance of TyefiEventManager."""
-        if not hasattr(TyefiEventManager, "_instance"):
-            TyefiEventManager._instance = TyefiEventManager()
-        return TyefiEventManager._instance
-    
-    def __init__(self):
-        if hasattr(TyefiEventManager, "_instance"):
-            raise Exception("TyefiEventManager is a singleton and cannot be instantiated multiple times.")
-        
-        self.__event_queues = dict[TyefiEventClient, Queue]()
-        self.__queue_sizes = dict[TyefiEventClient, int]()
-        
-        self.__event_queues[TyefiEventClient.SERVICE] = Queue()
-        self.__queue_sizes[TyefiEventClient.SERVICE] = 0
-        self.__event_queues[TyefiEventClient.UI] = Queue()
-        self.__queue_sizes[TyefiEventClient.UI] = 0
-        self.__event_queues[TyefiEventClient.CONTROLLER] = Queue()
-        self.__queue_sizes[TyefiEventClient.CONTROLLER] = 0
-        
-    def handle_event(self, source: TyefiEventClient, target: TyefiEventClient | list[TyefiEventClient], event_id: TyefiEvents, **kwargs):
-        """Handle an event by emitting it to the event manager."""
-        if source in self.__event_queues:
-            if isinstance(target, list):
-                for t in target:
-                    if t in self.__event_queues:
-                        # Emit to each target in the list
-                        self.__event_queues[t].put(TyefiEventArgs(source, t, event_id, **kwargs))
-                        self.__queue_sizes[t] += 1
-                    else:
-                        error(f"Invalid target for event: {t}")
-                        return
-            else:
-                if target in self.__event_queues:
-                    self.__event_queues[target].put(TyefiEventArgs(source, target, event_id, **kwargs))
-                    self.__queue_sizes[target] += 1
-                else:
-                    error(f"Invalid target for event: {target}")
-                    return
-        else:
-            error(f"Invalid source for event: {source}")
-            return
-
-    
-    def get_next_event(self, client: TyefiEventClient) -> TyefiEventArgs | None:
-        """Get the next event for the specified client, or None if no events are available."""
-        if client in self.__event_queues:
-            try:
-                if self.__queue_sizes[client] > 0:
-                    event = self.__event_queues[client].get_nowait()
-                    
-                    if event is not None:
-                        self.__queue_sizes[client] -= 1
-                        return event
-            except Exception as ex:
-                error(f"No events available for client: {client}", ex)
-        else:
-            error(f"No event queue found for client: {client}")
-        
-        return None

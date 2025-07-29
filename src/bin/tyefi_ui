@@ -1,0 +1,11 @@
+#!/usr/bin/env /home/tye/src/tyefi/.venv/bin/python3
+
+from tyefi.tyefi_ui import main
+
+if __name__ == "__main__":
+    main()
+    exit(0)
+else:
+    print("This script is not meant to be imported.")
+    print("Please run it directly.")
+    exit(1)

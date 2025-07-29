@@ -1,6 +1,11 @@
+import json
 from tyefi.__init__ import *
 from tyefi.dsp.schema import DspSchema
 import requests as req
+
+
+
+VOLUME_STEPS_PATH = TYEFI_ROOT["dsp/volume_steps.txt"]
 
 def data_int(self, data):
     val = 0
@@ -24,14 +29,52 @@ def decimal_val(p):
         f = -256 + f
     return f
 
+
+class MemoryFormat(Enum):
+    HEX = "hex"
+    INT = "int"
+    FLOAT = "float"
+
+
+class HttpMethod(Enum):
+    GET = "GET"
+    POST = "POST"
+    PUT = "PUT"
+    DELETE = "DELETE"
+
+
+class WriteResponse:
+    def __init__(self, response: dict):
+        self.address = response.get("address")
+        self.values = response.get("values")
+        self.status = response.get("status")
+        self.success = self.status == "success" if self.status else False
+
+    def __repr__(self):
+        return f"WriteMemoryResponse(address={self.address}, values={self.values}, status='{self.status}')"
+
+# https://github.com/hifiberry/hifiberry-dsp/blob/master/doc/restapi.md
 class DspRest:
-    def __init__(self, base_url: str, dsp_schema_file: PathType = None):
+    def __init__(self, base_url: str = "http://localhost:13141", dsp_schema_file: PathType = None, timeout = 10):
         self.base_url = base_url.rstrip('/')
-        self.schema: DspSchema | None = None
+        self.timeout = timeout if timeout else 10
+        self.__dsp_schema: DspSchema | None = None
+        
         if dsp_schema_file is not None:
             self.__dsp_schema = DspSchema.parse(dsp_schema_file)
         else:
             self.__dsp_schema = DspSchema.parse(TYEFI_DSP_SCHEMA_FILE)
+            
+        self.__volume_steps = []
+        if VOLUME_STEPS_PATH.exists:
+            i = 0
+            for line in VOLUME_STEPS_PATH.read_lines():
+                level = float(line)
+                self.__volume_steps.append(level)
+                i += 1
+            info(f"Loaded {i} volume steps from {VOLUME_STEPS_PATH}")
+        else:
+            raise FileNotFoundError(f"Volume steps file {VOLUME_STEPS_PATH} does not exist.")
     
     @property
     def schema(self) -> DspSchema:
@@ -57,67 +100,168 @@ class DspRest:
             self.__dsp_schema = DspSchema.parse(TYEFI_DSP_SCHEMA_FILE)
             return self.__dsp_schema
     
-    def run(self, cmd: str, *args) -> str:
-        proc = run_proc([self.__py_bin.absolute, self.__dsp_toolkit_bin.absolute, cmd, *args], env=self.__env)
-        if proc is None or proc.stdout is None:
+    def run(self, method: HttpMethod, endpoint: str, path_args: list[str] = None, query_args: list[(str, str)] = None, data = None) -> dict:
+        url = f"{self.base_url}/{endpoint}"
+        if path_args:
+            url += "/" + "/".join(path_args)
+        if query_args:
+            query_str = "&".join(f"{k}={v}" for k, v in query_args)
+            url += "?" + query_str
+
+        if method == HttpMethod.GET:
+            response = req.get(url, timeout=self.timeout)
+        elif method == HttpMethod.DELETE:
+            response = req.delete(url, timeout=self.timeout)
+        else:
+            if data is not None and not isinstance(data, str):
+                data = json.dumps(data)
+            if data is None:
+                data = ""
+
+            headers = {"Content-Type": "application/json"}
+
+            if method == HttpMethod.POST:
+                response = req.post(url, data=data, headers=headers, timeout=self.timeout)
+            elif method == HttpMethod.PUT:
+                response = req.put(url, data=data, headers=headers, timeout=self.timeout)
+            else:
+                raise ValueError(f"Unsupported HTTP method: {method}")
+
+        if response is None or not isinstance(response, req.Response):
+            error(f"dsprest run returned None or invalid type for endpoint {endpoint}")
             return None
         else:
-            result = proc.stdout.replace("\n", "")
-            self.__on_cmd_finished.emit(cmd=cmd, args=args, output=result)
-            return result
+            if response.ok:
+                return json.loads(response.text.replace("\n", "")) if response.text else {}
+            else:
+                error(f"HTTP request failed for {endpoint}: {response.status_code} {response.reason}")
+                return None
+
+    def get(self, endpoint: str, path_args: list[str] = None, query_args: list[(str, str)] = None) -> dict:
+        """Perform a GET request to the DSP REST API."""
+        return self.run(HttpMethod.GET, endpoint, path_args, query_args)
+
+    def delete(self, endpoint: str, path_args: list[str] = None, query_args: list[(str, str)] = None) -> dict:
+        """Perform a DELETE request to the DSP REST API."""
+        return self.run(HttpMethod.DELETE, endpoint, path_args, query_args)
+    
+    def post(self, endpoint: str, path_args: list[str] = None, query_args: list[(str, str)] = None, data = None) -> dict:
+        """Perform a POST request to the DSP REST API."""
+        return self.run(HttpMethod.POST, endpoint, path_args, query_args, data=data)
+
+    def put(self, endpoint: str, path_args: list[str] = None, query_args: list[(str, str)] = None, data = None) -> dict:
+        """Perform a PUT request to the DSP REST API."""
+        return self.run(HttpMethod.PUT, endpoint, path_args, query_args, data=data)
+
+    def read_memory(self, addr: int, len = 1, format = MemoryFormat.HEX):
+        if len < 1:
+            error("Length must be at least 1")
+            return None
         
-    def get_volume(self, format: VolumeFormat = VolumeFormat.ALL) -> VolumeValues | float | None:
+        result = self.get("memory", path_args=[hex(addr), str(len)], query_args=[("format", format.value)])
+        if result is None:
+            return None
+        if len == 1:
+            return result.get("values", [0])[0] if "values" in result else None
+        else:
+            return result.get("values", []) if "values" in result else None
+
+    def write_memory(self, address: int, data: list[int]) -> WriteResponse:
+        if not data:
+            error("Data must not be empty")
+            return False
+
+        result = self.post("memory", data={"address": hex(address), "value": data})
+            
+        # {
+        #     "address": "0x100",
+        #     "values": ["0x12345678", 1.23, -0.45],
+        #     "status": "success"
+        # }
+        
+        if result is None:
+            error(f"Failed to write memory at address {address}, result is None")
+            return False
+        
+        if not isinstance(result, dict):
+            error(f"Unexpected result type for write_memory: {type(result)}")
+            return False
+        
+        response = WriteResponse(result)
+        
+        if not response.success:
+            error(f"Failed to write memory at address {address}, status: {response.status}")
+            return False
+        
+        return response
+        
+    def read_register(self, address: int = 1):
+        """Read one or more 16-bit values from the DSP register at the given address."""
+        result = self.get("register", path_args=[hex(address)])
+        
+        if result is None or not isinstance(result, dict):
+            error(f"Failed to read register at address {address}, result: {result}")
+            return None
+        
+        if "value" in result:
+            return int(result["value"], 16)
+        
+    def write_register(self, address: int, value: int | str) -> WriteResponse:
+        """Write a 16-bit value to the DSP register at the given address."""
+        result = self.put("register", data={"address": hex(address), "value": hex(value)})
+        
+        if result is None or not isinstance(result, dict):
+            error(f"Failed to write register at address {address}, result: {result}")
+            return False
+        
+        response = WriteResponse(result)
+        
+        if not response.success:
+            error(f"Failed to write register at address {address}, status: {response.status}")
+            return False
+        
+        return response
+
+    def get_volume(self, return_format: VolumeFormat = VolumeFormat.ALL) -> VolumeValues | float | None:
         try:
             vol_param = self.schema.find_module_param("master_level", "target")
             if vol_param is None:
                 error("Volume parameter not found in DSP schema.")
                 return None
-            
-            result = req.get(F"{self.base_url}/memory/{vol_param.address}/4")
-            
-            if result.status_code != 200:
-                error(f"Failed to get volume, status code: {result.status_code}, reason={result.reason}")
+
+            # TODO: need to figure out how to dynamically determine the address, 0x008D is hardcoded for now
+            # because you can see it in sigma studio
+            value = self.read_memory(0x008D, 1, MemoryFormat.HEX)
+            index = int(value, 16)
+
+            if index is None or index < 0:
+                error("Failed to read volume from DSP memory.")
                 return None
             
-            
-            
-
-            if result is None or not isinstance(result, str):
-                raise ValueError("dsptoolkit get-volume returned None or invalid type")
-            elif result == "Profile doesn't support volume control":
-                raise ValueError("Profile doesn't support volume control")
-            
-            # format: raw    / pct / db
-            # Volume: 0.0398 / 53% / -28db
-            tokens = result.strip().replace("Volume: ", "").split(" / ")
-            if len(tokens) < 3:
-                error("unexpected output from dsptoolkit get-volume")
+            if self.__volume_steps is None or len(self.__volume_steps) == 0:
+                error("Volume steps are not loaded or empty.")
                 return None
             
-            # raw volume
-            raw = float(tokens[0])
-            # percentage
-            pct = float(tokens[1].replace("%", ""))
-            # db
-            db = float(tokens[2].replace("db", ""))
+            if index < 0 or index >= len(self.__volume_steps):
+                error(f"Volume index {index} is out of bounds (0-{len(self.__volume_steps) - 1}).")
+                return None
             
-            if db == float("inf") or db == -float("inf"):
-                db = VolumeValues.DB_MIN  # clamp to -120db if infinite
-
-            values = VolumeValues(raw, pct, db)
-            # log(f"Volume values: {values}")
-            
-            if format == VolumeFormat.RAW:
+            raw = self.__volume_steps[index]
+            if return_format == VolumeFormat.RAW:
                 return raw
-            elif format == VolumeFormat.PCT:
-                return pct
-            elif format == VolumeFormat.DB:
-                return db
-            elif format == VolumeFormat.ALL:
-                return values
+            
+            volume = VolumeValues.from_raw(raw)
+            
+            if return_format == VolumeFormat.PCT:
+                return volume.pct
+            elif return_format == VolumeFormat.DB:
+                return volume.db
+            elif return_format == VolumeFormat.ALL:
+                return volume
             else:
-                error(f"invalid volume format: {format}")
+                error(f"invalid volume format: {return_format}")
                 return 0
+            
         except Exception as ex:
             error("failed to get volume", ex)
             return None
@@ -149,15 +293,28 @@ class DspRest:
         info(f"Volume successfully set to: {result} db")
         
         return VolumeValues.from_db(result)
-        
+    
+    def get_mute(self) -> bool:
+        mute_param = self.schema.find_module_param("hardware_mute.Mute", "ison")
 
-    def set_mute(self, mute: bool):
-        result = self.run("mute" if mute else "unmute")
-        if result is None:
-            error("Failed to set mute state")
+        if mute_param is None:
+            error("Mute parameter not found in DSP schema.")
             return False
         
-        if mute:
-            return result == "Muted"
-        else:
-            return result == "Unmuted"
+        result = self.read_memory(mute_param.address, 1, MemoryFormat.INT)
+        
+        if result is None:
+            error("Failed to read mute state from DSP memory.")
+            return False
+        
+        return bool(result) 
+
+    def set_mute(self, mute: bool):
+        mute_param = self.schema.find_module_param("hardware_mute.Mute", "ison")
+
+        if mute_param is None:
+            error("Mute parameter not found in DSP schema.")
+            return False
+        
+        return self.write_memory(mute_param.address, data=[1 if mute else 0])
+    

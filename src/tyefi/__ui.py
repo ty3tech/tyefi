@@ -347,3 +347,34 @@ class UI(UI_Client):
     async def _on_dispose_async(self):
         self._on_dispose()
         return await super()._on_dispose_async()
+    
+    
+
+
+
+def main():
+    ui = TyefiUI()
+    home = HomeScene(ui)
+   
+    ui.load_scene(home)
+    ui.run()
+    
+    # if UI ends early, keep the loop running
+    while tyefi.is_running:
+        try:
+            sleep(0.1)
+        except KeyboardInterrupt:
+            info("KeyboardInterrupt received, exiting...")
+            break
+    
+    info("Main thread exiting, UI and service shutting down...")
+
+if __name__ == "__main__":
+    main()
+    
+    # asyncio.set_event_loop_policy(aiotkinter.TkinterEventLoopPolicy())
+    # loop = asyncio.get_event_loop()
+    # loop.run_forever()
+    # ui = TyefiUI()
+    
+    # aio.run(main())

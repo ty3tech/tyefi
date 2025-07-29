@@ -171,12 +171,24 @@ if [[ "$INSTALL_UNIT" -eq 1 ]]; then
         sudo systemctl daemon-reload
     fi
 
+    if [[ -f /etc/systemd/system/tyefi_ui.service ]]; then
+        info "stopping tyefi_ui service"
+        sudo systemctl stop tyefi_ui
+        sudo rm /etc/systemd/system/tyefi_ui.service
+        sudo systemctl daemon-reload
+    fi
     # info "killing any remaining ui procs or x11 servers"
     # "$TYEFI_ROOT/bin/kill_ui.sh"
 
+    sudo cp "$TYEFI_ROOT/root/home/tye/tyefi.sh" /home/tye/tyefi.sh
     sudo cp "$TYEFI_ROOT/root/etc/systemd/system/tyefi.service" /etc/systemd/system/tyefi.service
+    sudo cp "$TYEFI_ROOT/root/home/tye/tyefi_ui.sh" /home/tye/tyefi_ui.sh
+    sudo cp "$TYEFI_ROOT/root/home/tye/Desktop/tyefi_ui.desktop" /home/tye/Desktop/tyefi_ui.desktop
+    # sudo cp "$TYEFI_ROOT/root/etc/systemd/system/tyefi_ui.service" /etc/systemd/system/tyefi_ui.service
     sudo systemctl daemon-reload
     sudo systemctl enable tyefi
+    # sudo systemctl enable tyefi_ui
     sudo systemctl start tyefi
+    # sudo systemctl start tyefi_ui
     journalctl -u tyefi -f -n 100
 fi

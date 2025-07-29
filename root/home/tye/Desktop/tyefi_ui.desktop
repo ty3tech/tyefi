@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.1
+Name=tyefi ui
+Comment=start tyefi UI
+Exec=/usr/bin/bash /home/tye/tyefi_ui.sh
+# Exec=/home/tye/src/tyefi/.venv/bin/python3 /home/tye/src/tyefi/src/bin/tyefi_ui
+Icon=/home/tye/tyefi_icon.png
+Path=/home/tye/src/tyefi
+Terminal=True
+Type=Application

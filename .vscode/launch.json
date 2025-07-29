@@ -29,6 +29,18 @@
             "justMyCode": false,
             // "preLaunchTask": "build_tyefi",
         },
+                {
+            "name": "tyefi_ui",
+            "type": "debugpy",
+            "python": "/home/tye/src/tyefi/.venv/bin/python3",
+            "envFile": "${workspaceFolder}/tyefi.env",
+            "request": "launch",
+            "program": "/home/tye/src/tyefi/src/tyefi/tyefi_ui.py",
+            "console": "integratedTerminal",
+            "args": [],
+            "justMyCode": false,
+            // "preLaunchTask": "build_tyefi",
+        },
         {
             "name": "dsp_gen",
             "type": "debugpy",
@@ -60,6 +72,12 @@
             "name": "Bash-Debug (simplest configuration)",
             "program": "${file}",
             "justMyCode": false
+        }
+    ],
+    "compounds": [
+        {
+            "name": "tyefi service/ui",
+            "configurations": ["tyefi_ui", "tyefi"]
         }
     ]
 }
