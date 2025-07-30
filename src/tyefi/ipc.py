@@ -119,12 +119,30 @@ class TyefiIpc:
         if sub_client in self.__sub_sockets:
             try:
                 info(f"Shutting down subscriber for client {sub_client}...")
-                self.__sub_sockets[sub_client].close()
+                sock = self.__sub_sockets[sub_client]
+                
                 if sub_client in self.__sub_sockets:
                     del self.__sub_sockets[sub_client]
                 if sub_client in self.__sub_listening:
                     del self.__sub_listening[sub_client]
-                info(f"Subscriber for client {sub_client} shut down successfully.")
+
+                if sock is not None:
+                    info("closing subscriber socket...")
+                    sock.close()
+                    info("subscriber socket closed.")
+                else:
+                    warn(f"No socket found for client {sub_client}, nothing to shut down.")
+                    
+                if sub_client in self.__sub_threads:
+                    info(f"waiting for subscriber thread for client {sub_client}...")
+                    try:
+                        self.__sub_threads[sub_client].join(timeout=5)
+                        del self.__sub_threads[sub_client]
+                        info(f"Subscriber thread for client {sub_client} shut down successfully.")
+                    except Exception as ex:
+                        error(f"Failed to join subscriber thread for client {sub_client}: {ex}", ex)
+                        
+                info(f"Subscriber for client {sub_client} finished shutting down.")
             except Exception as ex:
                 error(f"Failed to shut down subscriber for client {sub_client}: {ex}", ex)
         else:
@@ -279,8 +297,8 @@ class TyefiIpc:
             
     def disconnect_all_clients(self):
         """Disconnect all clients from the IPC server."""
-        if not self.__client_sockets:
-            warn("No clients connected to IPC server, nothing to disconnect.")
+        if not self.__client_sockets or len(self.__client_sockets) == 0:
+            info("No clients connected to IPC server, nothing to disconnect.")
             return
         
         info("Disconnecting all clients from IPC server...")
@@ -462,7 +480,19 @@ class TyefiIpc:
         try:
             if self.__context is not None:
                 info("terminating IPC context...")
-                self.__context.destroy()
+                if len(self.__sub_threads) > 0:
+                    for sub_client in list(self.__sub_threads.keys()):
+                        try:
+                            warn(f"attempting to unsubscribe client {sub_client} which should already be shut down...")
+                            self.unsubscribe(sub_client)
+                        except Exception as sub_ex:
+                            error(f"Failed to unsubscribe client {sub_client} during shutdown: {sub_ex}", sub_ex)
+                if len(self.__sub_threads) > 0:
+                    warn("Some subscriber threads are still running, calling __context.term() and waiting for them to finish...")
+                    self.__context.term()
+                else:
+                    info("No subscriber threads running, calling __context.destroy()...")
+                    self.__context.destroy()
                 self.__context = None
                 info("IPC server shut down successfully.")
             else:

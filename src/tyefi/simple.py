@@ -67,6 +67,7 @@ class TyefiSimple:
             self.__ui.set_dsptoolkit(self.__dsptoolkit)
         
         self.volume: VolumeValues = VolumeValues.EMPTY
+        self.is_muted = False
         
         # self.__ipc.on_message_received.subscribe(self, self.__on_ipc_message_received)
         
@@ -186,7 +187,7 @@ class TyefiSimple:
                 
             if ui_proc is None:
                 info("No existing Tyefi UI process found, starting a new one...")
-                psutil.Popen(["bash", f"/home/tye/tyefi.sh"])
+                # psutil.Popen(["bash", f"/home/tye/tyefi.sh"])
 
             self.__ipc.start_publishing()
             self.__ipc.subscribe(TyefiEventClient.UI)
@@ -219,7 +220,7 @@ class TyefiSimple:
                 except Exception as ex:
                     error(f"An error occurred within TyefiSimple main loop: {ex}", ex)
         except Exception as ex:
-            error("unhandled error in tyefi.run", ex)
+            error(f"unhandled error in tyefi.run: {ex}", ex)
         finally:
             info("exiting main loop and shutting down")
             self.__ipc.shutdown()

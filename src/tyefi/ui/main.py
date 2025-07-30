@@ -16,10 +16,21 @@ from tyefi.dsp.dsprest import DspRest, MemoryFormat, WriteResponse
 from tyefi.dsp.schema import DspSchema
 
 
+class TyefiSceneState(Enum):
+    UNREGISTERED = 0,
+    REGISTERED = 1,
+    LOADED = 2,
+    ACTIVE = 3,
+    INACTIVE = 4,
+    DESTROYED = 5
+
+
 class TyefiScene(ttk.Frame):
-    def __init__(self, name: str, ui: "TyefiUI"):
+    def __init__(self, name: str, ui: "TyefiUI", subscribed_events: list[TyefiEvents]=None):
         self.__ui = ui
         self.__name = name
+        self.__state = TyefiSceneState.UNREGISTERED
+        self._subscribed_events: list[TyefiEvents] = subscribed_events if subscribed_events else []
         super().__init__(ui.root)
         
     @property
@@ -28,20 +39,38 @@ class TyefiScene(ttk.Frame):
         return self.__name
     
     @property
+    def state(self) -> TyefiSceneState:
+        """Get the current state of the scene."""
+        return self.__state
+    
+    @property
     def subscribed_events(self) -> list[TyefiEvents]:
         """Return a list of events this scene is interested in."""
-        return []
-        
+        return self._subscribed_events
+
     @property
     def ui(self):
         """Get the TyefiUI instance associated with this scene."""
         return self.__ui
     
     @property
-    def dsptoolkit(self) -> DspToolkit:
+    def dsprest(self) -> DspRest:
         """Get the DspToolkit instance associated with this scene."""
-        return self.__ui.dsptoolkit
-        
+        return self.__ui.dsprest
+    
+    @property
+    def dspschema(self) -> DspSchema:
+        """Get the DspSchema instance associated with this scene."""
+        return self.__ui.dspschema
+    
+    def change_state(self, new_state: TyefiSceneState):
+        if new_state == self.__state:
+            warn(f"Scene {self.name} is already in state {self.__state.name}. No change made.")
+            return False
+        self.__state = new_state
+        verbose(f"Scene {self.name} changed state to {self.__state.name}.")
+        return True
+
     def create_widgets(self):
         """Override this method to create widgets for the scene."""
         raise NotImplementedError("Subclasses should implement this method.")
@@ -107,8 +136,13 @@ class TyefiUI:
             error(f"Failed to get initial mute state: {ex}", ex)
             self.__last_muted = False
 
+        self.__style = ttk.Style()
+        # self.__style.configure('.', font=('Helvetica', 20))
+        self.__style.configure('TNotebook.Tab', font=('Helvetica', 32), padding_x=30, padding_y=30)
+
         self.__tabs = ttk.Notebook(self.__root)
         self.__tabs.pack(fill=tk.BOTH, expand=True)
+        self.__tabs.bind("<<NotebookTabChanged>>", self.__on_tab_changed)
 
 
     @property
@@ -145,6 +179,11 @@ class TyefiUI:
         """Get the last mute state."""
         return self.__last_muted 
     
+    @property
+    def current_scene(self) -> TyefiScene:
+        """Get the currently active scene."""
+        return self.__current_scene
+    
     def __toast_elapsed(self):
         """Callback for when a toast notification has elapsed."""
         self.__toast_count -= 1
@@ -168,11 +207,50 @@ class TyefiUI:
         self.__toast_count += 1
         self.__timed_actions.append(TimedAction(self.__toast_elapsed, duration, repeat=TimedAction.REPEAT_NONE))
 
+    def __change_current_scene(self, new_scene: TyefiScene):
+        if new_scene is None:
+            error("Cannot change to None scene.")
+            return
+        if self.__current_scene == new_scene:
+            warn(f"Scene {new_scene.name} is already the current scene. No change made.")
+            return
+        
+        if self.__current_scene is not None:
+            if self.__current_scene.state == TyefiSceneState.ACTIVE:
+                self.__current_scene.change_state(TyefiSceneState.INACTIVE)
+                info(f"Deactivating current scene: {self.__current_scene.name}")
+            else:
+                warn(f"Current scene {self.__current_scene.name} is not active, cannot deactivate.")
+        
+        self.__current_scene = new_scene
+        if self.__current_scene.state.value < TyefiSceneState.ACTIVE.value:
+            self.__current_scene.change_state(TyefiSceneState.ACTIVE)
+            info(f"Activating scene: {self.__current_scene.name}")
+        
+    def __on_tab_changed(self, event):
+        current_tab_index = self.__tabs.index("current")
+        current_tab_name = self.__tabs.tab(current_tab_index, "text")
+        if current_tab_name in self.__scenes:
+            new_scene = self.__scenes[current_tab_name]
+            info(f"tab changed to scene: {self.__current_scene.name}")
+            self.load_scene(new_scene)
+        else:
+            error(f"Current tab {current_tab_name} is not a registered scene. current_scene= {self.__current_scene.name if self.__current_scene else 'None'}")
+
     def register_scene(self, scene: TyefiScene):
         if scene.name in self.__scenes:
             error(f"Scene with name {scene.name} already registered.")
+            return False
         else:
             self.__scenes[scene.name] = scene
+            self.__tabs.add(scene, text=scene.name)
+            info(f"Registered scene: {scene.name}")
+
+            if scene.state.value > TyefiSceneState.UNREGISTERED.value:
+                warn(f"Scene {scene.name} is already past a registered state: {scene.state.name}.")
+            else:
+                scene.change_state(TyefiSceneState.REGISTERED)
+            return True
         
     def show_scene(self, scene_name: str):
         if scene_name in self.__scenes:
@@ -181,25 +259,28 @@ class TyefiUI:
             error(f"Scene {scene_name} not found in registered scenes.")
         
     def load_scene(self, scene: TyefiScene):
-        """Load a new scene into the UI."""
-        if self.__current_scene:
-            self.__current_scene.destroy()
-            
-        scene.create_widgets()
-        
-        self.__tabs.add(scene, text=scene.name)
-            
-        self.__current_scene = scene
-        # self.__current_scene.pack(fill=tk.BOTH, expand=True)
+        """Load a scene into the UI and immediately show it."""
+        # if self.__current_scene:
+        #     self.__current_scene.destroy()
+        if not scene.name in self.__scenes:
+            warn(f"Scene {scene.name} was not registered before loading, call register_scene() first. registering now.")
+            if not self.register_scene(scene):
+                error(f"Failed to register scene {scene.name}. Cannot load it.")
+                return
+
+        if scene.state.value < TyefiSceneState.LOADED.value:
+            info("loading scene: " + scene.name)
+            scene.create_widgets()
+            scene.change_state(TyefiSceneState.LOADED)
+
+        self.__change_current_scene(scene)
         
         self.__root.update_idletasks()
         
-    def __process_events(self):
+    def __process_events(self):        
         if self.__current_scene is None:
-            error("No current scene to handle event.")
-            return
+            warn("No current scene to handle event.")
         
-        # TODO: should each scene have it's own queue?
         event = self.__event_mgr.get_next_event()
         while event is not None:
             try:
@@ -216,30 +297,23 @@ class TyefiUI:
                     mute: bool = event.get_or_fail("is_muted")
                     self.__last_muted = mute
                 
-                if event.event_id in self.__current_scene.subscribed_events:
-                    info(f"Event {event.event_id} handled by current scene: {self.__current_scene.name}")
-                    self.__current_scene.handle_event(event)
-                else:
-                    warn(f"Event {event} not handled by current scene: {self.__current_scene.name}")
+                
+                if len(self.__scenes) == 0:
+                    error("No registered scenes to handle events.")
+                else:                
+                    handled = False
+                    for scene in self.__scenes.values():
+                        if event.event_id in scene.subscribed_events:
+                            if scene.handle_event(event):
+                                handled = True
+                                info(f"Event {event.event_id} handled by scene: {scene.name}")
+                    if not handled:
+                        warn(f"Event {event.event_id} not handled by any scene.")
             except Exception as ex:
                 error(f"An error occurred while handling event {event}: {ex}", ex)
             finally:
                 event = self.__event_mgr.get_next_event()
         
-    # def handle_event(self, event: TyefiEvents, *args, **kwargs):
-    #     self.__event_queue.put((event, time.monotonic(), args, kwargs))
-        
-    def __on_ipc_message_received(self, message: TyefiEventArgs):
-        info(f"Received IPC message: {message.event_id.name}")
-        if self.__current_scene is not None:
-            if message.event_id in self.__current_scene.subscribed_events:
-                if self.__current_scene.handle_event(message):
-                    info(f"Event {message.event_id} handled by current scene: {self.__current_scene.name}")
-                else:
-                    warn(f"Event {message.event_id} not handled by current scene: {self.__current_scene.name}")
-        else:
-            warn("No current scene to handle IPC message.")
-    
     def __send_ping(self):
         """Send a ping message to the SERVICE to keep it alive."""
         info("Sending ping to SERVICE...")

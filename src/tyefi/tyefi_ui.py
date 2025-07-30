@@ -1,4 +1,5 @@
 from tyefi.__init__ import *
+from tyefi.ui.levels import LevelsScene
 from tyefi.ui.main import TyefiUI
 from tyefi.ui.home import HomeScene
 from time import sleep
@@ -6,8 +7,11 @@ from time import sleep
 def main():
     ui = TyefiUI()
     home = HomeScene(ui)
-   
-    ui.load_scene(home)
+    levels = LevelsScene(ui)
+
+    ui.register_scene(home)
+    ui.register_scene(levels)
+    ui.show_scene("home")
     ui.run()
     
     info("Main thread exiting, UI and service shutting down...")

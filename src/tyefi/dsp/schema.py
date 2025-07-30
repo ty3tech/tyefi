@@ -4,6 +4,7 @@ import xml
 import xml.etree
 import xml.etree.ElementTree
 from tyefi.__init__ import *
+from ty3.linq import *
 
 
 
@@ -99,6 +100,11 @@ class DspModuleField:
     
 
 
+class DspParamType(Enum):
+    FIXED_POINT = "FixedPoint"
+    HEX_ARRAY = "HexArray"
+
+
 # <ModuleParameter>
 #     <Name>EQS300MultiS3B2_5</Name>
 #     <Type>FixedPoint</Type>
@@ -108,13 +114,18 @@ class DspModuleField:
 #     <Data>0x00, 0x00, 0x00, 0x00, </Data>
 # </ModuleParameter>
 class DspModuleParam:
-    def __init__(self, name: str, type_: str, address: int, value: float, size: int, data: list[int]):
+    def __init__(self, parent: "DspModuleChannel", name: str, type_: str, address: int, value: float, size: int, data: list[int]):
+        self.__parent = parent
         self.name = name
         self.type = type_
         self.address = address
         self.value = value
         self.size = size
         self.data = data
+    
+    @property
+    def parent(self):
+        return self.__parent
         
     def __eq__(self, value):
         if isinstance(value, DspModuleParam):
@@ -125,27 +136,12 @@ class DspModuleParam:
     
     def __repr__(self):
         return f"DspModuleParam(name={self.name}, type={self.type}, address={self.address}, value={self.value}, size={self.size}, data={self.data})"
-    
-# <Module>
-#     <CellName>SPDIF EQ.Invert_D_2</CellName>
-#     <Algorithm>
-#         <AlgoName>ALG0</AlgoName>
-#         <DetailedName>EQS300Invert2</DetailedName>
-#         <Description>Invert( 1 ) : OnOff[ False ];</Description>
-#         <ModuleParameter>
-#             <Name>EQS300Invert2invert</Name>
-#             <Type>FixedPoint</Type>
-#             <Address>6721</Address>
-#             <Value>0</Value>
-#             <Size>4</Size>
-#             <Data>0x00, 0x00, 0x00, 0x00, </Data>
-#         </ModuleParameter>
-#     </Algorithm>
-# </Module>
-class DspModule:
-    def __init__(self, cell_name: str, algo_name: str, detailed_name: str, description: str):
-        self.cell_name = cell_name
-        self.algo_name = algo_name
+
+
+class DspModuleChannel:
+    def __init__(self, parent: "DspModule", name: str, detailed_name: str, description: str):
+        self.__parent = parent
+        self.name = name
         self.detailed_name = detailed_name
         self.description = description
         self.params: dict[str, DspModuleParam] = {}
@@ -219,26 +215,81 @@ class DspModule:
                 if not dsp_field.field_name in self.fields:
                     self.fields[field_name] = dsp_field
             else:
-                error(ValueError(f"Invalid field in module description: '{field}' in {self.cell_name}."))
+                error(ValueError(f"Invalid field in Algorithm description: '{field}' in {self.__parent.name}."))
+
+    @property
+    def parent(self):
+        return self.__parent
 
     def add_param(self, param: DspModuleParam):
         if param.name in self.params:
             existing = self.params[param.name]
             
             if existing != param:
-                error(ValueError(f"Parameter {param.name} in module {self.cell_name} has different type or address than existing parameter. Existing: {existing}, New: {param}."))
+                error(ValueError(f"Parameter {param.name} in module {self.__parent.name} has different type or address than existing parameter. Existing: {existing}, New: {param}."))
             else:
-                warning(f"Parameter {param.name} in module {self.cell_name} already exists with the same type and address. Ignoring new param.")
+                warning(f"Parameter {param.name} in module {self.__parent.name} already exists with the same type and address. Ignoring new param.")
         else:
             self.params[param.name] = param
 
 
+# <Module>
+#     <CellName>SPDIF EQ.Invert_D_2</CellName>
+#     <Algorithm>
+#         <AlgoName>ALG0</AlgoName>
+#         <DetailedName>EQS300Invert2</DetailedName>
+#         <Description>Invert( 1 ) : OnOff[ False ];</Description>
+#         <ModuleParameter>
+#             <Name>EQS300Invert2invert</Name>
+#             <Type>FixedPoint</Type>
+#             <Address>6721</Address>
+#             <Value>0</Value>
+#             <Size>4</Size>
+#             <Data>0x00, 0x00, 0x00, 0x00, </Data>
+#         </ModuleParameter>
+#     </Algorithm>
+# </Module>
+class DspModule:
+    def __init__(self, parent: "DspIC", cell_name: str):
+        self.__parent = parent
+        self.__name = cell_name
+        self.__channels: dict[str, DspModuleChannel] = {}
+        
+    @property
+    def parent(self):
+        return self.__parent
+    
+    @property
+    def name(self):
+        return self.__name
+    
+    @property
+    def channels(self):
+        return self.__channels
+
+    def add_channel(self, ch: DspModuleChannel):
+        if ch.name in self.__channels:
+            existing = self.__channels[ch.name]
+            
+            if existing != ch:
+                error(ValueError(f"Channel {ch.name} in module {self.name} has different type or address than existing channel. Existing: {existing}, New: {ch}."))
+            else:
+                warning(f"Channel {ch.name} in module {self.name} already exists with the same type and address. Ignoring new channel.")
+        else:
+            self.__channels[ch.name] = ch
+
+
 class DspIC:
-    def __init__(self, name: str, partnum: str):
+    def __init__(self, parent: "DspSchema", name: str, partnum: str):
+        self.__parent = parent
         self.name = name
         self.partnum = partnum
         self.__regs: list[DspReg] = []
         self.__modules: dict[str, DspModule] = {}
+        
+    @property
+    def parent(self):
+        return self.__parent
         
     @property
     def regs(self):
@@ -263,10 +314,10 @@ class DspIC:
         pass
             
     def add_module(self, module: DspModule):
-        if module.cell_name in self.__modules:
-            error(ValueError(f"Module {module.cell_name} already exists in IC {self.name}."))
+        if module.name in self.__modules:
+            error(ValueError(f"Module {module.name} already exists in IC {self.name}."))
         else:
-            self.__modules[module.cell_name] = module       
+            self.__modules[module.name] = module       
             
     def __repr__(self):
         return f"DspIC(name={self.name}, regs={self.__regs}, modules={self.__modules})"
@@ -286,61 +337,101 @@ class DspSchema:
         if root.tag != "Schematic":
             raise ValueError(f"Invalid schema file: {schema_file}. Expected root tag 'Schematic', found '{root.tag}'.")
 
-        ic = root[0]
-        
-        if ic.tag != "IC":
-            raise ValueError(f"Invalid schema file: {schema_file}. Expected first child tag 'IC', found '{ic.tag}'.")
-        
-        schema = DspSchema(DspIC(ic.find("Name").text, ic.find("PartNumber").text))
-        
-        for reg in ic.findall("Register"):
-            name = reg.find("Name").text
-            address = int(reg.find("Address").text)
-            addr_incr = int(reg.find("AddrIncr").text)
-            size = int(reg.find("Size").text)
-            data = [int(x, 16) for x in reg.find("Data").text.split(",") if x.strip()]
-            schema.ic.add_reg(DspReg(name, address, addr_incr, size, data))
+        schema = DspSchema(schema_file)
+
+        for ic_tag in root.findall("IC"):
+            if ic_tag.tag != "IC":
+                raise ValueError(f"Invalid schema file: {schema_file}. Expected first child tag 'IC', found '{ic.tag}'.")
             
-        for module in ic.findall("Module"):
-            cell_name = module.find("CellName").text
-            algo_name = module.find("Algorithm/AlgoName").text
-            detailed_name = module.find("Algorithm/DetailedName").text
-            description = module.find("Algorithm/Description").text
+            ic = DspIC(schema, ic_tag.find("Name").text, ic_tag.find("PartNumber").text)
             
-            dsp_module = DspModule(cell_name, algo_name, detailed_name, description)
+            schema.add_ic(ic)
             
-            for param in module.findall("Algorithm/ModuleParameter"):
-                name = param.find("Name").text
-                if name.startswith(detailed_name):
-                    name = name[len(detailed_name):].strip()
-                if not name:
-                    error(ValueError(f"Module parameter name is empty in module {cell_name}."))
-                    continue
-                param_type = param.find("Type").text
-                address = int(param.find("Address").text)
-                value = None
-                if param.find("Value") is not None:
-                    value = float(param.find("Value").text)
-                size = int(param.find("Size").text)
-                data = [int(x, 16) for x in param.find("Data").text.split(",") if x.strip()]
+            for reg in ic_tag.findall("Register"):
+                name = reg.find("Name").text
+                address = int(reg.find("Address").text)
+                addr_incr = int(reg.find("AddrIncr").text)
+                size = int(reg.find("Size").text)
+                data = [int(x, 16) for x in reg.find("Data").text.split(",") if x.strip()]
+                ic.add_reg(DspReg(name, address, addr_incr, size, data))
                 
-                dsp_module.add_param(DspModuleParam(name, param_type, address, value, size, data))
+            for module in ic_tag.findall("Module"):
+                cell_name = module.find("CellName").text
+                dsp_module = DspModule(ic, cell_name)
                 
-            schema.ic.add_module(dsp_module)
+                for algo in module.findall("Algorithm"):
+                    if algo.tag != "Algorithm":
+                        error(ValueError(f"Invalid tag {algo.tag} in module {cell_name}. Expected 'Algorithm'."))
+                        continue
+                
+                    algo_name = algo.find("AlgoName").text
+                    detailed_name = algo.find("DetailedName").text
+                    description = algo.find("Description").text
+
+                    ch = DspModuleChannel(dsp_module, algo_name, detailed_name, description)
+                    dsp_module.add_channel(ch)
+                
+                    for param in algo.findall("ModuleParameter"):
+                        name = param.find("Name").text
+                        if name.startswith(detailed_name):
+                            name = name[len(detailed_name):].strip()
+                        if not name:
+                            error(ValueError(f"Module parameter name is empty in module {cell_name}."))
+                            continue
+                        param_type = param.find("Type").text
+                        address = int(param.find("Address").text)
+                        value = None
+                        if param.find("Value") is not None:
+                            value = float(param.find("Value").text)
+                        size = int(param.find("Size").text)
+                        data = [int(x, 16) for x in param.find("Data").text.split(",") if x.strip()]
+                        
+                        ch.add_param(DspModuleParam(ch, name, param_type, address, value, size, data))
+                    
+                ic.add_module(dsp_module)
 
         return schema
 
-    def __init__(self, ic: DspIC):
-        self.__ic = ic
+    def __init__(self, schema_file: PathType=None):
+        self.__file_path = schema_file
+        self.__ics: dict[str, DspIC] = {}
         
-    def find_module(self, cell_name: str) -> DspModule:
-        return self.ic.modules.get(cell_name)
-    
-    def find_module_param(self, cell_name: str, param_name: str) -> DspModuleParam:
-        module = self.find_module(cell_name)
-        if module:
-            return module.params.get(param_name)
+    def add_ic(self, ic: DspIC):
+        if ic.name in self.__ics:
+            error(ValueError(f"IC {ic.name} already exists in schema."))
+            return
+        self.__ics[ic.name] = ic
+        
+    def find_module(self, cell_name: str, ic_name: str = None, ic_num: int = None) -> DspModule:
+        i = 0
+        for ic in self.__ics.values():
+            if ic_name is not None and ic.name != ic_name:
+                continue
+            if ic_num is None or i == ic_num:
+                if cell_name in ic.modules:
+                    return ic.modules[cell_name]
+            i += 1
+        error(ValueError(f"Module {cell_name} not found in schema."))
         return None
+    
+    def find_module_params(self, mod_name: str, param_name: str, max_results=0) -> list[DspModuleParam]:
+        results = []
+        
+        module = self.find_module(mod_name)
+        if module:
+            for ch in module.channels.values():
+                param = ch.params.get(param_name)
+                if param is not None:
+                    results.append(param)                
+                    if max_results > 0 and len(results) >= max_results:
+                        break
+        else:            
+            error(ValueError(f"Module {mod_name} not found in schema."))
+            
+        return results
+
+    def find_module_param(self, mod_name: str, param_name: str) -> DspModuleParam:
+        return first(self.find_module_params(mod_name, param_name, max_results=1))
 
     def search_modules(self, cell_name: str = None, algo_name: str = None, detailed_name: str = None, description: str = None) -> list[DspModule]:
         results = []
@@ -350,23 +441,44 @@ class DspSchema:
         detailed_name = detailed_name.lower() if detailed_name else None
         description = description.lower() if description else None
 
-        for module in self.ic.modules.values():
-            if cell_name and module.cell_name.lower().find(cell_name) < 0:
-                continue
-            if algo_name and module.algo_name.lower().find(algo_name) < 0:
-                continue
-            if detailed_name and module.detailed_name.lower().find(detailed_name) < 0:
-                continue
-            if description and module.description.lower().find(description) < 0:
-                continue
-            results.append(module)
+        for self.ic in self.__ics.values():
+            for module in self.ic.modules.values():
+                if cell_name and module.name.lower().find(cell_name) < 0:
+                    continue
+                if algo_name or detailed_name or description:
+                    for ch in module.channels.values():
+                        if algo_name and ch.name.lower().find(algo_name) < 0:
+                            continue
+                        if detailed_name and ch.detailed_name.lower().find(detailed_name) < 0:
+                            continue
+                        if description and ch.description.lower().find(description) < 0:
+                            continue
+                results.append(module)
         
         return results
     
     @property
-    def ic(self):
-        return self.__ic
+    def ics(self):
+        return self.__ics
+    
+    def __repr__(self):
+        if self.__file_path:
+            return f"DspSchema(file_path={self.__file_path}, ic={self.ic})"
+        else:
+            return f"DspSchema(ic={self.ic})"
 
 
             
+if __name__ == "__main__":
+    from pathlib import Path
+    tyefi_root = os.environ.get("TYEFI_ROOT", None)
 
+    if tyefi_root is None:
+        raise EnvironmentError("TYEFI_ROOT environment variable is not set. Please set it to the root directory of the Tyefi project.")
+    
+    tyefi_root = path(tyefi_root)["dsp/projects/output/tyefi.xml"]
+    if not tyefi_root.exists:
+        raise FileNotFoundError(f"Tyefi schema file {tyefi_root} does not exist. Please check the TYEFI_ROOT environment variable.")
+    
+    schema = DspSchema.parse(tyefi_root)
+    print(schema)

@@ -66,7 +66,7 @@ class VolumeBar(ttk.Frame):
 
 class VolumeDial(ttk.Meter):
     def __init__(self, parent: TyefiScene, **kwargs):
-        super().__init__(parent, metersize=250, padding=20, amounttotal=100.0, subtext="VOLUME", textright="%", bootstyle="success", **kwargs)
+        super().__init__(parent, metersize=350, padding=20, amounttotal=100.0, subtext="VOLUME", textright="%", bootstyle="success", **kwargs)
         self.__scene = parent
         
     @property
@@ -101,8 +101,7 @@ class VolumeDial(ttk.Meter):
 
 class HomeScene(TyefiScene):
     def __init__(self, ui: TyefiUI):
-        super().__init__("home", ui)
-        self.__subscribed_events = [TyefiEvents.VOLUME_CHANGED, TyefiEvents.MUTE_CHANGED, TyefiEvents.RESET_PRESSED, TyefiEvents.POWER_PRESSED]
+        super().__init__("home", ui, subscribed_events = [TyefiEvents.VOLUME_CHANGED, TyefiEvents.MUTE_CHANGED, TyefiEvents.RESET_PRESSED, TyefiEvents.POWER_PRESSED])
         
         self.__label_title = None
         self.__exit_btn = None
@@ -114,11 +113,6 @@ class HomeScene(TyefiScene):
         self.__module_params_scroll = None
         self.__volume_bar = None
         self.__volume_dial = None
-
-    @property
-    def subscribed_events(self) -> list[TyefiEvents]:
-        """Return a list of events this scene is interested in."""
-        return self.__subscribed_events
 
     def create_widgets(self):
         eq_modules = self.ui.dspschema.search_modules(detailed_name="EQS300Multi")
@@ -148,7 +142,7 @@ class HomeScene(TyefiScene):
         if self.ui.last_volume is not None:
             self.__volume_dial.update_volume(self.ui.last_volume)
 
-        self.__schema_dropdown = ttk.Combobox(self, values=list(map(lambda mod: f"{mod.cell_name}", eq_modules)))
+        self.__schema_dropdown = ttk.Combobox(self, values=list(map(lambda mod: f"{mod.name}", eq_modules)))
         # self.__schema_dropdown = ttk.Combobox(self, values=list(schema.ic.modules.keys()))
         self.__schema_dropdown.set("Select Module")
         self.__schema_dropdown.bind("<<ComboboxSelected>>", self.__on_schema_module_selected)
@@ -177,7 +171,7 @@ class HomeScene(TyefiScene):
     def __on_schema_module_selected(self, event):
         selected_value = self.__schema_dropdown.get()
         if selected_value:
-            schema = self.dsptoolkit.get_dsp_schema()
+            schema = self.dspschema
             module = schema.find_module(selected_value)
             
             if module is None:

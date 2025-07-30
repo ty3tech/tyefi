@@ -166,10 +166,43 @@ class DspRest:
         else:
             return result.get("values", []) if "values" in result else None
 
-    def write_memory(self, address: int, data: list[int]) -> WriteResponse:
+    def read_memory_float(self, addr: int, len = 1):
+        return self.read_memory(addr, len, MemoryFormat.FLOAT)
+
+    def write_memory(self, address: int, data: list[int | float | str] | int | float | str) -> WriteResponse:
         if not data:
             error("Data must not be empty")
             return False
+        
+        # endpoint accepts ints as hex string, floats, or a mixture. it also supports single values or lists.
+        
+        if isinstance(data, int):
+            # Convert integer to hex string
+            data = hex(data)
+        elif isinstance(data, float):
+            # no conversion necessary?
+            pass
+        elif isinstance(data, str):
+            # Ensure the string is a valid hex string
+            try:
+                _ = int(data, 16)
+            except ValueError:
+                error(f"Invalid string for hex conversion: {data}")
+                return False
+        elif isinstance(data, list):
+            if len(data) > 0:
+                if isinstance(data[0], int):
+                    data = [hex(d) for d in data]
+                if isinstance(data[0], float):
+                    # Convert floats to hex strings
+                    pass
+                elif isinstance(data[0], str):
+                    # Ensure all strings are valid hex strings
+                    try:
+                        data = [d if d.startswith("0x") else hex(int(d, 16)) for d in data]
+                    except ValueError:
+                        error(f"Invalid string in list for hex conversion: {data}")
+                        return False
 
         result = self.post("memory", data={"address": hex(address), "value": data})
             
