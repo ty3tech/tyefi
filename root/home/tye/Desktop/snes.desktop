@@ -1,0 +1,8 @@
+[Desktop Entry]
+Version=1.0
+Name=snes
+Comment=play gamezz
+Exec=/home/tye/snes/snes9x
+Path=/home/tye/snes
+Terminal=False
+Type=Application

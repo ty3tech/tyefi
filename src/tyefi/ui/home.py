@@ -84,7 +84,7 @@ class VolumeDial(ttk.Meter):
             if self.ui.last_volume is not None:
                 self.update_volume(self.ui.last_volume)
             else:
-                error("No volume data available to update dial.")
+                self.log.error("No volume data available to update dial.")
     
     def update_volume(self, volume: VolumeValues):
         self.amountusedvar.set(volume.pct)
@@ -175,10 +175,10 @@ class HomeScene(TyefiScene):
             module = schema.find_module(selected_value)
             
             if module is None:
-                error(f"Module '{selected_value}' not found in schema.")
+                self.log.error(f"Module '{selected_value}' not found in schema.")
                 return
             
-            info(f"Selected module: {module.cell_name}")
+            self.log.info(f"Selected module: {module.cell_name}")
             # Here you can handle the selection, e.g., update the UI or perform an action
             self.__module_params_list.delete(0, self.__module_params_list.size())
             self.__module_fields_list.delete(0, self.__module_fields_list.size())
@@ -196,19 +196,19 @@ class HomeScene(TyefiScene):
             
             # module.fields
         else:
-            info("No module selected.")
+            self.log.info("No module selected.")
         
     def handle_event(self, event: TyefiEventArgs) -> bool:
         if event.event_id == TyefiEvents.VOLUME_CHANGED:
             volume = self.ui.last_volume
             if volume is None:
-                error("No last volume set on parent, cannot update UI.")
+                self.log.error("No last volume set on parent, cannot update UI.")
                 volume: VolumeValues = event.get("volume")
                 if volume is None:
-                    error("Volume changed event received with no volume data.")
+                    self.log.error("Volume changed event received with no volume data.")
                     volume = self.ui.dsprest.get_volume(VolumeFormat.ALL)
                     if volume is None:
-                        error("Failed to get current volume after volume changed event.")
+                        self.log.error("Failed to get current volume after volume changed event.")
                         return False
             # self.__label_volume.config(text=f"Volume: {int(volume.pct)}%")
             # self.__volume_bar.update_volume(volume)

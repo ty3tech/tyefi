@@ -2,9 +2,7 @@ from tyefi.__init__ import *
 from tyefi.ui.__init__ import *
 from tyefi.ui.main import *
 from tkinter import Canvas
-# from tkinter import ttk
 import ttkbootstrap as ttk
-from ttkbootstrap.toast import ToastNotification
 from tyefi.dsp.schema import *
 
 
@@ -12,17 +10,24 @@ class LevelsScene(TyefiScene):
     def __init__(self, root: TyefiUI, *args, **kwargs):
         super().__init__("levels", root, subscribed_events = [TyefiEvents.VOLUME_CHANGED, TyefiEvents.MUTE_CHANGED], *args, **kwargs)
         
-        self.__eq: Equalizer = None
+        self.__mixer: Mixer = None
         
     def create_widgets(self):
-        self.__eq = Equalizer(self)
+        self.__mixer = Mixer(self)
         
-        level_params = [("master_limits", "target"),
-                ("master_level", "target"),
-                ("speaker_levels", "target"),
-                ("spdif1_level", "target"),
-                ("spdif2_level", "target")]
+        # level_params = [("master_limits", "target"),
+        #         ("master_level", "target"),
+        #         ("speaker_levels", "target"),
+        #         ("spdif1_level", "target"),
+        #         ("spdif2_level", "target")]
         
-        added = self.__eq.add_bands(level_params, BandType.VOLUME)
+        self.__mixer.add_channel("LIMIT", MixerControlParams(name="LIMIT", ctrl_type=MixerControlType.SLIDER, dsp_param=DspParamRef("master_limits", "target"), param_type=MixerParamType.LIMITER))
+        self.__mixer.add_channel("MASTER", MixerControlParams(name="MASTER", ctrl_type=MixerControlType.SLIDER, dsp_param=DspParamRef("master_level", "target"), param_type=MixerParamType.VOLUME))
+        self.__mixer.add_channel("SPEAKERS", MixerControlParams(name="SPEAKERS", ctrl_type=MixerControlType.SLIDER, dsp_param=DspParamRef("speaker_levels", "target"), param_type=MixerParamType.VOLUME))
+        self.__mixer.add_channel("SUB", MixerControlParams(name="SUB", ctrl_type=MixerControlType.SLIDER, dsp_param=DspParamRef("spdif1_level", "target"), param_type=MixerParamType.VOLUME))
+        self.__mixer.add_channel("MIDS", MixerControlParams(name="MIDS", ctrl_type=MixerControlType.SLIDER, dsp_param=DspParamRef("spdif2_level", "target"), param_type=MixerParamType.VOLUME))
         
-        info(f"Successfully added {added} volume bands to the equalizer.")
+        self.__mixer.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
+        # added = self.__mixer.add_bands(level_params, BandType.VOLUME)
+        
+        self.log.info("Successfully added volume channels to the equalizer.")

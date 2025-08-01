@@ -22,7 +22,6 @@ class TyefiSimple:
     def __init__(self, loop: aio.AbstractEventLoop = None, ui: TyefiUI = None):
         self.__client_id = TyefiEventClient.SERVICE
         self.env = Envars(f"{TYEFI_ROOT.absolute}/tyefi.env")
-        # self.__loop = loop if loop is not None else aio.get_event_loop()
         self.__event_mgr = TyefiEventManager(self.__client_id)
         self.__ipc = TyefiIpc(self.__client_id, event_mgr=self.__event_mgr)
         self.__ui = ui
@@ -56,29 +55,15 @@ class TyefiSimple:
         self.volume_rot.when_rotated_counter_clockwise = self.__on_volume_changed
         self.mute_btn.when_pressed = self.__on_mute_pressed
         
-        self.__dsptoolkit = DspToolkit(
-            py_bin=TYEFI_PY,
-            dsp_toolkit=DSPTOOLKIT,
-            env=self.env
-        )
         self.__dsprest = DspRest()
-        
-        if self.__ui is not None:
-            self.__ui.set_dsptoolkit(self.__dsptoolkit)
-        
+       
         self.volume: VolumeValues = VolumeValues.EMPTY
         self.is_muted = False
-        
-        # self.__ipc.on_message_received.subscribe(self, self.__on_ipc_message_received)
-        
     
     @property
     def is_running(self) -> bool:
         return self.__state == TyefiState.RUNNING
         
-    def dsptoolkit(self, cmd: str, *args) -> str:
-        return self.__dsptoolkit.run(cmd, *args)
-    
     def __on_mute_pressed(self, **kwargs):
         self.is_muted = self.set_mute(not self.is_muted)
     

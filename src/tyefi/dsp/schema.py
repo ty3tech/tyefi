@@ -417,6 +417,9 @@ class DspSchema:
     def find_module_params(self, mod_name: str, param_name: str, max_results=0) -> list[DspModuleParam]:
         results = []
         
+        if max_results is None:
+            max_results = 0
+        
         module = self.find_module(mod_name)
         if module:
             for ch in module.channels.values():

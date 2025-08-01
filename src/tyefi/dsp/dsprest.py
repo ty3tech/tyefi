@@ -169,8 +169,11 @@ class DspRest:
     def read_memory_float(self, addr: int, len = 1):
         return self.read_memory(addr, len, MemoryFormat.FLOAT)
 
+    def read_memory_int(self, addr: int, len = 1):
+        return self.read_memory(addr, len, MemoryFormat.INT)
+
     def write_memory(self, address: int, data: list[int | float | str] | int | float | str) -> WriteResponse:
-        if not data:
+        if data is None:
             error("Data must not be empty")
             return False
         

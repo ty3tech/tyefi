@@ -20,8 +20,8 @@ class TyefiSceneState(Enum):
     UNREGISTERED = 0,
     REGISTERED = 1,
     LOADED = 2,
-    ACTIVE = 3,
-    INACTIVE = 4,
+    INACTIVE = 3,
+    ACTIVE = 4,
     DESTROYED = 5
 
 
@@ -29,6 +29,7 @@ class TyefiScene(ttk.Frame):
     def __init__(self, name: str, ui: "TyefiUI", subscribed_events: list[TyefiEvents]=None):
         self.__ui = ui
         self.__name = name
+        self.__log = LogWriter(source=self, name=f"scene_{name}")
         self.__state = TyefiSceneState.UNREGISTERED
         self._subscribed_events: list[TyefiEvents] = subscribed_events if subscribed_events else []
         super().__init__(ui.root)
@@ -37,6 +38,10 @@ class TyefiScene(ttk.Frame):
     def name(self):
         """Get the name of the scene."""
         return self.__name
+    
+    @property
+    def log(self):
+        return self.__log
     
     @property
     def state(self) -> TyefiSceneState:
@@ -65,7 +70,7 @@ class TyefiScene(ttk.Frame):
     
     def change_state(self, new_state: TyefiSceneState):
         if new_state == self.__state:
-            warn(f"Scene {self.name} is already in state {self.__state.name}. No change made.")
+            self.log.warn(f"Scene {self.name} is already in state {self.__state.name}. No change made.")
             return False
         self.__state = new_state
         verbose(f"Scene {self.name} changed state to {self.__state.name}.")
@@ -98,29 +103,15 @@ class TyefiUI:
     TYEFI_EVENTS_UPDATE_INTERVAL = 0.05
     
     def __init__(self):
-        if os.environ.get('DISPLAY','') == '':
-            print('no display found. Using :0.0')
-            os.environ.__setitem__('DISPLAY', ':0.0')
-        
         self.env = Envars(f"{TYEFI_ROOT.absolute}/tyefi.env")
         self.__client_id = TyefiEventClient.UI
+        self.__log = LogWriter(source=self, name="tyefi_ui")
         self.__event_mgr = TyefiEventManager(self.__client_id)
         self.__ipc = TyefiIpc(self.__client_id, event_mgr=self.__event_mgr)
         self.__is_running = False
         self.__timed_actions: list[TimedAction] = []
         self.__dsprest = DspRest()
         self.__dspschema = self.__dsprest.get_dsp_schema()
-        # self.__root = ThemedTk(theme="equilux", screenName=":0.0")
-        self.__root = ttk.Window(themename="superhero", screenName=":0.0")
-        # self.__root.configure(background="#000")
-        self.__root.title("Tyefi")
-        self.__root.geometry("1024x600")
-        self.__root.attributes('-zoomed', True)
-        self.__root.attributes("-fullscreen", True)
-        self.__current_scene = None
-        self.__scenes: dict[str, TyefiScene] = {}
-        self.__screen_width = self.__root.winfo_screenwidth()
-        self.__screen_height = self.__root.winfo_screenheight()
         self.__toast_count = 0
         self.__idle_tasks_timer = Stopwatch(duration=self.IDLE_TASK_UPDATE_INTERVAL, repeat=True)
         self.__user_tasks_timer = Stopwatch(duration=self.USER_TASK_UPDATE_INTERVAL, repeat=True)
@@ -128,14 +119,29 @@ class TyefiUI:
         try:
             self.__last_volume = self.__dsprest.get_volume()
         except Exception as ex:
-            error(f"Failed to get initial volume: {ex}", ex)
+            self.log.error(f"Failed to get initial volume: {ex}", ex)
             self.__last_volume = None
         try:
             self.__last_muted = self.__dsprest.get_mute()
         except Exception as ex:
-            error(f"Failed to get initial mute state: {ex}", ex)
+            self.log.error(f"Failed to get initial mute state: {ex}", ex)
             self.__last_muted = False
+            
+        if os.environ.get('DISPLAY','') == '':
+            self.log.warn('no display found. Using :0.0')
+            os.environ.__setitem__('DISPLAY', ':0.0')
 
+        self.__current_scene = None
+        self.__scenes: dict[str, TyefiScene] = {}
+        
+        self.__root = ttk.Window(themename="superhero", screenName=":0.0")
+        self.__root.title("Tyefi")
+        self.__root.geometry("1024x600")
+        self.__root.attributes('-zoomed', True)
+        self.__root.attributes("-fullscreen", True)
+        self.__screen_width = self.__root.winfo_screenwidth()
+        self.__screen_height = self.__root.winfo_screenheight()
+        
         self.__style = ttk.Style()
         # self.__style.configure('.', font=('Helvetica', 20))
         self.__style.configure('TNotebook.Tab', font=('Helvetica', 32), padding_x=30, padding_y=30)
@@ -143,7 +149,6 @@ class TyefiUI:
         self.__tabs = ttk.Notebook(self.__root)
         self.__tabs.pack(fill=tk.BOTH, expand=True)
         self.__tabs.bind("<<NotebookTabChanged>>", self.__on_tab_changed)
-
 
     @property
     def root(self):
@@ -158,6 +163,11 @@ class TyefiUI:
     def screen_height(self):
         """Get the height of the screen."""
         return self.__screen_height
+
+    @property
+    def log(self):
+        """Get the LogWriter instance associated with this UI."""
+        return self.__log
 
     @property
     def dspschema(self) -> DspSchema:
@@ -189,7 +199,7 @@ class TyefiUI:
         self.__toast_count -= 1
         if self.__toast_count < 0:
             self.__toast_count = 0
-        info(f"Toast notification elapsed, remaining: {self.__toast_count}")
+        self.log.info(f"Toast notification elapsed, remaining: {self.__toast_count}")
     
     def toast(self, title: str, message: str, duration: float = 5.0, alert: bool = False, position: tuple[int, int, str] = None, bootstyle: str = "info", icon: str = None):
         """Display a toast notification."""
@@ -209,45 +219,45 @@ class TyefiUI:
 
     def __change_current_scene(self, new_scene: TyefiScene):
         if new_scene is None:
-            error("Cannot change to None scene.")
+            self.log.error("Cannot change to None scene.")
             return
         if self.__current_scene == new_scene:
-            warn(f"Scene {new_scene.name} is already the current scene. No change made.")
+            self.log.warn(f"Scene {new_scene.name} is already the current scene. No change made.")
             return
         
         if self.__current_scene is not None:
             if self.__current_scene.state == TyefiSceneState.ACTIVE:
                 self.__current_scene.change_state(TyefiSceneState.INACTIVE)
-                info(f"Deactivating current scene: {self.__current_scene.name}")
+                self.log.info(f"Deactivating current scene: {self.__current_scene.name}")
             else:
-                warn(f"Current scene {self.__current_scene.name} is not active, cannot deactivate.")
+                self.log.warn(f"Current scene {self.__current_scene.name} is not active, cannot deactivate.")
         
         self.__current_scene = new_scene
         if self.__current_scene.state.value < TyefiSceneState.ACTIVE.value:
             self.__current_scene.change_state(TyefiSceneState.ACTIVE)
-            info(f"Activating scene: {self.__current_scene.name}")
+            self.log.info(f"Activating scene: {self.__current_scene.name}")
         
     def __on_tab_changed(self, event):
         current_tab_index = self.__tabs.index("current")
         current_tab_name = self.__tabs.tab(current_tab_index, "text")
         if current_tab_name in self.__scenes:
             new_scene = self.__scenes[current_tab_name]
-            info(f"tab changed to scene: {self.__current_scene.name}")
+            self.log.info(f"tab changed to scene: {new_scene.name}")
             self.load_scene(new_scene)
         else:
-            error(f"Current tab {current_tab_name} is not a registered scene. current_scene= {self.__current_scene.name if self.__current_scene else 'None'}")
+            self.log.error(f"Current tab {current_tab_name} is not a registered scene. current_scene= {self.__current_scene.name if self.__current_scene else 'None'}")
 
     def register_scene(self, scene: TyefiScene):
         if scene.name in self.__scenes:
-            error(f"Scene with name {scene.name} already registered.")
+            self.log.error(f"Scene with name {scene.name} already registered.")
             return False
         else:
             self.__scenes[scene.name] = scene
             self.__tabs.add(scene, text=scene.name)
-            info(f"Registered scene: {scene.name}")
+            self.log.info(f"Registered scene: {scene.name}")
 
             if scene.state.value > TyefiSceneState.UNREGISTERED.value:
-                warn(f"Scene {scene.name} is already past a registered state: {scene.state.name}.")
+                self.log.warn(f"Scene {scene.name} is already past a registered state: {scene.state.name}.")
             else:
                 scene.change_state(TyefiSceneState.REGISTERED)
             return True
@@ -256,20 +266,20 @@ class TyefiUI:
         if scene_name in self.__scenes:
             self.load_scene(self.__scenes[scene_name])
         else:
-            error(f"Scene {scene_name} not found in registered scenes.")
+            self.log.error(f"Scene {scene_name} not found in registered scenes.")
         
     def load_scene(self, scene: TyefiScene):
         """Load a scene into the UI and immediately show it."""
         # if self.__current_scene:
         #     self.__current_scene.destroy()
         if not scene.name in self.__scenes:
-            warn(f"Scene {scene.name} was not registered before loading, call register_scene() first. registering now.")
+            self.log.warn(f"Scene {scene.name} was not registered before loading, call register_scene() first. registering now.")
             if not self.register_scene(scene):
-                error(f"Failed to register scene {scene.name}. Cannot load it.")
+                self.log.error(f"Failed to register scene {scene.name}. Cannot load it.")
                 return
 
         if scene.state.value < TyefiSceneState.LOADED.value:
-            info("loading scene: " + scene.name)
+            self.log.info("loading scene: " + scene.name)
             scene.create_widgets()
             scene.change_state(TyefiSceneState.LOADED)
 
@@ -279,19 +289,19 @@ class TyefiUI:
         
     def __process_events(self):        
         if self.__current_scene is None:
-            warn("No current scene to handle event.")
+            self.log.warn("No current scene to handle event.")
         
         event = self.__event_mgr.get_next_event()
         while event is not None:
             try:
-                info(f"Handling event: {event}")
+                self.log.info(f"Handling event: {event}")
                 if event.event_id == TyefiEvents.VOLUME_CHANGED:
                     volume: VolumeValues = event.get("volume")
                     if volume is None:
-                        error("Volume changed event received with no volume data.")
+                        self.log.error("Volume changed event received with no volume data.")
                         volume = self.__dsprest.get_volume(VolumeFormat.ALL)
                         if volume is None:
-                            error("Failed to get current volume after volume changed event.")
+                            self.log.error("Failed to get current volume after volume changed event.")
                     self.__last_volume = volume
                 elif event.event_id == TyefiEvents.MUTE_CHANGED:
                     mute: bool = event.get_or_fail("is_muted")
@@ -299,24 +309,24 @@ class TyefiUI:
                 
                 
                 if len(self.__scenes) == 0:
-                    error("No registered scenes to handle events.")
+                    self.log.error("No registered scenes to handle events.")
                 else:                
                     handled = False
                     for scene in self.__scenes.values():
                         if event.event_id in scene.subscribed_events:
                             if scene.handle_event(event):
                                 handled = True
-                                info(f"Event {event.event_id} handled by scene: {scene.name}")
+                                self.log.info(f"Event {event.event_id} handled by scene: {scene.name}")
                     if not handled:
-                        warn(f"Event {event.event_id} not handled by any scene.")
+                        self.log.warn(f"Event {event.event_id} not handled by any scene.")
             except Exception as ex:
-                error(f"An error occurred while handling event {event}: {ex}", ex)
+                self.log.error(f"An error occurred while handling event {event}: {ex}", ex)
             finally:
                 event = self.__event_mgr.get_next_event()
         
     def __send_ping(self):
         """Send a ping message to the SERVICE to keep it alive."""
-        info("Sending ping to SERVICE...")
+        self.log.info("Sending ping to SERVICE...")
         self.__ipc.publish(TyefiEventArgs(TyefiEventClient.SERVICE, TyefiEvents.PING))
         
     def run(self):
@@ -342,7 +352,7 @@ class TyefiUI:
                         for action in list(self.__timed_actions):
                             action.update()
                             if action.is_expired:
-                                info(f"Removing expired TimedAction: {action.name}")
+                                self.log.info(f"Removing expired TimedAction: {action.name}")
                                 self.__timed_actions.remove(action)
                                                         
                     if self.__idle_tasks_timer.update(now):
@@ -355,12 +365,12 @@ class TyefiUI:
                     time.sleep(0.01)
                     now = time.monotonic()
                 except KeyboardInterrupt:
-                    info("Keyboard interrupt received, shutting down TyefiUI...")
+                    self.log.info("Keyboard interrupt received, shutting down TyefiUI...")
                     break
                 except Exception as ex:
-                    error(f"An error occurred within TyefiUI main loop: {ex}", ex)
+                    self.log.error(f"An error occurred within TyefiUI main loop: {ex}", ex)
         except Exception as ex:
-            error(f"An error occurred outside TyefiUI main loop: {ex}", ex)
+            self.log.error(f"An error occurred outside TyefiUI main loop: {ex}", ex)
         finally:
             self.quit()
             
@@ -372,20 +382,20 @@ class TyefiUI:
             try:
                 self.__ipc.publish(TyefiEventArgs(self.__client_id, TyefiEvents.UI_EXIT))
             except Exception as ex:
-                error(f"Failed to publish UI_EXIT event: {ex}", ex)
+                self.log.error(f"Failed to publish UI_EXIT event: {ex}", ex)
             
             try:
                 self.__ipc.shutdown()
             except Exception as ex:
-                error(f"Failed to shutdown IPC: {ex}", ex)
+                self.log.error(f"Failed to shutdown IPC: {ex}", ex)
             
             try:
                 self.__root.destroy()
             except Exception as ex:
-                error(f"Failed to destroy root window: {ex}", ex)
-            info("TyefiUI has been quit successfully.")
+                self.log.error(f"Failed to destroy root window: {ex}", ex)
+            self.log.info("TyefiUI has been quit successfully.")
         else:
-            warn("TyefiUI is not running, nothing to quit.")
+            self.log.warn("TyefiUI is not running, nothing to quit.")
             
         
         
