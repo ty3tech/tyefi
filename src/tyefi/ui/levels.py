@@ -1,5 +1,6 @@
 from tyefi.__init__ import *
 from tyefi.ui.__init__ import *
+from tyefi.ui.mixer import *
 from tyefi.ui.main import *
 from tkinter import Canvas
 import ttkbootstrap as ttk

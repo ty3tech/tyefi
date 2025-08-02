@@ -89,11 +89,14 @@ class DspModuleField:
         self.__default_value = default_value
     
     def add_prop(self, prop_name: str, default_value):
-        if prop_name in self.__props:
+        existing = self.__props.get(prop_name)
+        
+        if existing is not None:
             error(f"Prop {prop_name} already exists in field {self.field_name}")
             return
         prop = DspModuleFieldProp(self, prop_name, default_value)
         self.__props[prop_name] = prop
+        setattr(self, prop_name, default_value)
 
     def __repr__(self):
         return f"DspModuleField(field_name={self.field_name}, default_value={self.default_value}, props={self.props})"
@@ -114,7 +117,7 @@ class DspParamType(Enum):
 #     <Data>0x00, 0x00, 0x00, 0x00, </Data>
 # </ModuleParameter>
 class DspModuleParam:
-    def __init__(self, parent: "DspModuleChannel", name: str, type_: str, address: int, value: float, size: int, data: list[int]):
+    def __init__(self, parent: "DspModuleChannel", name: str, type_: str, address: int, value: float, size: int, data: list[int], fields: dict[str, DspModuleField] = None):
         self.__parent = parent
         self.name = name
         self.type = type_
@@ -122,10 +125,17 @@ class DspModuleParam:
         self.value = value
         self.size = size
         self.data = data
+        self.fields: dict[str, DspModuleField] = fields if fields is not None else {}
     
     @property
     def parent(self):
         return self.__parent
+    
+    def apply_fields(self, fields: dict[str, DspModuleField]):
+        # TODO what else to do here?
+        self.fields = fields
+        for key in fields:
+            setattr(self, key, fields[key])
         
     def __eq__(self, value):
         if isinstance(value, DspModuleParam):
@@ -145,7 +155,7 @@ class DspModuleChannel:
         self.detailed_name = detailed_name
         self.description = description
         self.params: dict[str, DspModuleParam] = {}
-        self.fields: dict[str, DspModuleField] = {}
+        self.__param_fields: list[dict[str, DspModuleField]] = []
         
         # <Description>Multi-Channel - Single Precision( 16 ) : 
         # Frequency`lock[ False ],
@@ -163,17 +173,23 @@ class DspModuleChannel:
 
         if cnt_start > 0:
             # last_paren = self.description.rfind("(", 0, cnt_start)
-            self.description = self.description[:cnt_start].strip()
             
             cnt_end = description.find(")", cnt_start)
             cnt_str = description[cnt_start + 1:cnt_end].strip()
             self.ch_count = int(cnt_str)
+            self.description = self.description[:cnt_end + 1].strip()
 
         fields_start = description.find(":")
         fields_str = description[fields_start + 1:].strip()
         fields = [field.strip() for field in fields_str.split(",")]
+        prev_field_name = None
+        prev_ch = None
+        ifield = 0
+        ch_fields: dict[str, DspModuleField] = {}
         
         for i, field in enumerate(fields):
+            ich = i // self.ch_count
+                        
             if field:
                 parts = field.split("[")
                 field_name = parts[0].strip()
@@ -193,27 +209,52 @@ class DspModuleChannel:
                             try:
                                 default_value = bool(default_value)
                             except ValueError:
-                                warning(f"Invalid default value '{default_value}' for field '{field_name}' in module {self.cell_name}. Keeping as string.")
-                
-                dsp_field: DspModuleField = self.fields.get(field_name)
+                                warning(f"Invalid default value '{default_value}' for field '{field_name}' in module {self.parent.name}. Keeping as string.")
                 
                 prop_name = None
                 if "`" in field_name:
                     field_name, prop_name = field_name.split("`", 1)
                     
-                if prop_name is not None:
-                    if dsp_field is None:
-                        dsp_field = DspModuleField(i, field_name)
+                if ich >= len(self.__param_fields):
+                    # New channel, reset the field index
+                    ifield = 0
+                    prev_ch = ich
+                    self.__param_fields.append(ch_fields)
+                    ch_fields = {}
                     
-                    dsp_field.add_prop(prop_name, default_value)
-                else:
-                    if dsp_field is None:
-                        dsp_field = DspModuleField(i, field_name, default_value)
+                # if field_name != prev_field_name:
+                #     # Check if the field already exists in the current channel's param fields
+                #     if len(self.__param_fields) <= ich:
+                #         self.__param_fields.append({})
+                    
+                dsp_field = ch_fields.get(field_name, None)
+                
+                if dsp_field is None:
+                    # info(f"{self.parent.name}: processing channel {ich} in module {self.__parent.name}.")
+                    dsp_field = DspModuleField(ifield, field_name)
+                    ch_fields[field_name] = dsp_field
+                    ifield += 1
+                #     info(f"{self.parent.name}: created new field '{field_name}[{ifield}]' for prop '{prop_name}' on channel {ich} in module {self.__parent.name}.")
+                # else:
+                #     info(f"{self.parent.name}: using existing field '{field_name}[{ifield}]' for prop '{prop_name}' on channel {ich} in module {self.__parent.name}.")
+                    
+                # if len(self.__param_fields) <= ich:
+                #     info(f"    {self.parent.name}: creating new field '{field_name}[{ifield}]' for prop '{prop_name}' on channel {ich} in module {self.__parent.name}.")
+                #     dsp_field = DspModuleField(len(self.__param_fields), field_name)
+                #     self.__param_fields.append(dsp_field)
+                # else:
+                #     info(f"    {self.parent.name}: using existing field '{field_name}[{ifield}]' for prop '{prop_name}' on channel {ich} in module {self.__parent.name}.")
+                #     dsp_field: DspModuleField = self.__param_fields[ich]
+                    
+                if dsp_field is not None:
+                    if prop_name is not None:
+                        dsp_field.add_prop(prop_name, default_value)
                     else:
                         dsp_field.set_default_value(default_value)
-
-                if not dsp_field.field_name in self.fields:
-                    self.fields[field_name] = dsp_field
+                else:
+                    raise ValueError(f"Invalid field in Algorithm description: '{field}' in {self.__parent.name}.")
+                
+                prev_field_name = field_name
             else:
                 error(ValueError(f"Invalid field in Algorithm description: '{field}' in {self.__parent.name}."))
 
@@ -222,6 +263,12 @@ class DspModuleChannel:
         return self.__parent
 
     def add_param(self, param: DspModuleParam):
+        if param is None:
+            error(ValueError(f"Cannot add None parameter to module {self.__parent.name}."))
+            return
+        
+        iparam = len(self.params)
+        
         if param.name in self.params:
             existing = self.params[param.name]
             
@@ -231,6 +278,11 @@ class DspModuleChannel:
                 warning(f"Parameter {param.name} in module {self.__parent.name} already exists with the same type and address. Ignoring new param.")
         else:
             self.params[param.name] = param
+            
+        if iparam < len(self.__param_fields):
+            param.apply_fields(self.__param_fields[iparam])
+            
+        
 
 
 # <Module>
@@ -266,6 +318,10 @@ class DspModule:
     @property
     def channels(self):
         return self.__channels
+    
+    @property
+    def ch_count(self):
+        return len(self.__channels)
 
     def add_channel(self, ch: DspModuleChannel):
         if ch.name in self.__channels:
