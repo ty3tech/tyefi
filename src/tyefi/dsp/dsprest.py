@@ -1,6 +1,8 @@
 import json
 from tyefi.__init__ import *
 from tyefi.dsp.schema import DspSchema
+from .biquad import *
+from .filters import *
 import requests as req
 
 
@@ -354,3 +356,5 @@ class DspRest:
         
         return self.write_memory(mute_param.address, data=[1 if mute else 0])
     
+    def set_filter(self, addr: int, filter: Filter):
+        pass

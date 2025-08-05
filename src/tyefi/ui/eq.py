@@ -79,11 +79,11 @@ class EqScene(TyefiScene):
         self.__mixer: Mixer = None
         
         dsp_mod = self.dspschema.find_module(eq_target)
-        ch = dsp_mod.channels["ALG0"]
         if dsp_mod is None:
             raise ValueError(f"Invalid EQ target: {eq_target}")
         
-        self.log.info(f"EQ mod contains {len(ch.params)} parameters and {ch.ch_count} fields.")
+        self.__algo = dsp_mod.algos["ALG0"]
+
         
     def create_widgets(self):
         self.__mixer = Mixer(self)
@@ -99,8 +99,25 @@ class EqScene(TyefiScene):
         # spdif_eq.spdif1_eq
         # spdif_eq.spdif2_eq
         
+        for ch in self.__algo.channels:
+            filter: DspFilterChannel = ch
+            # if filter.filter_type == DspFilterType.GENERAL_HP_LP_BP_BS:
+                # if filter.gen_type == DspGeneralFilterType.LOWPASS:
+            self.__mixer.add_channel(ch.name, [
+                    MixerKnobParams(f"{filter.name}_freq", meter_params=MeterParams(
+                        bootstyle=ttk.SUCCESS, arcrange=(20, 20000), arcoffset=90, 
+                        amounttotal=20000, stepsize=1, amount_used=filter.get_field_float("Frequency1"),
+                        textright="Hz")
+                    ), 
+                    MixerSliderParams(f"{filter.name}_gain", unit="dB", scale_params=ScaleParams(
+                        from_=-10, to=10, value=filter.get_field_float("Gain"))
+                    ),
+                    MixerKnobParams(f"{filter.name}_q", meter_params=MeterParams(
+                        arcrange=(0.0, 10), stepsize=0.01, value=filter.get_field_float("Q"))
+                    ),
+                    # MixerControlParams(f"{filter.name}_active", MixerControlType.TOGGLE, value=filter.get_field_bool("Active1"))
+                ]
+            )
+            
         
         
-        self.__mixer.add_channel()
-        
-        added = self.__mixer.add_bands(level_params, MixerParamType.VOLUME)

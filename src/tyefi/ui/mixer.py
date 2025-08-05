@@ -1,3 +1,4 @@
+from typing import Literal, Callable
 from tyefi.__init__ import *
 from tyefi.ui.main import *
 import ttkbootstrap as ttk
@@ -110,6 +111,25 @@ class MixerParamType(Enum):
     LIMITER = "limiter"
     CHANNEL = "channel"
     GENERIC = "generic"
+    
+
+class MixerUnit(Enum):
+    NONE = "none"
+    DB = "dB"
+    PERCENT = "%"
+    HERTZ = "Hz"
+    KILOHERTZ = "kHz"
+    
+    @staticmethod
+    def from_param_type(param_type: MixerParamType) -> "MixerUnit":
+        if param_type == MixerParamType.VOLUME or param_type == MixerParamType.GAIN:
+            return MixerUnit.PERCENT
+        elif param_type == MixerParamType.EQ:
+            return MixerUnit.HERTZ
+        elif param_type == MixerParamType.COMPRESSOR or param_type == MixerParamType.LIMITER:
+            return MixerUnit.DB
+        else:
+            return MixerUnit.NONE
 
 
 class DspParamRef:
@@ -117,16 +137,75 @@ class DspParamRef:
         self.module_name = module_name
         self.param_name = param_name
         self.max_results = max_results
+        
+        
+class MeterParams:
+    def __init__(self,
+            bootstyle=DEFAULT, arcrange=None, arcoffset=None, amounttotal=100,
+            amountused=0, amountformat="{:.0f}", wedgesize=0, metersize=200, metertype=FULL,
+            meterthickness=10, showtext=True, interactive=False, stripethickness=0, textleft=None,
+            textright=None, textfont="-size 20 -weight bold", subtext=None, subtextstyle=DEFAULT,
+            subtextfont="-size 10", stepsize=1, **kwargs):
+        self.bootstyle = bootstyle
+        self.arcrange = arcrange
+        self.arcoffset = arcoffset
+        self.amounttotal = amounttotal
+        self.amountused = amountused
+        self.amountformat = amountformat
+        self.wedgesize = wedgesize
+        self.metersize = metersize
+        self.metertype = metertype
+        self.meterthickness = meterthickness
+        self.showtext = showtext
+        self.interactive = interactive
+        self.stripethickness = stripethickness
+        self.textleft = textleft
+        self.textright = textright
+        self.textfont = textfont
+        self.subtext = subtext
+        self.subtextstyle = subtextstyle
+        self.subtextfont = subtextfont
+        self.stepsize = stepsize
+        self.kwargs = kwargs
+
+
+class ScaleParams:
+    def __init__(self,
+            bootstyle=DEFAULT, class_: str = "", command: str | Callable = None,
+            cursor = "", from_: float = 0, length = 100, name: str = None,
+            orient: Literal['horizontal', 'vertical'] = "horizontal", state: str = None,
+            style: str = "", takefocus=None, to: float = 1, value: float = 0,
+            variable: ttk.IntVar | ttk.DoubleVar = None, **kwargs):
+        self.bootstyle = bootstyle
+        self.class_ = class_
+        self.command = command
+        self.cursor = cursor
+        self.from_ = from_
+        self.length = length
+        self.name = name
+        self.orient = orient
+        self.state = state
+        self.style = style
+        self.takefocus = takefocus
+        self.to = to
+        self.value = value
+        self.variable = variable
+        self.kwargs = kwargs
 
 
 class MixerControlParams:
-    def __init__(self, name: str, ctrl_type: MixerControlType, dsp_param: DspModuleParam | DspParamRef, param_type: MixerParamType, size: int = None, on_change: callable = None, **kwargs):
+    def __init__(self, ctrl_type: MixerControlType, name: str = None, dsp_param: DspModuleParam | DspParamRef = None, 
+                 param_type: MixerParamType = MixerParamType.GENERIC, size: int = None, on_change: callable = None, 
+                 unit: MixerUnit = MixerUnit.NONE, frame_params: dict = None, **kwargs):
         self.ctrl_type = ctrl_type
         self.dsp_param = dsp_param
         self.param_type = param_type
         self.name = name
         self.on_change = on_change
         self.size = size
+        self.frame_params = frame_params
+        self.unit = unit
+        self.kwargs = kwargs
 
         if kwargs is not None and len(kwargs) > 0:
             for key in kwargs:
@@ -134,6 +213,9 @@ class MixerControlParams:
         
     def extract_dsp_params(self, schema: DspSchema) -> list[DspModuleParam]:
         """Extract DSP parameters from the schema based on the provided references."""
+        if self.dsp_param is None:
+            return []
+        
         if isinstance(self.dsp_param, DspModuleParam):
             return [self.dsp_param]
         elif isinstance(self.dsp_param, DspParamRef):
@@ -152,14 +234,15 @@ class MixerChannelParams:
 class MixerControl(ttk.Frame):
     def __init__(self, channel: "MixerChannel", ctrl_type: MixerControlType, dsp_param: DspModuleParam, param_type: MixerParamType, name:str=None, 
                  on_change: callable=None, use_dsp_param_value=False, log: LogWriter = None, get_param_value: callable=None, 
-                 init_args: dict = None, pack_args: dict = None, channel_index: int = None):
-        super().__init__(channel, **(init_args if init_args else {}))
+                 size: int = None, pack_args: dict = None, channel_index: int = None, unit: MixerUnit = MixerUnit.NONE, frame_params: dict = None):
+        super().__init__(channel, **frame_params)
         self.__channel = channel
         self.__dsp_param = dsp_param
         self.__param_type = param_type
         self.__on_change_handler = on_change
         self.__name = name if name else self.dsp_param.parent.parent.name #.replace("_", " ").title()
         self._value = None
+        self.__size = size
         
         if channel_index is not None:
             self.__name = f"{self.__name}_{channel_index}"
@@ -187,6 +270,8 @@ class MixerControl(ttk.Frame):
             self.__value_var = ttk.DoubleVar(self, value=self.value, name=self.name)
         elif ctrl_type == MixerControlType.OPTIONS:
             self.__value_var = ttk.IntVar(self, value=self.value, name=self.name)
+        elif ctrl_type == MixerControlType.BUTTON or ctrl_type == MixerControlType.TOGGLE:
+            self.__value_var = ttk.BooleanVar(self, value=self.value, name=self.name)
         else:
             raise ValueError(f"Unsupported control type: {ctrl_type}")
         
@@ -233,6 +318,10 @@ class MixerControl(ttk.Frame):
         return self.__value_var
     
     @property
+    def size(self):
+        return self.__size if self.__size is not None else 0
+    
+    @property
     def ui(self):
         return self.mixer.ui
 
@@ -273,16 +362,44 @@ class MixerControl(ttk.Frame):
                 warn(f"Failed to write DSP value {new_value} to {self.dsp_param.name}: {ex}")
     
 
+def get_one(*args):
+    """Get the first non-None argument."""
+    if args is None:
+        return None
+    
+    for arg in args:
+        if arg is not None:
+            return arg
+    return None
 
-class MixerKnob(ttk.Frame):
-    def __init__(self, parent: "Mixer", dsp_param: DspModuleParam, param_type: MixerParamType, name:str=None, on_change: callable=None):
-        super().__init__(parent)
-        self.__parent = parent
-        self.__type = param_type
-        self.__dsp_param = dsp_param
-        self._value = dsp_param.value
-        self.__on_change_handler = on_change
-        self.__name = name if name else self.dsp_param.parent.parent.name.replace("_", " ").title()
+
+class MixerKnob(MixerControl):
+    DEFAULT_SIZE = 50
+    STYLE_NAME_VOLUME = "slider_volume"
+    STYLE_NAME_EQ = "slider_eq"
+    STYLE_NAME_LIMITER = "slider_limit"
+    STYLE_NAME_GAIN = "slider_gain"
+    STYLE_NAME_COMPRESSOR = "slider_comp"
+    STYLE_NAME_GENERIC = "slider_generic"
+    CUSTOM_STYLE: ttk.Style = None
+    
+    def __init__(self, parent: "Mixer", dsp_param: DspModuleParam = None, param_type: MixerParamType = MixerParamType.GENERIC, 
+                 name:str=None, on_change: callable=None, size: int = None, min_value = 0.0, max_value = 1.0, unit: MixerUnit = MixerUnit.NONE, 
+                 meter_params = MeterParams(), frame_params: dict = None):
+        super().__init__(parent, MixerControlType.KNOB, dsp_param, param_type, name=name, on_change=on_change, size=size, frame_params = frame_params)
+        self.__min_value = min_value
+        self.__max_value = max_value
+
+        self.__meter = ttk.Meter(self, 
+                                 bootstyle=self.getvar("bootstyle"),
+                                 metersize=size if size else MixerKnob.DEFAULT_SIZE, 
+                                 variable=self.value_var,
+                                 interactive=True,
+                                 arcrange=(self.min_value, self.max_value),
+                                 amountused=self.value,
+                                 amounttotal=self.max_value,
+                                **meter_params.__dict__)
+        self.__meter.pack(side=TOP, fill=BOTH, expand=True)
 
     @property
     def dsp_param(self):
@@ -291,15 +408,42 @@ class MixerKnob(ttk.Frame):
     @property
     def value(self):
         return self._value
+    
+    @property
+    def name(self):
+        return self.__name
+    
+    @property
+    def min_value(self):
+        return self.__min_value
+    
+    @property
+    def max_value(self):
+        return self.__max_value
+
+
+class MixerKnobParams(MixerControlParams):
+    def __init__(self, name: str = None, dsp_param: DspModuleParam = None, param_type: MixerParamType = MixerParamType.GENERIC, 
+                size: int = None, on_change: callable = None, unit: MixerUnit = MixerUnit.NONE,  frame_params: dict = None, 
+                meter_params: MeterParams = MeterParams()):
+        super().__init__(MixerControlType.KNOB, name=name, dsp_param=dsp_param, param_type=param_type, size=size, on_change=on_change, frame_params=frame_params)
+        self.meter_params = meter_params
+
+
+
+
 
 class MixerOptions(MixerControl):
     def __init__(self, channel: "MixerChannel", dsp_param: DspModuleParam, options: list[tuple[str,int]], name:str=None, on_change: callable=None,
-                 use_param_value=False):
-        super().__init__(channel, MixerControlType.OPTIONS, dsp_param, MixerParamType.CHANNEL, name=name, on_change=on_change, use_dsp_param_value=use_param_value)
+                 use_param_value=False, unit: MixerUnit = MixerUnit.NONE, frame_params: dict = None):
+        super().__init__(channel, MixerControlType.OPTIONS, dsp_param, MixerParamType.CHANNEL, name=name, on_change=on_change, 
+                         use_dsp_param_value=use_param_value, unit=unit, frame_params=frame_params)
 
         for opt in options:
             radio = ttk.Radiobutton(self, bootstyle="toolbutton", state="", text=opt[0], value=opt[1], variable=self.value_var, var=self.value_var)
             radio.pack(side=TOP, fill=X, padx=10, pady=5)
+            
+
             
 
 class MixerSlider(MixerControl):
@@ -313,11 +457,10 @@ class MixerSlider(MixerControl):
     CUSTOM_STYLES: dict[str, ttk.Style] = {}
     CUSTOM_STYLE: ttk.Style = None
     
-    def __init__(self, channel: "MixerChannel", dsp_param: DspModuleParam, param_type: MixerParamType, name:str=None, on_change: callable=None, 
-                 increase_dir_up=True, length=350, use_param_value=False, channel_index = None):
+    def __init__(self, channel: "MixerChannel", dsp_param: DspModuleParam = None, param_type: MixerParamType = MixerParamType.GENERIC, name:str=None, on_change: callable=None, 
+                 increase_dir_up=True, size=350, use_param_value=False, channel_index = None, frame_params: dict = None, scale_params: dict = None):
         super().__init__(channel, MixerControlType.SLIDER, dsp_param, param_type, name=name, on_change=on_change, 
-                         use_dsp_param_value=use_param_value, get_param_value=self.__get_param_value, channel_index=channel_index)
-        
+                         use_dsp_param_value=use_param_value, get_param_value=self.__get_param_value, size=size, channel_index=channel_index, frame_params=frame_params)
         self.__increase_dir_up = increase_dir_up
 
         # header label
@@ -338,12 +481,13 @@ class MixerSlider(MixerControl):
         self.__scale = ttk.Scale(
             master=self,
             orient=VERTICAL,
-            length=length,
+            length=size,
             style=style_name,
             from_=1.0 if self.__increase_dir_up else 0,
             to=0.0 if self.__increase_dir_up else 1.0,
             variable=self.value_var,
             bootstyle=bootstyle,
+            **scale_params
         )
         self.__scale.pack()
 
@@ -368,6 +512,18 @@ class MixerSlider(MixerControl):
     
     def get_style_name(self):
         return "mixer_slider"
+    
+
+class MixerSliderParams(MixerControlParams):
+    def __init__(self, dsp_param: DspModuleParam = None, param_type: MixerParamType = MixerParamType.GENERIC, name:str=None, on_change: callable=None, 
+                 increase_dir_up=True, size=MixerSlider.DEFAULT_SIZE, use_param_value=False, channel_index = None, unit: MixerUnit = MixerUnit.NONE,
+                 frame_params: dict = None, scale_params: ScaleParams = ScaleParams()):
+        super().__init__(MixerControlType.SLIDER, name=name, dsp_param=dsp_param, param_type=param_type, on_change=on_change, 
+                         increase_dir_up=increase_dir_up, size=size, use_param_value=use_param_value, channel_index=channel_index, frame_params=frame_params)
+        self.increase_dir_up = increase_dir_up
+        self.scale_params = scale_params if scale_params else ScaleParams()
+    
+    
     
     
 class MixerControlRef:
@@ -496,6 +652,11 @@ class Mixer(ttk.Frame):
                     ctrl_sizes.append(40)
                 elif ctrl_params.ctrl_type == MixerControlType.BUTTON:
                     ctrl_sizes.append(40)
+                elif ctrl_params.ctrl_type == MixerControlType.OPTIONS:
+                    ctrl_sizes.append(100)
+                else:
+                    error(f"Unsupported MixerControlType: {ctrl_params.ctrl_type} for parameter {ctrl_params.dsp_param.name}")
+                    return None
         
         ictrl = 0
                     
@@ -503,12 +664,7 @@ class Mixer(ttk.Frame):
             dsp_params = ctrl_params.extract_dsp_params(self.schema)
             
             if not dsp_params:
-                self.log.error(f"No DSP parameters found for channel {name} control {ctrl_params.name}.")
-                return None
-            
-            if dsp_param_count > 0 and len(dsp_params) != dsp_param_count:
-                self.log.error(f"Channel {name} has inconsistent DSP parameters: expected {dsp_param_count}, found {len(dsp_params)} for control {ctrl_params.name}. If a channel has multiple params, they must correspond to the same number of controls, e.g. volume and pan, eq freq and gain, etc.")
-                return None
+                dsp_params = [None]
                 
             dsp_param_count = len(dsp_params)
             ich_index = 0 if dsp_param_count > 1 else None
@@ -516,13 +672,13 @@ class Mixer(ttk.Frame):
             for dsp_param in dsp_params:
                 ctrl: MixerControlRef = None
                 if ctrl_params.ctrl_type == MixerControlType.KNOB:
-                    pass
+                    ctrl = MixerKnob(channel, dsp_param=dsp_param, param_type=ctrl_params.param_type, name=ctrl_params.name, on_change=self.update_value, **ctrl_params.kwargs)
                 elif ctrl_params.ctrl_type == MixerControlType.SLIDER:
-                    ctrl = MixerSlider(channel, dsp_param, ctrl_params.param_type, on_change=self.update_value, length=ctrl_sizes[ictrl] if ctrl_sizes else MixerSlider.DEFAULT_SIZE, channel_index=ich_index)
+                    ctrl = MixerSlider(channel, dsp_param=dsp_param, param_type=ctrl_params.param_type, on_change=self.update_value, size=ctrl_sizes[ictrl] if ctrl_sizes else MixerSlider.DEFAULT_SIZE, channel_index=ich_index, **ctrl_params.kwargs)
                 elif ctrl_params.ctrl_type == MixerControlType.TOGGLE:
                     pass
                 elif ctrl_params.ctrl_type == MixerControlType.OPTIONS:
-                    ctrl = MixerOptions(channel, dsp_param, name=ctrl_params.name, options=ctrl_params.options, on_change=self.update_value, use_param_value=False)
+                    ctrl = MixerOptions(channel, dsp_param=dsp_param, name=ctrl_params.name, options=ctrl_params.options, on_change=self.update_value, use_param_value=False, **ctrl_params.kwargs)
                 elif ctrl_params.ctrl_type == MixerControlType.BUTTON:
                     pass
                 else:
@@ -536,6 +692,11 @@ class Mixer(ttk.Frame):
                         ich_index += 1
                 else:
                     self.log.error(f"Failed to create control for channel {name} with DSP parameter {dsp_param.name}.")
+
+    def add_channels(self, channels: list[MixerChannelParams]):
+        """Add multiple channels to the mixer."""
+        for channel_params in channels:
+            self.add_channel(channel_params.name, channel_params.dsp_params)
 
     def update_value(self, ctrl: MixerControl):
         param = ctrl.dsp_param
