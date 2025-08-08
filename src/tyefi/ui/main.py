@@ -232,18 +232,47 @@ class TyefiUI:
             else:
                 self.log.warn(f"Current scene {self.__current_scene.name} is not active, cannot deactivate.")
         
-        self.__current_scene = new_scene
-        if self.__current_scene.state.value < TyefiSceneState.ACTIVE.value:
-            self.__current_scene.change_state(TyefiSceneState.ACTIVE)
-            self.log.info(f"Activating scene: {self.__current_scene.name}")
+        ix = self.__tabs.index(new_scene)
+        if ix >= 0:
+            current_tab_index = self.__tabs.index("current")
+            if current_tab_index != ix:
+                self.log.info(f"Changing current scene to: {new_scene.name} at index {ix}")
+                self.__tabs.select(ix)
+            else:
+                self.log.info(f"Scene {new_scene.name} is already the current scene at index {ix}. No change made.")
+        else:
+            self.log.error(f"Scene {new_scene.name} not found in tabs, cannot change current scene.")
+            return
         
-    def __on_tab_changed(self, event):
+        # self.__current_scene = new_scene
+        # if self.__current_scene.state.value < TyefiSceneState.ACTIVE.value:
+        #     self.__current_scene.change_state(TyefiSceneState.ACTIVE)
+        #     self.log.info(f"Activating scene: {self.__current_scene.name}")
+        
+    def __on_tab_changed(self, *args):
         current_tab_index = self.__tabs.index("current")
         current_tab_name = self.__tabs.tab(current_tab_index, "text")
         if current_tab_name in self.__scenes:
             new_scene = self.__scenes[current_tab_name]
-            self.log.info(f"tab changed to scene: {new_scene.name}")
-            self.load_scene(new_scene)
+            
+            if self.__current_scene is not None and self.__current_scene.name == new_scene.name:
+                self.log.info(f"Current scene {self.__current_scene.name} is already the selected scene. No change made.")
+                return
+            
+            self.log.info(f"tab changed to index={current_tab_index}, scene: {new_scene.name}")
+            # self.load_scene(new_scene)
+            self.__current_scene = new_scene
+
+            if new_scene.state.value < TyefiSceneState.LOADED.value:
+                self.log.info("loading scene: " + new_scene.name)
+                new_scene.create_widgets()
+                new_scene.change_state(TyefiSceneState.LOADED)
+            
+            if self.__current_scene.state.value < TyefiSceneState.ACTIVE.value:
+                self.log.info(f"Activating scene: {self.__current_scene.name}")
+                self.__current_scene.change_state(TyefiSceneState.ACTIVE)
+                
+            self.__root.update_idletasks()
         else:
             self.log.error(f"Current tab {current_tab_name} is not a registered scene. current_scene= {self.__current_scene.name if self.__current_scene else 'None'}")
 
@@ -278,14 +307,14 @@ class TyefiUI:
                 self.log.error(f"Failed to register scene {scene.name}. Cannot load it.")
                 return
 
-        if scene.state.value < TyefiSceneState.LOADED.value:
-            self.log.info("loading scene: " + scene.name)
-            scene.create_widgets()
-            scene.change_state(TyefiSceneState.LOADED)
-
         self.__change_current_scene(scene)
         
-        self.__root.update_idletasks()
+        # if scene.state.value < TyefiSceneState.LOADED.value:
+        #     self.log.info("loading scene: " + scene.name)
+        #     scene.create_widgets()
+        #     scene.change_state(TyefiSceneState.LOADED)
+        
+        # self.__root.update_idletasks()
         
     def __process_events(self):        
         if self.__current_scene is None:
@@ -388,6 +417,11 @@ class TyefiUI:
                 self.__ipc.shutdown()
             except Exception as ex:
                 self.log.error(f"Failed to shutdown IPC: {ex}", ex)
+            
+            try:
+                self.__root.quit()
+            except Exception as ex:
+                self.log.error(f"Failed to quit root window: {ex}", ex)
             
             try:
                 self.__root.destroy()

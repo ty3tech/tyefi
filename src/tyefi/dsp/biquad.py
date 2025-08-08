@@ -82,6 +82,10 @@ class Biquad():
         else:
             return [self.b0, self.b1, self.b2, self.a1, self.a2]
 
+    def is_empty(self):
+        return (self.a0 == 1 and self.a1 == 0 and self.a2 == 0 and
+                self.b0 == 1 and self.b1 == 0 and self.b2 == 0)
+
     def __str__(self):
         return ("Biquad {} ({},{},{},{},{},{})".format(self.description,
                                                        self.a0, self.a1,

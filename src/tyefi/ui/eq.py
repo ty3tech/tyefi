@@ -7,63 +7,6 @@ import ttkbootstrap as ttk
 from tyefi.dsp.schema import *
 
 
-# <ModuleParameter>
-#     <Name>EQS300MultiS4B2_1</Name>
-#     <Type>FixedPoint</Type>
-#     <Address>547</Address>
-#     <Value>0.994764089584351</Value>
-#     <Size>4</Size>
-#     <Data>0x00, 0xFE, 0xA8, 0xDC, </Data>
-# </ModuleParameter>
-# <ModuleParameter>
-#     <Name>EQS300MultiS4B1_1</Name>
-#     <Type>FixedPoint</Type>
-#     <Address>548</Address>
-#     <Value>-1.98952823877335</Value>
-#     <Size>4</Size>
-#     <Data>0xFE, 0x02, 0xAE, 0x47, </Data>
-# </ModuleParameter>
-# <ModuleParameter>
-#     <Name>EQS300MultiS4B0_1</Name>
-#     <Type>FixedPoint</Type>
-#     <Address>549</Address>
-#     <Value>0.994764089584351</Value>
-#     <Size>4</Size>
-#     <Data>0x00, 0xFE, 0xA8, 0xDC, </Data>
-# </ModuleParameter>
-# <ModuleParameter>
-#     <Name>EQS300MultiS4A2_1</Name>
-#     <Type>FixedPoint</Type>
-#     <Address>550</Address>
-#     <Value>-0.989582777023315</Value>
-#     <Size>4</Size>
-#     <Data>0xFF, 0x02, 0xAA, 0xB4, </Data>
-# </ModuleParameter>
-# <ModuleParameter>
-#     <Name>EQS300MultiS4A1_1</Name>
-#     <Type>FixedPoint</Type>
-#     <Address>551</Address>
-#     <Value>1.98947364091873</Value>
-#     <Size>4</Size>
-#     <Data>0x01, 0xFD, 0x4E, 0x25, </Data>
-# </ModuleParameter>
-# <ModuleParameter>
-#     <Name>EQS300MultiS4B2_2</Name>
-#     <Type>FixedPoint</Type>
-#     <Address>552</Address>
-#     <Value>0</Value>
-#     <Size>4</Size>
-#     <Data>0x00, 0x00, 0x00, 0x00, </Data>
-# </ModuleParameter>
-# <ModuleParameter>
-#     <Name>EQS300MultiS4B1_2</Name>
-#     <Type>FixedPoint</Type>
-#     <Address>553</Address>
-#     <Value>0</Value>
-#     <Size>4</Size>
-#     <Data>0x00, 0x00, 0x00, 0x00, </Data>
-# </ModuleParameter>
-
 class EqScene(TyefiScene):
     EQ_TARGET_MASTER_LEFT = "master_eq.master_eq_left"
     EQ_TARGET_MASTER_RIGHT = "master_eq.master_eq_right"
@@ -84,9 +27,11 @@ class EqScene(TyefiScene):
         
         self.__algo = dsp_mod.algos["ALG0"]
 
-        
+    def __on_filter_param_changed(self, *args):
+        info(f"Filter parameters changed: {args}")
+
     def create_widgets(self):
-        self.__mixer = Mixer(self)
+        self.__mixer = EqMixer(self, self.__algo.channels)
         
         # <Description>Multi-Channel - Single Precision( 16 ) : Frequency`lock[ False ],Gain[ 0 ],Q[ 1 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 7 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 80 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 1 ],BandPassType[ 0 ],Type[ 2 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 3 ],Q[ 1.43 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 120 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 2 ],Q[ 2 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 4 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 200 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 2 ],Q[ 4.8 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 300 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 2 ],Q[ 0.5 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 2 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 150 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 1 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 2 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 100 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 500 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 2 ],ChebyshevType[ 0 ];</Description>
         
@@ -99,25 +44,86 @@ class EqScene(TyefiScene):
         # spdif_eq.spdif1_eq
         # spdif_eq.spdif2_eq
         
+        return
+        
         for ch in self.__algo.channels:
             filter: DspFilterChannel = ch
-            # if filter.filter_type == DspFilterType.GENERAL_HP_LP_BP_BS:
-                # if filter.gen_type == DspGeneralFilterType.LOWPASS:
-            self.__mixer.add_channel(ch.name, [
-                    MixerKnobParams(f"{filter.name}_freq", meter_params=MeterParams(
-                        bootstyle=ttk.SUCCESS, arcrange=(20, 20000), arcoffset=90, 
-                        amounttotal=20000, stepsize=1, amount_used=filter.get_field_float("Frequency1"),
-                        textright="Hz")
+            ch_name = filter.name
+            
+            if filter.filter_type == DspFilterType.GENERAL_HP_LP_BP_BS:
+                if filter.gen_type == DspGeneralFilterType.LOWPASS:
+                    ch_name = "LPF"
+                elif filter.gen_type == DspGeneralFilterType.HIGHPASS:
+                    ch_name = "HPF"
+                elif filter.gen_type == DspGeneralFilterType.BANDPASS:
+                    ch_name = "BPF"
+                elif filter.gen_type == DspGeneralFilterType.BANDSTOP:
+                    ch_name = "BSF"
+                else:
+                    raise ValueError(f"Unsupported general filter type: {filter.gen_type}")
+            elif filter.filter_type == DspFilterType.SHELVING:
+                if filter.shelf_type == DspShelvingFilterType.HIGH_SHELF:
+                    ch_name = "Hi-Shelf"
+                elif filter.shelf_type == DspShelvingFilterType.LOW_SHELF:
+                    ch_name = "Lo-Shelf"
+                else:
+                    raise ValueError(f"Unsupported shelving filter type: {filter.shelf_type}")
+            elif filter.filter_type == DspFilterType.PARAMETRIC:
+                ch_name = "P-EQ"
+            elif filter.filter_type == DspFilterType.PEAKING:
+                ch_name = "P-EQ"
+            elif filter.filter_type == DspFilterType.NOTCH:
+                ch_name = "Notch"
+            elif filter.filter_type == DspFilterType.ALL_PASS:
+                ch_name = f"APF"
+            elif filter.filter_type == DspFilterType.TONE_CONTROL:
+                ch_name = "Tone"
+            else:
+                raise ValueError(f"Unsupported filter type: {filter.filter_type}")
+
+            self.__mixer.add_channel(EqMixerChannel(self.__mixer, ch_name), [
+                MixerKnobParams(
+                    base_params = MixerControlParams(
+                        name=f"freq",
+                        value=filter.get_field_float("Frequency1", 500.0),
+                        on_change=self.__on_filter_param_changed,
+                        unit=MixerUnit.FREQUENCY
+                    ),
+                    meter_params=MeterParams(
+                        bootstyle=ttk.SUCCESS, 
+                        arcoffset=90,
+                        amounttotal=20000, 
+                        stepsize=1, 
+                        amountused=filter.get_field_float("Frequency1"),
+                        textright="Hz"
+                    )
+                ), 
+                MixerSliderParams(
+                    base_params = MixerControlParams(
+                        name=f"gain", 
+                        unit=MixerUnit.DB,
+                        value=filter.get_field_float("Gain", 0.0),
+                        on_change=self.__on_filter_param_changed
+                    ),
+                    scale_params=ScaleParams(
+                        from_=-10, to=10, value=filter.get_field_float("Gain")
+                    ),
+                ),
+                MixerKnobParams(
+                    base_params=MixerControlParams(
+                        name=f"Q",
+                        unit=MixerUnit.NONE,
+                        value=filter.get_field_float("Q", 1.75),
+                        on_change=self.__on_filter_param_changed
                     ), 
-                    MixerSliderParams(f"{filter.name}_gain", unit="dB", scale_params=ScaleParams(
-                        from_=-10, to=10, value=filter.get_field_float("Gain"))
-                    ),
-                    MixerKnobParams(f"{filter.name}_q", meter_params=MeterParams(
-                        arcrange=(0.0, 10), stepsize=0.01, value=filter.get_field_float("Q"))
-                    ),
-                    # MixerControlParams(f"{filter.name}_active", MixerControlType.TOGGLE, value=filter.get_field_bool("Active1"))
-                ]
-            )
+                    meter_params=MeterParams(
+                        stepsize=0.01, 
+                        amountused=filter.get_field_float("Q"),
+                        amountformat="{:.2f}"
+                    )
+                ),
+                # MixerControlParams(f"{filter.name}_active", MixerControlType.TOGGLE, value=filter.get_field_bool("Active1"))
+            ])
             
         
         

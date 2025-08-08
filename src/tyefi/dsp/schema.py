@@ -570,6 +570,12 @@ class DspFilterChannel(DspModuleChannel):
     def shelf_type(self):
         return self.__shelf_type
     
+    def is_filter_enabled(self):
+        if hasattr(self, "FilterEnable") and not self.FilterEnable:
+            return False
+        else:
+            return not self.biquad.is_empty()
+            
     def _apply_field(self, field: DspModuleField):
         if field.name == "GeneralType":
             self.__gen_type = DspGeneralFilterType(field.value)

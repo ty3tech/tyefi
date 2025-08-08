@@ -13,3 +13,6 @@
 [submodule "lib/ty3_pi"]
 	path = lib/ty3_pi
 	url = git@github.com:tye-begotten/ty3_pi.git
+[submodule "lib/audio_dspy"]
+	path = lib/audio_dspy
+	url = git@github.com:tye-begotten/audio_dspy.git

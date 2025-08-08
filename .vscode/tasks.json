@@ -13,6 +13,11 @@
                 "kind": "build",
                 "isDefault": true
             },
+        },
+        {
+            "label": "kill_tyefi_ui",
+            "type": "shell",
+            "command": "${workspaceFolder}/bin/kill_ui.sh tyefi_ui",
         }
     ]
 }

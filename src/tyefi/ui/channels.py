@@ -36,11 +36,11 @@ class ChannelsScene(TyefiScene):
         
         options=[("Left", 0), ("Right", 1), ("Mid", 2), ("Side", 3)]
         
-        added = self.__mixer.add_channel("SPEAKER 1", MixerControlParams(name="SPEAKER 1", ctrl_type=MixerControlType.OPTIONS, dsp_param=DspParamRef("speaker_channel.speaker1_channel", "index"), param_type=MixerParamType.CHANNEL, options=options))
-        added = self.__mixer.add_channel("SPEAKER 2", MixerControlParams(name="SPEAKER 2", ctrl_type=MixerControlType.OPTIONS, dsp_param=DspParamRef("speaker_channel.speaker2_channel", "index"), param_type=MixerParamType.CHANNEL, options=options))
-        added = self.__mixer.add_channel("SPEAKER 3", MixerControlParams(name="SPEAKER 3", ctrl_type=MixerControlType.OPTIONS, dsp_param=DspParamRef("speaker_channel.speaker3_channel", "index"), param_type=MixerParamType.CHANNEL, options=options))
-        added = self.__mixer.add_channel("SPEAKER 4", MixerControlParams(name="SPEAKER 4", ctrl_type=MixerControlType.OPTIONS, dsp_param=DspParamRef("speaker_channel.speaker4_channel", "index"), param_type=MixerParamType.CHANNEL, options=options))
-        added = self.__mixer.add_channel("SUB", MixerControlParams(name="SUB", ctrl_type=MixerControlType.OPTIONS, dsp_param=DspParamRef("spdif_channel.spdif1_channel", "index"), param_type=MixerParamType.CHANNEL, options=options))
-        added = self.__mixer.add_channel("MIDS", MixerControlParams(name="MIDS", ctrl_type=MixerControlType.OPTIONS, dsp_param=DspParamRef("spdif_channel.spdif2_channel", "index"), param_type=MixerParamType.CHANNEL, options=options))
+        added = self.__mixer.create_channel("SPEAKER 1", MixerControlParams(name="SPEAKER 1", ctrl_type=MixerControlType.OPTIONS, dsp_param=DspParamRef("speaker_channel.speaker1_channel", "index"), param_type=MixerParamType.CHANNEL, options=options))
+        added = self.__mixer.create_channel("SPEAKER 2", MixerControlParams(name="SPEAKER 2", ctrl_type=MixerControlType.OPTIONS, dsp_param=DspParamRef("speaker_channel.speaker2_channel", "index"), param_type=MixerParamType.CHANNEL, options=options))
+        added = self.__mixer.create_channel("SPEAKER 3", MixerControlParams(name="SPEAKER 3", ctrl_type=MixerControlType.OPTIONS, dsp_param=DspParamRef("speaker_channel.speaker3_channel", "index"), param_type=MixerParamType.CHANNEL, options=options))
+        added = self.__mixer.create_channel("SPEAKER 4", MixerControlParams(name="SPEAKER 4", ctrl_type=MixerControlType.OPTIONS, dsp_param=DspParamRef("speaker_channel.speaker4_channel", "index"), param_type=MixerParamType.CHANNEL, options=options))
+        added = self.__mixer.create_channel("SUB", MixerControlParams(name="SUB", ctrl_type=MixerControlType.OPTIONS, dsp_param=DspParamRef("spdif_channel.spdif1_channel", "index"), param_type=MixerParamType.CHANNEL, options=options))
+        added = self.__mixer.create_channel("MIDS", MixerControlParams(name="MIDS", ctrl_type=MixerControlType.OPTIONS, dsp_param=DspParamRef("spdif_channel.spdif2_channel", "index"), param_type=MixerParamType.CHANNEL, options=options))
         
         self.log.info(f"Successfully added channel selectors to the mixer.")

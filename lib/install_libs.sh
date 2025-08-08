@@ -13,6 +13,7 @@ source "$SH_UTILS_DIR/util.sh"
 FORCE_BUILD=0
 INSTALL_TY3=0
 INSTALL_DSPTOOLKIT=0
+INSTALL_AUDIO_DSPY=0
 SHOW_HELP=0
 EXIT_CODE=0
 
@@ -41,7 +42,7 @@ do
 done
 
 
-TEMP=$(getopt -o 'hftda' -al '--help,--force,--ty3,--dsptoolkit,--all' -n '$package' -- "$@")
+TEMP=$(getopt -o 'hftdpa' -al '--help,--force,--ty3,--dsptoolkit,--audio-dspy,--all' -n '$package' -- "$@")
 
 if [ $? -ne 0 ]; then
     echo 'invalid arguments, terminating...' >&2
@@ -63,34 +64,41 @@ while test $# -gt 0; do
             echo "options:"
             echo "-h, --help                show this help message"
             echo "-f, --force               force a rebuild of the library"
+            echo "-t, --ty3                 install ty3 library"
             echo "-d, --dsptoolkit          install dsptoolkit library"
+            echo "-p, --audio-dspy          install audio-dspy library"
             exit 0
             ;;
         -f)
             shift
             FORCE_BUILD=1
-        ;;
+            ;;
         -t|--ty3)
             INSTALL_TY3=1
             shift
-        ;;
+            ;;
         -d|--dsptoolkit)
             INSTALL_DSPTOOLKIT=1
+            shift
+            ;;
+        -p|--audio-dspy)
+            INSTALL_AUDIO_DSPY=1
             shift
             ;;
         -a|--all)
             INSTALL_DSPTOOLKIT=1
             INSTALL_TY3=1
+            INSTALL_AUDIO_DSPY=1
             shift
-        ;;
+            ;;
         '--')
             shift
             break
-        ;;
+            ;;
         *)
             error "invalid option $1"
             break
-        ;;
+            ;;
     esac
 done
 
@@ -124,6 +132,7 @@ PY_BIN="$PY_ENV/bin"
 PY_SITE_PKGS="$PY_ENV/lib/python3.11/site-packages"
 TY3_ROOT="$LIB_DIR/ty3"
 DSPTOOLKIT_ROOT="$LIB_DIR/hifiberry-dsp"
+AUDIO_DSPY_ROOT="$LIB_DIR/audio_dspy"
 
 
 
@@ -249,6 +258,18 @@ if [[ "$INSTALL_DSPTOOLKIT" -eq 1 ]]; then
 else
     verbose "skipping dsptoolkit install"
 fi
+
+
+
+if [[ "$INSTALL_AUDIO_DSPY" -eq 1 ]]; then
+    begin_section "installing audio_dspy"
+    py_install "$AUDIO_DSPY_ROOT"
+    end_section
+else
+    verbose "skipping audio_dspy install"
+fi
+
+
 
 
 info "install_libs finished"

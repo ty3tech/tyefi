@@ -39,7 +39,7 @@
             "console": "integratedTerminal",
             "args": [],
             "justMyCode": false,
-            // "preLaunchTask": "build_tyefi",
+            "preLaunchTask": "kill_tyefi_ui",
         },
         {
             "name": "dsp_gen",

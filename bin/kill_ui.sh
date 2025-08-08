@@ -33,9 +33,11 @@ KILL_MOODE=0
 KILL_CARPLAY=0
 KILL_CAMERA=0
 KILL_TYEFI=0
+KILL_TYEFI_UI=0
 KILL_X11=0
 
 if [[ -z "$*" ]]; then
+    KILL_TYEFI_UI=1
     KILL_MOODE=1
     KILL_CARPLAY=1
     KILL_CAMERA=1
@@ -51,6 +53,8 @@ else
             KILL_CAMERA=1
         elif [[ "$arg" == "tyefi" ]]; then
             KILL_TYEFI=1
+        elif [[ "$arg" == "tyefi_ui" ]]; then
+            KILL_TYEFI_UI=1
         elif [[ "$arg" == "x11" ]]; then
             KILL_X11=1
         else
@@ -64,6 +68,7 @@ MOODE_PID+=$(pgrep -f chrome_crashpad)
 CARPLAY_PID=$(pgrep -f carplay)
 CAMERA_PID=() # TODO: find out proc name
 TYEFI_PID=$(pgrep -f tyefi)
+TYEFI_UI_PID=$(pgrep -f tyefi_ui)
 APP_PROCS=()
 
 if is_true $KILL_MOODE; then
@@ -77,6 +82,9 @@ if is_true $KILL_CAMERA; then
 fi
 if is_true $KILL_TYEFI; then
     APP_PROCS+=("$TYEFI_PID")
+fi
+if is_true $KILL_TYEFI_UI; then
+    APP_PROCS+=("$TYEFI_UI_PID")
 fi
 
 if [[ -z "${APP_PROCS[*]}" ]]; then

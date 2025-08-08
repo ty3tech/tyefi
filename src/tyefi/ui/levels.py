@@ -22,11 +22,11 @@ class LevelsScene(TyefiScene):
         #         ("spdif1_level", "target"),
         #         ("spdif2_level", "target")]
         
-        self.__mixer.add_channel("LIMIT", MixerControlParams(name="LIMIT", ctrl_type=MixerControlType.SLIDER, dsp_param=DspParamRef("master_limits", "target"), param_type=MixerParamType.LIMITER))
-        self.__mixer.add_channel("MASTER", MixerControlParams(name="MASTER", ctrl_type=MixerControlType.SLIDER, dsp_param=DspParamRef("master_level", "target"), param_type=MixerParamType.VOLUME))
-        self.__mixer.add_channel("SPEAKERS", MixerControlParams(name="SPEAKERS", ctrl_type=MixerControlType.SLIDER, dsp_param=DspParamRef("speaker_levels", "target"), param_type=MixerParamType.VOLUME))
-        self.__mixer.add_channel("SUB", MixerControlParams(name="SUB", ctrl_type=MixerControlType.SLIDER, dsp_param=DspParamRef("spdif1_level", "target"), param_type=MixerParamType.VOLUME))
-        self.__mixer.add_channel("MIDS", MixerControlParams(name="MIDS", ctrl_type=MixerControlType.SLIDER, dsp_param=DspParamRef("spdif2_level", "target"), param_type=MixerParamType.VOLUME))
+        self.__mixer.create_channel("LIMIT", MixerControlParams(name="LIMIT", ctrl_type=MixerControlType.SLIDER, dsp_param=DspParamRef("master_limits", "target"), param_type=MixerParamType.LIMITER))
+        self.__mixer.create_channel("MASTER", MixerControlParams(name="MASTER", ctrl_type=MixerControlType.SLIDER, dsp_param=DspParamRef("master_level", "target"), param_type=MixerParamType.VOLUME))
+        self.__mixer.create_channel("SPEAKERS", MixerControlParams(name="SPEAKERS", ctrl_type=MixerControlType.SLIDER, dsp_param=DspParamRef("speaker_levels", "target"), param_type=MixerParamType.VOLUME))
+        self.__mixer.create_channel("SUB", MixerControlParams(name="SUB", ctrl_type=MixerControlType.SLIDER, dsp_param=DspParamRef("spdif1_level", "target"), param_type=MixerParamType.VOLUME))
+        self.__mixer.create_channel("MIDS", MixerControlParams(name="MIDS", ctrl_type=MixerControlType.SLIDER, dsp_param=DspParamRef("spdif2_level", "target"), param_type=MixerParamType.VOLUME))
         
         self.__mixer.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         # added = self.__mixer.add_bands(level_params, BandType.VOLUME)

@@ -14,6 +14,7 @@ from ty3.events import *
 from queue import Queue
 import time
 import math
+import numpy as np
 
 
 SHUTDOWN_DELAY_SEC = 2
@@ -88,6 +89,37 @@ def amplification2percent(amplification, dbrange=60):
     (a, b) = log_coefficients(dbrange)
     return round((math.log(amplification / a) / b) * 100)
 #### TAKEN FROM HIFIBERRY-DSP/volume.py ####
+
+
+
+class Params:
+    def __init__(self, **kwargs):
+        if kwargs:
+            for key in kwargs:
+                setattr(self, key, kwargs[key])
+
+    def get(self, key, default=None):
+        """Get a parameter value by key, with a default fallback."""
+        result = None
+        if hasattr(self, key):
+            result = getattr(self, key)
+        if result is None:
+            result = default
+        return result
+    
+    def set(self, key, default_value):
+        """Ensure a valid value exists for parameter value by key. if the value exists, do nothing. if not, set it to the default fallback."""
+        value = self.get(key)
+        if value is None:
+            setattr(self, key, default_value)
+            
+    def rem(self, key, match_value = None):
+        """remove a parameter by key, if it exists. if match_value is provided, only remove if the value matches."""
+        if hasattr(self, key):
+            if match_value is None or getattr(self, key) == match_value:
+                delattr(self, key)
+                return True
+        return False
 
 
 
