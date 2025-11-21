@@ -316,8 +316,8 @@ class TyefiUI:
         
         # self.__root.update_idletasks()
         
-    def __process_events(self):        
-        if self.__current_scene is None:
+    def __process_events(self):
+        if self.__current_scene is None and self.__event_mgr.queue_size > 0:
             self.log.warn("No current scene to handle event.")
         
         event = self.__event_mgr.get_next_event()

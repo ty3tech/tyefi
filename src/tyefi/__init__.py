@@ -49,7 +49,6 @@ def amplification2decibel(amplification):
         return float('-inf')
 
 def log_coefficients(dbrange):
-
     if dbrange <= 50:
         a = 0.0031623
         b = 5.757
@@ -78,8 +77,17 @@ def percent2amplification(percent, dbrange=60):
     (a, b) = log_coefficients(dbrange)
     return a * math.exp(b * float(percent) / 100)
 
-def amplification2percent(amplification, dbrange=60):
+def linear2amplification(value: float, dbrange=60):
+    if value <= 0:
+        return 0.0
+    
+    if value >= 1:
+        return 1.0
 
+    (a, b) = log_coefficients(dbrange)
+    return a * math.exp(b * value)
+
+def amplification2percent(amplification, dbrange=60):
     if amplification <= 0:
         return 0
 
@@ -88,6 +96,16 @@ def amplification2percent(amplification, dbrange=60):
 
     (a, b) = log_coefficients(dbrange)
     return round((math.log(amplification / a) / b) * 100)
+
+def amplification2linear(amplification, dbrange=60):
+    if amplification <= 0:
+        return 0.0
+
+    if amplification >= 1:
+        return 1.0
+
+    (a, b) = log_coefficients(dbrange)
+    return math.log(amplification / a) / b
 #### TAKEN FROM HIFIBERRY-DSP/volume.py ####
 
 
@@ -371,6 +389,10 @@ class TyefiEventManager:
         # self.__event_queues[TyefiEventClient.CONTROLLER] = Queue()
         # self.__queue_sizes[TyefiEventClient.CONTROLLER] = 0
         
+    @property
+    def queue_size(self) -> int:
+        return self.__queue_size
+
     @property
     def source_client(self) -> TyefiEventClient:
         """Get the source client of the event manager."""

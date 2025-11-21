@@ -17,7 +17,7 @@ def main():
     ui.register_scene(levels)
     ui.register_scene(channels)
     ui.register_scene(eq_speakers12)
-    ui.show_scene("spkr1-2 eq")
+    ui.show_scene("levels")
     ui.run()
     
     info("Main thread exiting, UI and service shutting down...")
