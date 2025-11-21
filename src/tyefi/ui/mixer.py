@@ -139,6 +139,8 @@ class MixerChannelType(Enum):
 class MixerCurve(Enum):
     LIN = "lin"
     AMP = "amp"
+    INT = "int"
+    BOOL = "bool"
 
 class MixerControlType(Enum):
     UNKNOWN = "unknown"
@@ -242,7 +244,7 @@ class ScaleParams(Params):
 
 
 class MixerControlParams(Params):
-    def __init__(self, ctrl_type: MixerControlType = MixerControlType.UNKNOWN, name: str = None, dsp_param: DspModuleParam | DspParamRef = None,
+    def __init__(self, ctrl_type: MixerControlType = MixerControlType.UNKNOWN, name: str = None, names: list[str]=None, dsp_param: DspModuleParam | DspParamRef = None,
                  param_type: MixerParamType = MixerParamType.GENERIC, size: int = None, curve: MixerCurve = MixerCurve.LIN, on_change: callable = None, 
                  bootstyle: str = DEFAULT, get_param_value: callable = None, value=None, unit: MixerUnit = MixerUnit.NONE, frame_params: dict = None, 
                  auto_pack=False, pack_params: dict = None, use_dsp_param_value = True, ctrl_index: int = -1, log: LogWriter = None, **kwargs):
@@ -250,6 +252,7 @@ class MixerControlParams(Params):
         self.dsp_param = dsp_param
         self.param_type = param_type
         self.name = name
+        self.names = names
         self.on_change = on_change
         self.bootstyle = bootstyle
         self.size = size
@@ -291,7 +294,6 @@ class MixerControl(tk.Frame):
         self.__dsp_param = params.dsp_param
         self.__param_type = params.param_type
         self.__on_change_handler = params.on_change
-        self.__name = params.name if params.name else self.dsp_param.parent.parent.name if self.dsp_param else "<Unnamed>"
         self._value = None
         self.__size = params.size
         self.__curve = params.curve
@@ -301,7 +303,19 @@ class MixerControl(tk.Frame):
         self.__auto_pack = params.auto_pack
 
         if self.ctrl_index is not None:
-            self.__name = f"{self.__name}_{self.ctrl_index}"
+            if params.names is not None and len(params.names) > self.ctrl_index:
+                self.__name = params.names[self.ctrl_index]
+            elif params.name is not None:
+                self.__name = f"{params.name}_{self.ctrl_index}"
+            else:
+                self.__name = f"{self.dsp_param.parent.parent.name}_{self.ctrl_index}" if self.dsp_param else f"<{self.__class__.__name__}_{self.ctrl_index}>"
+        else:
+            if params.name is not None:
+                self.__name = params.name
+            elif params.names is not None and len(params.names) > 0:
+                self.__name = params.names[0]
+            else:
+                self.__name = self.dsp_param.parent.parent.name if self.dsp_param else f"<{self.__class__.__name__}>"
 
         if params.frame_params is None:
             params.frame_params = {}
@@ -334,13 +348,13 @@ class MixerControl(tk.Frame):
         
         if self._value is None and self.dsp_param is not None:
             if params.use_dsp_param_value:
-                self._value = self.__dsp_param.value
+                self._value = self.dsp_param.value
             else:
-                value = self.dsprest.read_memory_float(self.__dsp_param.address)
+                value = self.dsprest.read_memory_float(self.dsp_param.address)
                 if value is not None:
                     self._value = value
                 else:
-                    warn(f"Failed to read initial value for {self.__dsp_param.name}, defaulting to 0.")
+                    warn(f"Failed to read initial value for {self.dsp_param.name}, defaulting to 0.")
                     self._value = 0
 
         if self._value is None:
@@ -348,7 +362,11 @@ class MixerControl(tk.Frame):
         else:
             if self.curve == MixerCurve.AMP:
                 self._value = amplification2linear(self._value)
-            
+            elif self.curve == MixerCurve.INT:
+                self._value = int(self._value)
+            elif self.curve == MixerCurve.BOOL:
+                self._value = bool(self._value)
+
             info(f"MixerControl[{self.name}]: DSP_PARAM[{self.dsp_param.name}]={self._value}")
             
         if self.ctrl_type == MixerControlType.KNOB:
@@ -365,8 +383,8 @@ class MixerControl(tk.Frame):
         else:
             raise ValueError(f"Unsupported control type: {self.ctrl_type}")
         
-        # if self.value_var is not None:
-        #     self.value_var.trace_add("write", self.__on_value_changed)
+        if self.value_var is not None:
+            self.value_var.trace_add("write", self.__on_value_changed)
         
     @property
     def name(self):
@@ -483,13 +501,15 @@ class MixerControl(tk.Frame):
     
     def _on_value_changed(self, *args):
         """Overridable. Handle changes to the widget value."""
-        new_value = self.value_var.get()
-        if new_value == self.value:
-            info(f"Option[{self.name}] value {new_value} unchanged, skipping update.")
-            return True
+        if self.value_var is not None:
+            new_value = self.value_var.get()
+            if new_value == self.value:
+                info(f"Option[{self.name}] value {new_value} unchanged, skipping update.")
+                return True
         
-        self._value = new_value
-        self.log.info(f"Option[{self.name}] changed to {new_value}.")
+            self._value = new_value
+
+        self.log.info(f"Option[{self.name}] changed to {self.value}.")
 
         result = False
         if self.on_change_handler:
@@ -517,8 +537,13 @@ class MixerControl(tk.Frame):
         else:
             value = self.value
             
-        if value is not None and self.curve == MixerCurve.AMP:
-            value = linear2amplification(value)
+        if value is not None:
+            if self.curve == MixerCurve.AMP:
+                value = linear2amplification(value)
+            elif self.curve == MixerCurve.INT:
+                value = float(value)
+            elif self.curve == MixerCurve.BOOL:
+                value = 1.0 if value else 0.0
         
         return value
 
@@ -617,29 +642,35 @@ class MixerOptions(MixerControl):
     def __init__(self, channel: "MixerChannel", params: MixerOptionsParams):
         super().__init__(channel, params)
 
-        if params.options is None:
+        self.__radio_buttons: list[ttk.Radiobutton] = []
+
+        if params.options is None or len(params.options) == 0:
             raise ValueError("MixerOptions requires a list of options to be provided.")
 
         for opt in params.options:
             radio = ttk.Radiobutton(self, bootstyle="toolbutton", state="", text=opt[0], value=opt[1], variable=self.value_var, var=self.value_var)
-            radio.pack(side=TOP, fill=X, padx=10, pady=5)
-            
 
-            
+            if self.orientation == MixerOrientation.VERTICAL:
+                radio.pack(side=TOP, fill=X, padx=10, pady=5)
+            else:
+                radio.pack(side=LEFT, fill=Y, pady=10, padx=5)
+
+            self.__radio_buttons.append(radio)
             
 
 class MixerSliderParams(MixerControlParams):
     def __init__(self, base_params: MixerControlParams = MixerControlParams(ctrl_type=MixerControlType.SLIDER, size="MixerSlider.DEFAULT_SIZE"), 
-                 increase_dir_up=True, show_header_label=True, scale_params: ScaleParams = ScaleParams()):
+                 increase_dir_up=True, show_header_label=True, header_text: str=None, scale_params: ScaleParams = ScaleParams()):
         base_params.ctrl_type = MixerControlType.SLIDER
         super().__init__(**base_params.__dict__)
         self.increase_dir_up = increase_dir_up
         self.scale_params = scale_params if scale_params else ScaleParams()
         self.show_header_label = show_header_label
+        self.header_text = header_text
     
     
 class MixerSlider(MixerControl):
-    DEFAULT_SIZE = 350
+    DEFAULT_SIZE = 400
     STYLE_NAME_VOLUME = "slider_volume"
     STYLE_NAME_EQ = "slider_eq"
     STYLE_NAME_LIMITER = "slider_limit"
@@ -660,7 +691,7 @@ class MixerSlider(MixerControl):
         self.__increase_dir_up = params.increase_dir_up
         
         # header label/spacer
-        self.__hdr_label = ttk.Label(self, text=self.name if params.show_header_label else "", anchor=CENTER)
+        self.__hdr_label = ttk.Label(self, text=(params.header_text if params.header_text else self.name) if params.show_header_label else "", anchor=CENTER)
         self.__hdr_label.pack(side=TOP, fill=X, pady=10)
 
         bootstyle = params.bootstyle
@@ -728,16 +759,6 @@ class MixerSlider(MixerControl):
     def increase_dir_up(self):
         return self.__increase_dir_up
         
-    # @property
-    # def value(self):
-    #     if self.__scale is None:
-    #         return 
-        
-    #     if self.increase_dir_up:
-    #         return 1.0 - self._value
-    #     else:
-    #         return self.__scale.get()
-
     def __on_scale_click(self, *args, **kwargs):
         if MixerSlider.ACTIVE_SLIDER is not None:
             warn(f"Slider[{self.name}] click event but ACTIVE_SLIDER is {MixerSlider.ACTIVE_SLIDER.name}")
@@ -941,12 +962,7 @@ class Mixer(tk.Frame):
         self.__channel_padding = channel_padding
         self.__channel_spacing = channel_spacing
         
-        # if self.orientation == MixerOrientation.VERTICAL:
-        #     self.pack(side=TOP, fill=BOTH, expand=YES, padx=self.channel_spacing, pady=0,
-        #               ipadx=self.channel_padding, ipady=0)
-        # else:
-        #     self.pack(side=TOP, fill=BOTH, expand=YES, padx=0, pady=self.channel_spacing,
-        #               ipadx=0, ipady=self.channel_padding)
+        self.layout_channels()
 
     @property
     def ui(self):
@@ -994,14 +1010,6 @@ class Mixer(tk.Frame):
         else:
             self.channels[channel.name] = channel
             
-        self.layout_channels()
-
-        # if self.orientation == MixerOrientation.VERTICAL:
-        #     channel.pack(side=tk.LEFT, fill=tk.Y, padx=self.channel_spacing, pady=0, 
-        #                  ipadx=self.channel_padding, ipady=0)
-        # else:
-        #     channel.pack(side=tk.TOP, fill=tk.X, padx=0, pady=self.channel_spacing, 
-        #                  ipadx=0, ipady=self.channel_padding)
 
         dsp_param_count = 0
         ctrl_sizes = None
@@ -1078,8 +1086,10 @@ class Mixer(tk.Frame):
         else:
             channel.grid(row=ich, column=0, padx=0, pady=self.channel_spacing,
                          ipadx=0, ipady=self.channel_padding, sticky="nsew")
-            
-        self.grid_columnconfigure(ich, weight=1)
+
+        # skew weight by the number of controls in the channel? or only if they are of the opposite orientation?
+        # i.e. vertical mixer with horizontal channel with multiple controls (like speaker levels)
+        self.grid_columnconfigure(ich, weight=1 + ictrl)
 
         return channel
             
