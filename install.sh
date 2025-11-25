@@ -136,6 +136,9 @@ if [[ "$INSTALL_TYEFI" -eq 1 ]]; then
         
     info "installing tyefi python package"
 
+    # TODO: get this working with requirements.txt
+    # pip install --extra-index-url=https://dl.fontawesome.com/fontawesome-free/python/simple/ fontawesome_free
+
     if [[ -f "$SRC_ROOT/aptdeps" ]]; then
         verbose "installing aptdeps"
         install_aptdeps "$SRC_ROOT/aptdeps"

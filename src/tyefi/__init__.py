@@ -11,6 +11,7 @@ from ty3.proc import run_proc, run_proc_async
 from ty3.time import TimedAction
 from ty3.linq import *
 from ty3.events import *
+from enum import Enum, Flag, IntFlag, auto
 from queue import Queue
 import time
 import math
@@ -30,6 +31,15 @@ TYEFI_VENV = TYEFI_ROOT[".venv"]
 TYEFI_PY = TYEFI_VENV["bin/python3"]
 DSPTOOLKIT = TYEFI_VENV["bin/dsptoolkit"]
 TYEFI_DSP_SCHEMA_FILE = TYEFI_ROOT["dsp/projects/output/tyefi.xml"]
+TYEFI_BIN = TYEFI_ROOT["bin"]
+TYEFI_SETTINGS_FILE = TYEFI_BIN["settings.json"]
+TYEFI_DSP_PROFILES_DIR = TYEFI_BIN["dsp_profiles"]
+TYEFI_LOG_FILE = TYEFI_BIN["tyefi.log"]
+
+
+if not TYEFI_DSP_PROFILES_DIR.exists:
+    TYEFI_DSP_PROFILES_DIR.mkdir(parents=True, exist_ok=True)
+
 # DSPTOOLKIT = path("/home/tye/src/tyefi/lib/hifiberry-dsp/bin/dsptoolkit")
 
 # CURRENT_UI_FILE = path(f"{os.environ['HOME']}/.tyefi_ui")
@@ -107,6 +117,11 @@ def amplification2linear(amplification, dbrange=60):
     (a, b) = log_coefficients(dbrange)
     return math.log(amplification / a) / b
 #### TAKEN FROM HIFIBERRY-DSP/volume.py ####
+
+
+
+def now():
+    return time.time()
 
 
 
@@ -333,10 +348,13 @@ class TyefiState(Enum):
 class TyefiEvents(Enum):
     ACK = "ack"
     PING = "ping"
+    PONG = "pong"
     VOLUME_CHANGED = "volume_changed"
     MUTE_CHANGED = "mute_toggled"
     DSP_CONFIGURED = "dsp_configured"
     DSP_ERROR = "dsp_error"
+    DSP_PARAM_CHANGED = "dsp_param_changed"
+    DSP_PROFILE_SAVED = "dsp_profile_saved"
     UI_STARTED = "ui_started"
     UI_STOPPED = "ui_stopped"
     UI_ERROR = "ui_error"
@@ -347,9 +365,10 @@ class TyefiEvents(Enum):
     
 
 class TyefiEventClient(Enum):
-    SERVICE = 0,
-    UI = 1,
-    CONTROLLER = 2,
+    SERVICE = "service"
+    UI = "ui"
+    CONTROLLER = "controller"
+
 
 class TyefiEventManager:
     __NEXT_EVENT_ID = 0
@@ -379,16 +398,6 @@ class TyefiEventManager:
         self.__event_queue = Queue()
         self.__queue_size = 0
         
-        # self.__event_queues = dict[TyefiEventClient, Queue]()
-        # self.__queue_sizes = dict[TyefiEventClient, int]()
-        
-        # self.__event_queues[TyefiEventClient.SERVICE] = Queue()
-        # self.__queue_sizes[TyefiEventClient.SERVICE] = 0
-        # self.__event_queues[TyefiEventClient.UI] = Queue()
-        # self.__queue_sizes[TyefiEventClient.UI] = 0
-        # self.__event_queues[TyefiEventClient.CONTROLLER] = Queue()
-        # self.__queue_sizes[TyefiEventClient.CONTROLLER] = 0
-        
     @property
     def queue_size(self) -> int:
         return self.__queue_size
@@ -400,100 +409,54 @@ class TyefiEventManager:
 
     def handle_event(self, message: "TyefiEventArgs"):
         """Handle an incoming IPC message."""
-        if message.event_id == TyefiEvents.ACK:
+        if message.event_type == TyefiEvents.ACK:
             info(f"Received ACK for message: {message.id}")
         else:
-            info(f"Received IPC message: {message.event_id.name}")
+            info(f"Received IPC message: {message.event_type.name}")
             self.__event_queue.put(message)
             self.__queue_size += 1
 
-    def get_next_event(self):
+    def get_next_event(self) -> "TyefiEventArgs | None":
         if self.__queue_size > 0:
             event = self.__event_queue.get_nowait()
 
             if event is not None:
                 self.__queue_size -= 1
+                
+                if not isinstance(event, TyefiEventArgs):
+                    warn(f"Invalid event type: {type(event)}")
+                
                 return event
         return None
-
-    # def handle_event(self, source: TyefiEventClient, target: TyefiEventClient | list[TyefiEventClient], event_id: TyefiEvents, **kwargs):
-    #     """Handle an event by emitting it to the event manager."""
-    #     if source in self.__event_queues:
-    #         if isinstance(target, list):
-    #             for t in target:
-    #                 if t in self.__event_queues:
-    #                     # Emit to each target in the list
-    #                     self.__event_queues[t].put(TyefiEventArgs(source, t, event_id, **kwargs))
-    #                     self.__queue_sizes[t] += 1
-    #                 else:
-    #                     error(f"Invalid target for event: {t}")
-    #                     return
-    #         else:
-    #             if target in self.__event_queues:
-    #                 self.__event_queues[target].put(TyefiEventArgs(source, target, event_id, **kwargs))
-    #                 self.__queue_sizes[target] += 1
-    #             else:
-    #                 error(f"Invalid target for event: {target}")
-    #                 return
-    #     else:
-    #         error(f"Invalid source for event: {source}")
-    #         return
-
-    
-    # def get_next_event(self, client: TyefiEventClient) -> TyefiEventArgs | None:
-    #     """Get the next event for the specified client, or None if no events are available."""
-    #     if client in self.__event_queues:
-    #         try:
-    #             if self.__queue_sizes[client] > 0:
-    #                 event = self.__event_queues[client].get_nowait()
-                    
-    #                 if event is not None:
-    #                     self.__queue_sizes[client] -= 1
-    #                     return event
-    #         except Exception as ex:
-    #             error(f"No events available for client: {client}", ex)
-    #     else:
-    #         error(f"No event queue found for client: {client}")
-        
-    #     return None
     
     
 class TyefiEventArgs(EventArgs):
     @staticmethod
     def ack(message: "TyefiEventArgs"):
-        return TyefiEventArgs(message.source, TyefiEvents.ACK, id=message.id)
+        return TyefiEventArgs(message.source_client, TyefiEvents.ACK, response_id=message.id)
 
-    def __init__(self, target: TyefiEventClient, event_id: TyefiEvents, **kwargs):
+    def __init__(self, target: TyefiEventClient, event_type: TyefiEvents, sender: Any=None, response_id: int=None, **kwargs):
         if TyefiEventManager.instance() is None:
             ex = RuntimeError("TyefiEventManager has not been initialized. Call TyefiEventManager.init() first.")
             error(ex)
             raise ex
         
-        super().__init__(**kwargs)
+        super().__init__(event_type, source=sender, **kwargs)
         
         self.id = TyefiEventManager.get_next_event_id()
-        self.source = TyefiEventManager.instance().source_client
-        self.target = target
-        self.event_id = event_id
-        self.timestamp = time.time()
+        self.source_client = TyefiEventManager.instance().source_client
+        self.target_client = target
+        self.event_type = event_type
+        self.sender = sender
+        self.response_id = response_id
         
-    def get(self, key: str, default=None):
-        """Get a value from the event arguments."""
-        if hasattr(self, key):
-            return getattr(self, key)
-        else:
-            return default
+    @property
+    def is_ipc_event(self):
+        return self.source_client != self.target_client
     
-    def get_or_fail(self, key: str):
-        """Get a value from the event arguments or raise an error if it does not exist."""
-        result = self.get(key)
-        if result is None:
-            raise KeyError(f"Key '{key}' not found in event arguments.")
-        return result
-        
-    def has(self, key: str) -> bool:
-        """Check if the event arguments contain a specific key."""
-        return key in self
+    @property
+    def is_local_event(self):
+        return self.source_client == self.target_client
         
     def __str__(self):
-        return f"TyefiEventArgs(event_id={self.event_id}, timestamp={self.timestamp}, kwargs={self.items()})"
+        return f"TyefiEventArgs(source={self.source_client.name}, target={self.target_client.name}, event_type={self.event_type}, timestamp={self.timestamp}, sender={self.sender}, args={self.args}, kwargs={self.kwargs})"

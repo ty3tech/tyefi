@@ -1,5 +1,5 @@
 from typing import Literal, Callable
-from tyefi.__init__ import *
+from tyefi.ui.__init__ import *
 from tyefi.ui.main import *
 import ttkbootstrap as ttk
 from ttkbootstrap.constants import *
@@ -367,8 +367,11 @@ class MixerControl(tk.Frame):
             elif self.curve == MixerCurve.BOOL:
                 self._value = bool(self._value)
 
-            info(f"MixerControl[{self.name}]: DSP_PARAM[{self.dsp_param.name}]={self._value}")
-            
+            if self.dsp_param is not None:
+                info(f"MixerControl[{self.name}]: DSP_PARAM[{self.dsp_param.name}]={self._value}")
+            else:
+                info(f"MixerControl[{self.name}]={self._value}")
+                
         if self.ctrl_type == MixerControlType.KNOB:
             # Knob uses the amountusedvar from the Meter widget for its value_var
             self.__value_var = None
@@ -383,8 +386,11 @@ class MixerControl(tk.Frame):
         else:
             raise ValueError(f"Unsupported control type: {self.ctrl_type}")
         
+        if self.on_change_handler is None:
+            self.__on_change_handler = self.__on_value_changed
+        
         if self.value_var is not None:
-            self.value_var.trace_add("write", self.__on_value_changed)
+            self.value_var.trace_add("write", self.on_change_handler)
         
     @property
     def name(self):
@@ -783,11 +789,15 @@ class MixerSlider(MixerControl):
                 return True
             
             slider._value = new_value
-            slider.log.info(f"Slider[{slider.name}] value changed to {slider.value}")
-            slider.mixer.update_value(slider)
             slider.__val_label.config(text=slider.value_text)
             slider.__val_label.pack(side=ttk.TOP, pady=10)
-            return True
+            
+            return super()._on_value_changed(*args, **kwargs)
+            
+            # slider.log.info(f"Slider[{slider.name}] value changed to {slider.value}")
+            # slider.mixer.update_value(slider)
+            
+            # return True
         else:
             warn("no MixerSlider.ACTIVE_SLIDER set during on_change event")
     
@@ -841,13 +851,16 @@ class MixerControlRef:
 
 
 class MixerChannelParams(Params):
-    def __init__(self, name: str, ctrl_orient: MixerOrientation=None, header_bg: str = None, body_bg: str = None, ctrl_spacing=0, ctrl_padding=0, ctrl_params: MixerControlParams | list[MixerControlParams] = None):
+    def __init__(self, name: str, ctrl_orient: MixerOrientation=None, header_bg: str = None, 
+                 body_bg: str = None, ctrl_spacing=0, ctrl_padding=0, dsp_ch: DspModuleChannel=None,
+                 ctrl_params: MixerControlParams | list[MixerControlParams] = None):
         self.name = name
         self.ctrl_orient = ctrl_orient
         self.header_bg = header_bg
         self.body_bg = body_bg
         self.ctrl_spacing = ctrl_spacing
         self.ctrl_padding = ctrl_padding
+        self.dsp_ch = dsp_ch
         self.ctrl_params = ctrl_params
 
 
@@ -865,6 +878,7 @@ class MixerChannel(tk.Frame):
         self.__ctrl_spacing = ch_params.ctrl_spacing
         self.__ctrl_padding = ch_params.ctrl_padding
         self.__ctrl_params = ch_params.ctrl_params
+        self.__dsp_ch = ch_params.dsp_ch
         
         if self.ctrl_orient is None:
             self.__ctrl_orient = self.orientation
@@ -894,6 +908,10 @@ class MixerChannel(tk.Frame):
     @property
     def ctrl_padding(self):
         return self.__ctrl_padding
+    
+    @property
+    def dsp_ch(self):
+        return self.__dsp_ch
     
     @property
     def log(self):
@@ -951,7 +969,7 @@ class EqMixerChannel(MixerChannel):
         band.pack(fill=BOTH, padx=5, pady=5)
 
 
-class Mixer(tk.Frame):
+class Mixer(TyefiWidget):
     def __init__(self, parent: TyefiScene, orientation: MixerOrientation = MixerOrientation.VERTICAL,
                  channel_padding=10, channel_spacing=0):
         super().__init__(parent)
@@ -1133,6 +1151,8 @@ class Mixer(tk.Frame):
             info(f"[{ctrl.name}] update triggered, writing new value: {value} to DSP.")
             self.dsprest.write_memory(param.address, value)
             self.setvar(ctrl.name, value)
+            self.event_emit(TyefiEventArgs(TyefiEventClient.UI, TyefiEvents.DSP_PARAM_CHANGED, 
+                                           sender=self, value=value, dsp_param=param, source_ctrl=ctrl))
             return True
         except Exception as ex:
             warn(f"Failed to write DSP value {ctrl.value} to {ctrl.name}: {ex}")

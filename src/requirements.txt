@@ -1,3 +1,5 @@
+--extra-index-url=https://dl.fontawesome.com/fontawesome-free/python/simple/
+
 xmltodict
 spidev 
 pyalsaaudio 
@@ -7,4 +9,13 @@ beget
 dotenv
 python-mpd2
 imutils
-piolib
+scikit-build
+scipy
+# piolib
+ttkthemes
+ttkbootstrap
+customtkinter
+tksvg
+tkfontawesome
+# fontawesome_free
+

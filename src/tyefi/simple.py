@@ -103,7 +103,7 @@ class TyefiSimple:
         # self.dsptoolkit("store-filters")
     
     def __on_ipc_message_received(self, message: TyefiEventArgs):
-        info(f"received IPC message type: {message.event_id.name}")
+        info(f"received IPC message type: {message.event_type.name}")
         
     def __on_reset_pressed(self, **kwargs):
         now = time.time()
@@ -135,10 +135,18 @@ class TyefiSimple:
             try:
                 info(f"Handling event: {event}")
                 
-                if event.event_id == TyefiEvents.UI_STARTED:
+                if event.event_type == TyefiEvents.PING:
+                    pong = TyefiEventArgs(event.source_client, TyefiEvents.PONG, response_id=event.id)
+                    info(f"Received PING[{event.id}] event from {event.source_client.name}, sending PONG[{pong.id}] response.")
+                    self.__ipc.publish(pong)
+                elif event.event_type == TyefiEvents.PONG:
+                    info(f"Received PONG[{event.id}] event from {event.source_client.name} for PING[{event.response_id}].")
+                elif event.event_type == TyefiEvents.UI_STARTED:
                     info("UI has started and is ready to receive events.")
-                elif event.event_id == TyefiEvents.UI_EXIT:
+                elif event.event_type == TyefiEvents.UI_EXIT:
                     info("UI is exiting and will not receive further events.")
+                else:
+                    error(f"received unknown event type: {event.event_type} from {event.source_client.name}", None)
             except Exception as ex:
                 error(f"An error occurred while handling event {event}: {ex}", ex)
             finally:
@@ -184,7 +192,6 @@ class TyefiSimple:
             if self.env.get_bool("SEND_PING", default=False):
                 self.__timed_actions.append(TimedAction(self.__send_ping, self.env.get_float("SEND_PING_INTERVAL", default=5.0)))
 
-            
             self.__state = TyefiState.RUNNING
             
             while self.__state.value < TyefiState.STOPPED.value:

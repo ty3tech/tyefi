@@ -165,14 +165,19 @@ class TyefiIpc:
                     topic = sub_sock.recv_string()
                     info(f"IPC received topic: {topic}")
                     message = sub_sock.recv_pyobj()
+                    
+                    if not isinstance(message, TyefiEventArgs):
+                        error(f"Received invalid message type: {type(message)}")
+                        continue
+                    
                     if message is None:
                         error("Received None message.")
-                    elif message.event_id == TyefiEvents.ACK:
-                        info(f"Received ACK for message: {message.get('id')}")
+                    elif message.event_type == TyefiEvents.ACK:
+                        info(f"Received ACK for message: {message.id}")
                         try:
                             self.__unacked_messages.remove(message)
                         except ValueError:
-                            warn(f"ACK received for message {message.get('id')} that was not found in unacked messages.")
+                            warn(f"ACK received for message {message.id} that was not found in unacked messages.")
                     else:
                         info(f"Received IPC message: {message}")
                         self.__on_message_received.emit(message=message)
@@ -259,17 +264,17 @@ class TyefiIpc:
             info(f"Sending IPC message: {message}")
             
             client_sock = NoneType
-            if not message.target in self.__client_sockets:
-                client_port = TyefiIpc.get_client_port(message.target)
-                info(f"Creating new socket for target {message.target} on port {client_port}")
+            if not message.target_client in self.__client_sockets:
+                client_port = TyefiIpc.get_client_port(message.target_client)
+                info(f"Creating new socket for target {message.target_client} on port {client_port}")
                 client_sock = self.__context.socket(zmq.PUB)
-                self.__client_sockets[message.target] = client_sock
+                self.__client_sockets[message.target_client] = client_sock
                 client_sock.connect(f"tcp://localhost:{client_port}")
             else:
-                client_sock = self.__client_sockets[message.target]
+                client_sock = self.__client_sockets[message.target_client]
                 
             if client_sock is None:
-                error(f"No socket found for target {message.target}, cannot send message.")
+                error(f"No socket found for target {message.target_client}, cannot send message.")
                 return False
             self.__unacked_messages.append(message)
             client_sock.send_pyobj(message)
@@ -329,7 +334,7 @@ class TyefiIpc:
                     message = self.__recv_socket.recv_pyobj()
                     if message is None:
                         error("Received None message.")
-                    elif message.event_id == TyefiEvents.ACK:
+                    elif message.event_type == TyefiEvents.ACK:
                         info(f"Received ACK for message: {message.get('id')}")
                         try:
                             self.__unacked_messages.remove(message)
@@ -408,7 +413,7 @@ class TyefiIpc:
             #         message = self.__recv_socket.recv_pyobj()
             #         if message is None:
             #             error("Received None message.")
-            #         elif message.event_id == TyefiEvents.ACK:
+            #         elif message.event_type == TyefiEvents.ACK:
             #             info(f"Received ACK for message: {message.get('id')}")
             #             try:
             #                 self.__unacked_messages.remove(message)

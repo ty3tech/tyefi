@@ -1,4 +1,4 @@
-from tyefi.__init__ import *
+from tyefi.ui.__init__ import *
 from tyefi.ui.main import *
 from tkinter import Canvas
 # from tkinter import ttk
@@ -115,17 +115,29 @@ class HomeScene(TyefiScene):
         self.__volume_dial = None
 
     def create_widgets(self):
-        eq_modules = self.ui.dspschema.search_modules(detailed_name="EQS300Multi")
+        self.grid_rowconfigure(0, weight=1)
+        self.grid_columnconfigure(0, weight=1)
+        self.grid_columnconfigure(1, weight=1)
+        
+        self.__volume_dial = VolumeDial(self)
+        # self.__volume_dial.pack(pady=10)
+        if self.ui.last_muted:
+            self.__volume_dial.set_mute(True)
+        if self.ui.last_volume is not None:
+            self.__volume_dial.update_volume(self.ui.last_volume)
+        self.__volume_dial.grid(row=0, column=0, pady=10, padx=10)
         
         frame = ttk.Frame(self)
-        frame.pack(pady=10, padx=10)
-
-        self.__label_title = ttk.Label(frame, text="TYEFI HOME", font=("Helvetica", 24))
-        self.__label_title.pack(pady=10)
+        frame.grid(row=0, column=1, pady=10, padx=10, sticky="nsew")
         
+        self.__settings_btn = ttk.Button(frame, text="Settings", bootstyle=INFO, command=lambda: self.ui.show_scene("settings"))
+        self.__settings_btn.pack(side=tk.TOP, pady=20, padx=10, fill=tk.X)
+
+        self.__logs_btn = ttk.Button(frame, text="Logs", bootstyle=INFO, command=lambda: self.ui.show_scene("logs"))
+        self.__logs_btn.pack(side=tk.TOP, pady=20, padx=10, fill=tk.X)
+
         self.__exit_btn = ttk.Button(frame, text="Exit", bootstyle=DANGER, command=self.ui.quit)
-        # self.__exit_btn.place(x=20, y=20, anchor="se")
-        self.__exit_btn.pack(pady=10, padx=10)
+        self.__exit_btn.pack(side=tk.TOP, pady=20, padx=10, fill=tk.X)
 
         # self.__label_volume = ttk.Label(self, text="VOLUME" if self.ui.last_volume is None else f"Volume: {int(self.ui.last_volume.pct)}%", font=("Helvetica", 16))
         # self.__label_volume.pack(pady=10)
@@ -135,18 +147,14 @@ class HomeScene(TyefiScene):
         # if self.ui.last_volume is not None:
         #     self.__volume_bar.update_volume(self.ui.last_volume)
             
-        self.__volume_dial = VolumeDial(self)
-        self.__volume_dial.pack(pady=10)
-        if self.ui.last_muted:
-            self.__volume_dial.set_mute(True)
-        if self.ui.last_volume is not None:
-            self.__volume_dial.update_volume(self.ui.last_volume)
-
-        self.__schema_dropdown = ttk.Combobox(self, values=list(map(lambda mod: f"{mod.name}", eq_modules)))
-        # self.__schema_dropdown = ttk.Combobox(self, values=list(schema.ic.modules.keys()))
-        self.__schema_dropdown.set("Select Module")
-        self.__schema_dropdown.bind("<<ComboboxSelected>>", self.__on_schema_module_selected)
-        self.__schema_dropdown.pack(pady=10)
+        
+        
+        # eq_modules = self.ui.dspschema.search_modules(detailed_name="EQS300Multi")
+        
+        # self.__schema_dropdown = ttk.Combobox(frame, values=list(map(lambda mod: f"{mod.name}", eq_modules)))
+        # self.__schema_dropdown.set("Select Module")
+        # self.__schema_dropdown.bind("<<ComboboxSelected>>", self.__on_schema_module_selected)
+        # self.__schema_dropdown.pack(side=tk.TOP, padx=10, pady=10)
 
         # self.__module_fields_list = ttk.Listbox(self, width=self.ui.screen_width // 2)
         # self.__module_fields_list.pack(pady=10)
@@ -199,7 +207,7 @@ class HomeScene(TyefiScene):
             self.log.info("No module selected.")
         
     def handle_event(self, event: TyefiEventArgs) -> bool:
-        if event.event_id == TyefiEvents.VOLUME_CHANGED:
+        if event.event_type == TyefiEvents.VOLUME_CHANGED:
             volume = self.ui.last_volume
             if volume is None:
                 self.log.error("No last volume set on parent, cannot update UI.")
@@ -214,12 +222,12 @@ class HomeScene(TyefiScene):
             # self.__volume_bar.update_volume(volume)
             self.__volume_dial.update_volume(volume)
             return True
-        elif event.event_id == TyefiEvents.MUTE_CHANGED:
+        elif event.event_type == TyefiEvents.MUTE_CHANGED:
             mute: bool = event.get_or_fail("is_muted")
             self.__volume_dial.set_mute(mute)
             # self.__label_volume.config(text=f"Volume: MUTED ({int(self.__last_volume.pct)}%)" if mute else f"Volume: {int(self.__last_volume.pct)}%")
             return True
-        elif event.event_id == TyefiEvents.RESET_PRESSED:
+        elif event.event_type == TyefiEvents.RESET_PRESSED:
             is_rebooting = event.get_or_fail("is_rebooting")
             self.ui.toast(
                 title="Reset Pressed",
@@ -229,7 +237,7 @@ class HomeScene(TyefiScene):
                 bootstyle="warning",
                 icon=" ! "
             )
-        elif event.event_id == TyefiEvents.POWER_PRESSED:
+        elif event.event_type == TyefiEvents.POWER_PRESSED:
             is_shutting_down = event.get_or_fail("is_shutting_down")
             self.ui.toast(
                 title="Power Pressed",

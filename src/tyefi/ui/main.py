@@ -1,19 +1,33 @@
-from queue import Queue
 import time
-from tyefi.__init__ import *
+from tyefi.ui.__init__ import *
 from tyefi.ipc import TyefiIpc
 # from tkinter import *
-import tkinter as tk
-# from tkinter import ttk
-import ttkbootstrap as ttk
-from ttkbootstrap.toast import ToastNotification
-from ttkbootstrap.constants import *
 # from ttkthemes import ThemedTk
 from ty3.time import Stopwatch, TimedAction
 
+from ttkbootstrap.toast import ToastNotification
 from tyefi.dsp.dsptoolkit import DspToolkit
 from tyefi.dsp.dsprest import DspRest, MemoryFormat, WriteResponse
 from tyefi.dsp.schema import DspSchema
+import customtkinter as ctk
+from tyefi.dsp.profile import DspProfile
+
+
+
+def init_ui_styles():
+    style = ttk.Style()
+
+    style.configure('.', font=('Helvetica', 20))
+
+    style.configure('TNotebook.Tab', font=('Helvetica', 32), padding_x=30, padding_y=30)
+
+    style.configure('TButton', font=('Helvetica', 32), padding_y=10)
+
+    style.configure("Treeview.Heading", font=(None, 24, "bold"), padding=5)
+    style.configure("Treeview", rowheight=40,  font=(None, 24))
+
+    
+    return style
 
 
 class TyefiSceneState(Enum):
@@ -23,9 +37,49 @@ class TyefiSceneState(Enum):
     INACTIVE = 3,
     ACTIVE = 4,
     DESTROYED = 5
+    
+    
+class TyefiWidget(ttk.Frame):
+    def __init__(self, parent: "TyefiWidget", **kwargs):
+        self.__parent = parent
+        super().__init__(parent, **kwargs)
+        
+    @property
+    def parent(self) -> "TyefiWidget":
+        """Get the parent TyefiWidget instance."""
+        return self.__parent
+    
+    @property
+    def scene(self) -> "TyefiScene | None":
+        """Get the TyefiScene instance associated with this widget."""
+        current = self
+        while current is not None:
+            if isinstance(current, TyefiScene):
+                return current
+            if hasattr(current, "parent"):
+                current = current.parent
+            else:
+                error("TyefiWidget.scene: parent has no 'parent' attribute, cannot traverse up to TyefiScene.")
+                current = None
+        return None
+    
+    @property
+    def ui(self) -> "TyefiUI | None":
+        """Get the TyefiUI instance associated with this widget."""
+        scene = self.scene
+        if scene is not None:
+            return scene.ui
+        return None
 
+    def event_emit(self, eargs: "TyefiEventArgs"):
+        """Emit an event to the TyefiUI event manager."""
+        ui = self.ui
+        if ui is not None:
+            ui.event_mgr.handle_event(eargs)
+        else:
+            error("TyefiWidget.event_emit: No TyefiUI instance found, cannot emit event.")
 
-class TyefiScene(ttk.Frame):
+class TyefiScene(TyefiWidget):
     def __init__(self, name: str, ui: "TyefiUI", subscribed_events: list[TyefiEvents]=None):
         self.__ui = ui
         self.__name = name
@@ -85,6 +139,10 @@ class TyefiScene(ttk.Frame):
         Return True if the event was handled, False otherwise.
         """
         return False
+    
+    def nav_back(self):
+        pass
+        
 
 class TyefiController:
     def __init__(self, ui: "TyefiUI"):
@@ -96,11 +154,59 @@ class TyefiController:
         return self.__ui
 
 
+class PingStatus(Enum):
+    RECEIVED = 0
+    SENT = 1
+    FAILED = 2
+
+
+class TyefiStatusBar(ctk.CTkFrame):
+    BG_COLOR = "#c3c3c3"
+    HEIGHT = 48
+    WIDTH = 100
+    
+    def __init__(self, root: "TyefiUI", **kwargs):
+        super().__init__(root.root, width=TyefiStatusBar.WIDTH, height=TyefiStatusBar.HEIGHT, corner_radius=15, fg_color=TyefiStatusBar.BG_COLOR, bg_color="transparent", border_color="#04c7b6", border_width=3)
+        
+        img_size = 32
+        img_space_x = 6
+        img_space_y = 4
+        
+        self.__ping_received_icon = fa("table-tennis-paddle-ball", fill="#00aa00", scale_to_width=img_size)
+        self.__ping_sent_icon = fa("table-tennis-paddle-ball", fill="#a6aa01", scale_to_width=img_size)
+        self.__ping_failed_icon = fa("table-tennis-paddle-ball", fill="#aa0000", scale_to_width=img_size)
+
+        self.__saved_icon = fa("floppy-disk", fill="#3a3a41", scale_to_width=img_size)
+        self.__unsaved_icon = fa("floppy-disk", fill="#cb2f2f", scale_to_width=img_size)
+
+        self.__canvas = tk.Canvas(self, background=TyefiStatusBar.BG_COLOR, highlightthickness=0, width=TyefiStatusBar.WIDTH, height=TyefiStatusBar.HEIGHT)
+        self.__canvas.create_rectangle(0, 0, TyefiStatusBar.WIDTH, TyefiStatusBar.HEIGHT, fill=TyefiStatusBar.BG_COLOR, outline=TyefiStatusBar.BG_COLOR)
+        self.__ping_image = self.__canvas.create_image(0, img_space_y + 3, image=self.__ping_received_icon, anchor="nw")
+        self.__save_image = self.__canvas.create_image(img_size + img_space_x, img_space_y, image=self.__saved_icon, anchor="nw")
+        self.__canvas.pack(side=tk.LEFT, fill=tk.BOTH, padx=10, pady=2, expand=True)
+        
+    def update_ping(self, status: PingStatus):
+        if status == PingStatus.RECEIVED:
+            self.__canvas.itemconfigure(self.__ping_image, image=self.__ping_received_icon)
+        elif status == PingStatus.SENT:
+            self.__canvas.itemconfigure(self.__ping_image, image=self.__ping_sent_icon)
+        elif status == PingStatus.FAILED:
+            self.__canvas.itemconfigure(self.__ping_image, image=self.__ping_failed_icon)
+    
+    def invalidate_saved_profile(self):
+            self.__canvas.itemconfigure(self.__save_image, image=self.__unsaved_icon)
+            
+    def validate_saved_profile(self):
+            self.__canvas.itemconfigure(self.__save_image, image=self.__saved_icon)
+        
+
+
 
 class TyefiUI:
     IDLE_TASK_UPDATE_INTERVAL = 0.1
     USER_TASK_UPDATE_INTERVAL = 0.25
     TYEFI_EVENTS_UPDATE_INTERVAL = 0.05
+    TRANSPARENT = "#ff00ff"
     
     def __init__(self):
         self.env = Envars(f"{TYEFI_ROOT.absolute}/tyefi.env")
@@ -109,13 +215,18 @@ class TyefiUI:
         self.__event_mgr = TyefiEventManager(self.__client_id)
         self.__ipc = TyefiIpc(self.__client_id, event_mgr=self.__event_mgr)
         self.__is_running = False
+        self.__settings = TyefiSettings.load()
         self.__timed_actions: list[TimedAction] = []
         self.__dsprest = DspRest()
         self.__dspschema = self.__dsprest.get_dsp_schema()
+        self.__dsp_profile = DspProfile()
+        self.__nav_stack = []
         self.__toast_count = 0
         self.__idle_tasks_timer = Stopwatch(duration=self.IDLE_TASK_UPDATE_INTERVAL, repeat=True)
         self.__user_tasks_timer = Stopwatch(duration=self.USER_TASK_UPDATE_INTERVAL, repeat=True)
         self.__tyefi_events_timer = Stopwatch(duration=self.TYEFI_EVENTS_UPDATE_INTERVAL, repeat=True)
+        self.__current_ping = None
+        
         try:
             self.__last_volume = self.__dsprest.get_volume()
         except Exception as ex:
@@ -133,23 +244,27 @@ class TyefiUI:
 
         self.__current_scene = None
         self.__scenes: dict[str, TyefiScene] = {}
-        
-        self.__root = ttk.Window(themename="superhero", screenName=":0.0")
-        self.__root.title("Tyefi")
+
+
+        # self.__root = tk.Tk(screenName=":0.0")
+        # self.__root.wm_attributes("-transparentcolor", TyefiUI.TRANSPARENT)
+        self.__root = ttk.Window(themename="darkly", screenName=":0.0")
+        self.__root.title(" Tyefi")
         self.__root.geometry("1024x600")
         self.__root.attributes('-zoomed', True)
         self.__root.attributes("-fullscreen", True)
         self.__screen_width = self.__root.winfo_screenwidth()
         self.__screen_height = self.__root.winfo_screenheight()
         
-        self.__style = ttk.Style()
-        # self.__style.configure('.', font=('Helvetica', 20))
-        self.__style.configure('TNotebook.Tab', font=('Helvetica', 32), padding_x=30, padding_y=30)
+        self.__style = init_ui_styles()
 
         self.__tabs = ttk.Notebook(self.__root)
         self.__tabs.pack(fill=tk.BOTH, expand=True)
         self.__tabs.bind("<<NotebookTabChanged>>", self.__on_tab_changed)
-
+        
+        self.__status_bar = TyefiStatusBar(self)
+        self.__status_bar.place(anchor="ne", x=1020, y=4, bordermode="outside") #, height=30, width=80)
+        
     @property
     def root(self):
         return self.__root
@@ -163,6 +278,15 @@ class TyefiUI:
     def screen_height(self):
         """Get the height of the screen."""
         return self.__screen_height
+    
+    @property
+    def event_mgr(self):
+        return self.__event_mgr
+    
+    @property
+    def settings(self) -> TyefiSettings:
+        """Get the TyefiSettings instance associated with this UI."""
+        return self.__settings
 
     @property
     def log(self):
@@ -323,8 +447,18 @@ class TyefiUI:
         event = self.__event_mgr.get_next_event()
         while event is not None:
             try:
-                self.log.info(f"Handling event: {event}")
-                if event.event_id == TyefiEvents.VOLUME_CHANGED:
+                if event.event_type == TyefiEvents.PING:
+                    pong = TyefiEventArgs(event.source_client, TyefiEvents.PONG, response_id=event.id)
+                    info(f"Received PING[{event.id}] event from {event.source_client.name}, sending PONG[{pong.id}] response.")
+                    self.__ipc.publish(pong)
+                elif event.event_type == TyefiEvents.PONG:
+                    if event.response_id == self.__current_ping.id:
+                        self.log.info(f"Received PONG[{event.id}] response to PING[{self.__current_ping.id}] from {event.source_client.name}.")
+                        self.__status_bar.update_ping(PingStatus.RECEIVED)
+                        self.__current_ping = None
+                    else:
+                        self.log.error(f"PONG[{event.id}] response_id[{event.response_id}] from {event.source_client.name} does not match current PING[{self.__current_ping.id}]. Ignoring.")
+                elif event.event_type == TyefiEvents.VOLUME_CHANGED:
                     volume: VolumeValues = event.get("volume")
                     if volume is None:
                         self.log.error("Volume changed event received with no volume data.")
@@ -332,22 +466,29 @@ class TyefiUI:
                         if volume is None:
                             self.log.error("Failed to get current volume after volume changed event.")
                     self.__last_volume = volume
-                elif event.event_id == TyefiEvents.MUTE_CHANGED:
+                elif event.event_type == TyefiEvents.MUTE_CHANGED:
                     mute: bool = event.get_or_fail("is_muted")
                     self.__last_muted = mute
-                
+                elif event.event_type == TyefiEvents.DSP_PARAM_CHANGED:
+                    self.__status_bar.invalidate_saved_profile()
+                else:
+                    error(f"received unknown event type: {event.event_type} from {event.source_client.name}", None)
                 
                 if len(self.__scenes) == 0:
                     self.log.error("No registered scenes to handle events.")
+                elif self.__current_scene is None:
+                    self.log.warn("No current scene to handle event.")
                 else:                
                     handled = False
                     for scene in self.__scenes.values():
-                        if event.event_id in scene.subscribed_events:
+                        if event.event_type in scene.subscribed_events:
                             if scene.handle_event(event):
                                 handled = True
-                                self.log.info(f"Event {event.event_id} handled by scene: {scene.name}")
+                                self.log.info(f"Event {event.event_type} handled by scene: {scene.name}")
                     if not handled:
-                        self.log.warn(f"Event {event.event_id} not handled by any scene.")
+                        # TODO: Enable logging of unhandled events if needed
+                        # self.log.warn(f"Event {event.event_id} not handled by any scene.")
+                        pass
             except Exception as ex:
                 self.log.error(f"An error occurred while handling event {event}: {ex}", ex)
             finally:
@@ -355,8 +496,13 @@ class TyefiUI:
         
     def __send_ping(self):
         """Send a ping message to the SERVICE to keep it alive."""
-        self.log.info("Sending ping to SERVICE...")
-        self.__ipc.publish(TyefiEventArgs(TyefiEventClient.SERVICE, TyefiEvents.PING))
+        if self.__current_ping is not None:
+            self.log.warn("Previous ping still outstanding, not sending another ping.")
+            return
+        self.__current_ping = TyefiEventArgs(TyefiEventClient.SERVICE, TyefiEvents.PING)
+        self.log.info(f"Sending PING[{self.__current_ping.id}] to SERVICE...")
+        self.__status_bar.update_ping(PingStatus.SENT)
+        self.__ipc.publish(self.__current_ping)
         
     def run(self):
         self.__is_running = True
@@ -366,10 +512,10 @@ class TyefiUI:
         
             self.__ipc.publish(TyefiEventArgs(self.__client_id, TyefiEvents.UI_STARTED))
         
-            now = time.monotonic()
-            self.__idle_tasks_timer.start(now)
-            self.__user_tasks_timer.start(now)
-            self.__tyefi_events_timer.start(now)
+            now_time = now()
+            self.__idle_tasks_timer.start(now_time)
+            self.__user_tasks_timer.start(now_time)
+            self.__tyefi_events_timer.start(now_time)
             
             if self.env.get_bool("SEND_PING", default=False):
                 self.__timed_actions.append(TimedAction(self.__send_ping, self.env.get_float("SEND_PING_INTERVAL", default=5.0)))
@@ -384,15 +530,22 @@ class TyefiUI:
                                 self.log.info(f"Removing expired TimedAction: {action.name}")
                                 self.__timed_actions.remove(action)
                                                         
-                    if self.__idle_tasks_timer.update(now):
+                    if self.__idle_tasks_timer.update(now_time):
                         self.__root.update_idletasks()
-                    if self.__user_tasks_timer.update(now):
+                    if self.__user_tasks_timer.update(now_time):
                         self.__root.update()
-                    if self.__tyefi_events_timer.update(now):
+                    if self.__tyefi_events_timer.update(now_time):
                         self.__process_events()
+                        
+                    if self.__current_ping is not None:
+                        # check for ping timeout
+                        if now_time - self.__current_ping.timestamp >= self.env.get_float("PING_TIMEOUT", default=2.0):
+                            self.log.warn(f"PING[{self.__current_ping.id}] to SERVICE timed out.")
+                            self.__status_bar.update_ping(PingStatus.FAILED)
+                            self.__current_ping = None
 
                     time.sleep(0.01)
-                    now = time.monotonic()
+                    now_time = now()
                 except KeyboardInterrupt:
                     self.log.info("Keyboard interrupt received, shutting down TyefiUI...")
                     break

@@ -1,4 +1,4 @@
-from tyefi.__init__ import *
+from tyefi.ui.__init__ import *
 import random as rand
 
 
