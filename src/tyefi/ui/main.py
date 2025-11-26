@@ -40,15 +40,21 @@ class TyefiSceneState(Enum):
     
     
 class TyefiWidget(ttk.Frame):
-    def __init__(self, parent: "TyefiWidget", **kwargs):
+    def __init__(self, parent: "TyefiWidget", name: str=None, **kwargs):
         self.__parent = parent
+        self.__name = name if name else "widget"
         super().__init__(parent, **kwargs)
         
     @property
     def parent(self) -> "TyefiWidget":
         """Get the parent TyefiWidget instance."""
         return self.__parent
-    
+
+    @property
+    def name(self) -> str | None:
+        """Get the name of the widget."""
+        return self.__name
+
     @property
     def scene(self) -> "TyefiScene | None":
         """Get the TyefiScene instance associated with this widget."""
@@ -79,19 +85,45 @@ class TyefiWidget(ttk.Frame):
         else:
             error("TyefiWidget.event_emit: No TyefiUI instance found, cannot emit event.")
 
+
+
+
+
 class TyefiScene(TyefiWidget):
-    def __init__(self, name: str, ui: "TyefiUI", subscribed_events: list[TyefiEvents]=None):
+    class Events(Enum):
+        STATE_CHANGED = auto(),
+        ACTIVATED = auto(),
+        DEACTIVATED = auto(),
+        DESTROYED = auto(),
+        
+    def __init__(self, name: str, ui: "TyefiUI", root=None, subscribed_events: list[TyefiEvents]=None, 
+                 icon_name: str=None, icon: ttk.PhotoImage=None):
         self.__ui = ui
         self.__name = name
         self.__log = LogWriter(source=self, name=f"scene_{name}")
         self.__state = TyefiSceneState.UNREGISTERED
         self._subscribed_events: list[TyefiEvents] = subscribed_events if subscribed_events else []
-        super().__init__(ui.root)
+        self.__icon = icon
+        self.__events = EventManager()
+        
+        if self.__icon is None:
+            if not is_null_or_empty(icon_name):
+                self.__icon = fa(icon_name, fill="#ffffff", scale_to_width=32)
+            else:
+                self.__icon = None
+
+        super().__init__(root if root else ui.root, name=self.__name)
+        
+        self.ui.register_scene(self)
         
     @property
     def name(self):
         """Get the name of the scene."""
         return self.__name
+    
+    @property
+    def icon(self):
+        return self.__icon
     
     @property
     def log(self):
@@ -101,6 +133,10 @@ class TyefiScene(TyefiWidget):
     def state(self) -> TyefiSceneState:
         """Get the current state of the scene."""
         return self.__state
+    
+    @property
+    def events(self):
+        return self.__events
     
     @property
     def subscribed_events(self) -> list[TyefiEvents]:
@@ -113,6 +149,13 @@ class TyefiScene(TyefiWidget):
         return self.__ui
     
     @property
+    def root(self):
+        """get the root widget that contains this scene and should be used to add any
+        child widgets. this is typically the scene itself but can differ for more 
+        advanced scene types."""
+        return self
+    
+    @property
     def dsprest(self) -> DspRest:
         """Get the DspToolkit instance associated with this scene."""
         return self.__ui.dsprest
@@ -122,17 +165,19 @@ class TyefiScene(TyefiWidget):
         """Get the DspSchema instance associated with this scene."""
         return self.__ui.dspschema
     
-    def change_state(self, new_state: TyefiSceneState):
-        if new_state == self.__state:
-            self.log.warn(f"Scene {self.name} is already in state {self.__state.name}. No change made.")
+    @property
+    def is_child_scene(self) -> bool:
+        """Check if this scene is a child scene (i.e., is a tab within a TabScene, etc.)."""
+        return isinstance(self.parent, TyefiScene)
+    
+    @property
+    def is_parent_scene(self) -> bool:
             return False
-        self.__state = new_state
-        verbose(f"Scene {self.name} changed state to {self.__state.name}.")
-        return True
 
     def create_widgets(self):
         """Override this method to create widgets for the scene."""
-        raise NotImplementedError("Subclasses should implement this method.")
+        if not self.is_child_scene:
+            raise NotImplementedError("Subclasses should implement this method.")
 
     def handle_event(self, event: TyefiEventArgs) -> bool:
         """Handle events specific to this scene.
@@ -141,8 +186,284 @@ class TyefiScene(TyefiWidget):
         return False
     
     def nav_back(self):
-        pass
+        self.ui.nav_back()
         
+    def nav_forward(self, scene: "TyefiScene"):
+        self.ui.nav_forward(scene)
+        
+    def change_state(self, new_state: TyefiSceneState):
+        if new_state == self.__state:
+            self.log.warn(f"Scene {self.name} is already in state {self.__state.name}. No change made.")
+            return False
+        self.__state = new_state
+        verbose(f"Scene {self.name} changed state to {self.__state.name}.")
+        
+        self.__events.emit(TyefiScene.Events.STATE_CHANGED, source=self, new_state=new_state)
+        
+        if new_state == TyefiSceneState.ACTIVE:
+            self._on_activated()
+        elif new_state == TyefiSceneState.INACTIVE:
+            self._on_deactivated()
+        elif new_state == TyefiSceneState.DESTROYED:
+            self._on_destroyed()
+        
+        return True
+        
+    def _on_activated(self):
+        """Called when the scene is activated."""
+        self.log.info(f"Scene {self.name} activated.")
+        self.__events.emit(TyefiScene.Events.ACTIVATED, source=self)
+
+    def _on_deactivated(self):
+        """Called when the scene is deactivated."""
+        self.log.info(f"Scene {self.name} deactivated.")
+        self.__events.emit(TyefiScene.Events.DEACTIVATED, source=self)
+
+    def _on_destroyed(self):
+        """Called when the scene is destroyed."""
+        self.log.info(f"Scene {self.name} destroyed.")
+        self.__events.emit(TyefiScene.Events.DESTROYED, source=self)
+
+
+class TyefiTabScene(TyefiScene):
+    def __init__(self, name: str, ui: "TyefiUI", subscribed_events: list[TyefiEvents]=None, add_tab_for_self: bool=False):
+        super().__init__(f"{name}_root" if add_tab_for_self else name, ui, subscribed_events)
+        
+        self.__current_scene: TyefiScene = None
+        self.__tab_scenes: dict[str, TyefiScene] = {}
+        self.__tabs: ttk.Notebook = ttk.Notebook(self)
+        self.__root_frame = self
+        
+        if add_tab_for_self:
+            # self.__root_frame = TyefiScene(name, self.ui, subscribed_events=self.subscribed_events, icon_name=self.icon)
+            self.__root_frame = TyefiWidget(self, name=name)
+            self._subscribed_events = []
+            # self.__root_frame.pack(fill=tk.BOTH, expand=True)
+            self.add_tab(self.__root_frame)
+        
+        # if add_tab_for_self:
+        #     self.__root_frame = ttk.Frame(self)
+        #     self.__root_frame.pack(fill=tk.BOTH, expand=True)
+        #     self.add_tab(self)
+        # else:
+        #     self.__root_frame = self
+            
+    @property
+    def is_parent_scene(self) -> bool:
+        return len(self.__tab_scenes) > 0
+    
+    @property
+    def root(self):
+        """get the root widget that contains this scene and should be used to add any
+        child widgets. this is typically the scene itself but can differ for more 
+        advanced scene types."""
+        return self.__root_frame
+    
+    @property
+    def tabs(self):
+        return self.__tabs
+
+    @property
+    def current_index(self) -> int:
+        """Get the index of the currently selected tab."""
+        if self.__tabs is not None:
+            if self.__tabs.index("end") == 0:
+                return -1
+            
+            return self.__tabs.index("current")
+        else:
+            return -1
+        # if self.__tabs is not None:
+        #     tab_ix = self.__tabs.index("current")
+        #     if self.__current_index != tab_ix:
+        #         self.log.error(f"Current tab index {tab_ix} does not match stored current_index {self.__current_index}, updating stored index.")
+        #         self.__current_index = tab_ix
+        # return self.__current_index
+    
+    def create_widgets(self):
+        # if self.__add_tab_for_self:
+        #     self.__root_frame = TyefiScene(self.__orig_name, self.ui, subscribed_events=self.subscribed_events, icon_name=self.icon)
+        #     self._subscribed_events = []
+        #     # self.__root_frame.pack(fill=tk.BOTH, expand=True)
+        #     self.add_tab(self.__root_frame)
+        #     self.__delattr__("__orig_name")
+        #     self.__delattr__("__add_tab_for_self")
+        
+        if self.__tabs is None:
+            self.__tabs: ttk.Notebook = ttk.Notebook(self)
+            
+        self.__tabs.pack(fill=tk.BOTH, expand=True)
+        self.__tabs.bind("<<NotebookTabChanged>>", self.__on_tab_changed)
+        
+        if len(self.__tab_scenes) > 0:
+            for title, tab_scene in self.__tab_scenes.items():
+                self.__create_notebook_tab(tab_scene, title)
+
+    def add_tab(self, tab_scene: TyefiScene, title: str=None):
+        """Add a new tab to the scene."""
+        # if self.__tabs is None:
+        #     self.__tabs: ttk.Notebook = ttk.Notebook(self)
+        #     self.__tabs.pack(fill=tk.BOTH, expand=True)
+        #     self.__tabs.bind("<<NotebookTabChanged>>", self.__on_tab_changed)
+        title = title if title else tab_scene.name
+        
+        if title in self.__tab_scenes:
+            self.log.error(f"Tab with title {title} already exists in tab scene {self.name}.")
+            return
+        
+        self.__tab_scenes[title] = tab_scene
+        tab_scene.events.subscribe(self, TyefiScene.Events.ACTIVATED, self.__on_tab_activated)
+
+        self.__create_notebook_tab(tab_scene, title)
+                
+    def __create_notebook_tab(self, tab_scene: TyefiScene, title: str=None):
+        # ensure tabs is initialized, otherwise this will be called again inside create_widgets
+        if self.__tabs is not None:
+            if title is None:
+                # search for existing tab scene to get its title
+                # if it was added before we created the notebook
+                for key, val in self.__tab_scenes.items():
+                    if val == tab_scene:
+                        title = key
+                        break
+            
+            if title is None:
+                title = tab_scene.name
+
+            self.__tabs.add(tab_scene, text=title, sticky="nsew")
+
+            if self.__tabs.index("end") == 1:  # auto-select first tab added
+                # self.select_tab(0)
+                self.__current_scene = tab_scene
+                self.ui.activate_scene(tab_scene)
+        
+    def __on_tab_activated(self, eargs: TyefiEventArgs):
+        tab_scene: TyefiScene = eargs.source
+        
+        if tab_scene == self.__current_scene:
+            return
+        
+        ix = self.find_scene_index(tab_scene)
+        
+        if ix < 0:
+            self.log.error(f"Activated tab scene {tab_scene.name} not found in tabs.")
+            return
+        elif ix == self.current_index:
+            self.log.info(f"Tab scene {tab_scene.name} is already the current tab at index {ix}. No change made.")
+            return
+        
+        self.log.info(f"Tab activated for scene: {tab_scene.name}, changing current tab to index {ix}")
+        self.select_tab(ix)
+        
+        # if tab_scene.name in self.__tab_scenes:
+        #     ix = self.__tabs.index(tab_scene)
+        #     current_tab_index = self.__tabs.index("current")
+        #     if current_tab_index != ix:
+        #         self.log.info(f"Tab activated for scene: {tab_scene.name}, changing current tab to index {ix}")
+        #         self.__tabs.select(ix)
+        #     else:
+        #         self.log.info(f"Scene {tab_scene.name} is already the current tab at index {ix}. No change made.")
+        # else:
+        #     self.log.error(f"Activated tab scene {tab_scene.name} not found in tab scenes.")
+        
+    def __on_tab_changed(self, *args):
+        # current_tab_index = self.__tabs.index("current")
+        # scene = self.find_scene_index(current_tab_index)
+        
+        # if current_tab_index == self.current_index:
+        #     self.log.info(f"Tab changed event fired but current tab index {current_tab_index} is the same as stored current_index. No change made.")
+        #     return
+        
+        if self.current_index < 0:
+            self.log.error("Tab changed event fired but no tabs are available.")
+            return
+        
+        current_tab_name = self.__tabs.tab(self.current_index, "text")
+        
+        if current_tab_name in self.__tab_scenes:
+            new_scene = self.__tab_scenes[current_tab_name]
+
+            if self.__current_scene is not None and self.__current_scene.name == new_scene.name:
+                self.log.info(f"Current scene {self.__current_scene.name} is already the selected scene. No change made.")
+                return
+            
+            self.log.info(f"tab changed to index={self.current_index}, scene: {new_scene.name}")
+            # self.load_scene(new_scene)
+            self.__current_scene = new_scene
+            self.ui.activate_scene(new_scene)
+            
+            # self.__current_index = self.__tabs.index(new_scene)
+            # if ix >= 0:
+            #     current_tab_index = self.__tabs.index("current")
+            #     if current_tab_index != ix:
+            #         self.log.info(f"Changing current scene to: {new_scene.name} at index {ix}")
+            #         self.__tabs.select(ix)
+            #     else:
+            #         self.log.info(f"Scene {new_scene.name} is already the current scene at index {ix}. No change made.")
+            # else:
+            #     self.log.error(f"Scene {new_scene.name} not found in tabs, cannot change current scene.")
+            #     return
+        else:
+            self.log.error(f"Current tab {current_tab_name} is not a registered scene. current_scene= {self.__current_scene.name if self.__current_scene else 'None'}")
+
+    def select_tab(self, tab: str | int):
+        """Select a tab by name or index."""
+        if isinstance(tab, int):
+            if 0 <= tab < len(self.__tab_scenes):
+                self.__current_index = tab
+                self.__tabs.select(tab)
+                title = self.__tabs.select()
+                if title in self.__tab_scenes:
+                    self.__current_scene = self.__tab_scenes[title]
+                else:
+                    self.log.error(f"Selected tab title {title} not found in tab scenes.")
+            else:
+                self.log.error(f"Tab index {tab} is out of range.")
+        elif isinstance(tab, str):
+            if tab in self.__tab_scenes:
+                scene = self.__tab_scenes[tab]
+                ix = self.__tabs.index(scene)
+                if ix >= 0:
+                    self.__current_index = ix
+                    self.__tabs.select(ix)
+                else:
+                    self.log.error(f"Scene {tab} not found in tabs, cannot select.")
+            else:
+                self.log.error(f"Tab name {tab} not found in tab scenes.")
+        else:
+            self.log.error(f"Invalid tab identifier: {tab}. Must be str or int.")
+        
+    def find_scene_index(self, scene: TyefiScene) -> int:
+        """Find the index of a scene in the tabs."""
+        for ix in range(len(self.__tab_scenes)):
+            tab_scene = self.__tabs.nametowidget(self.__tabs.tabs()[ix])
+            if tab_scene == scene:
+                return ix
+        return -1
+    
+    def get_tab(self, tab: str | int):
+        if isinstance(tab, int):
+            if 0 <= tab < len(self.__tab_scenes):
+                scene = self.__tabs.tabs()[tab]
+                scene = self.__tabs.nametowidget(self.__tabs.tabs()[tab])
+                return scene
+            else:
+                self.log.error(f"Tab index {tab} is out of range.")
+        elif isinstance(tab, str):
+            if tab in self.__tab_scenes:
+                scene = self.__tab_scenes[tab]
+                ix = self.__tabs.index(scene)
+                if ix >= 0:
+                    return scene
+                else:
+                    self.log.error(f"Scene {tab} not found in tabs, cannot select.")
+            else:
+                self.log.error(f"Tab name {tab} not found in tab scenes.")
+        else:
+            self.log.error(f"Invalid tab identifier: {tab}. Must be str or int.")
+
+        return None
+    
 
 class TyefiController:
     def __init__(self, ui: "TyefiUI"):
@@ -258,10 +579,6 @@ class TyefiUI:
         
         self.__style = init_ui_styles()
 
-        self.__tabs = ttk.Notebook(self.__root)
-        self.__tabs.pack(fill=tk.BOTH, expand=True)
-        self.__tabs.bind("<<NotebookTabChanged>>", self.__on_tab_changed)
-        
         self.__status_bar = TyefiStatusBar(self)
         self.__status_bar.place(anchor="ne", x=1020, y=4, bordermode="outside") #, height=30, width=80)
         
@@ -316,7 +633,11 @@ class TyefiUI:
     @property
     def current_scene(self) -> TyefiScene:
         """Get the currently active scene."""
-        return self.__current_scene
+        if len(self.__nav_stack) > 0:
+            return self.__nav_stack[-1]
+        else:
+            return None
+        # return self.__current_scene
     
     def __toast_elapsed(self):
         """Callback for when a toast notification has elapsed."""
@@ -340,73 +661,76 @@ class TyefiUI:
         toast.show_toast()
         self.__toast_count += 1
         self.__timed_actions.append(TimedAction(self.__toast_elapsed, duration, repeat=TimedAction.REPEAT_NONE))
-
-    def __change_current_scene(self, new_scene: TyefiScene):
-        if new_scene is None:
-            self.log.error("Cannot change to None scene.")
-            return
-        if self.__current_scene == new_scene:
-            self.log.warn(f"Scene {new_scene.name} is already the current scene. No change made.")
-            return
-        
-        if self.__current_scene is not None:
-            if self.__current_scene.state == TyefiSceneState.ACTIVE:
-                self.__current_scene.change_state(TyefiSceneState.INACTIVE)
-                self.log.info(f"Deactivating current scene: {self.__current_scene.name}")
-            else:
-                self.log.warn(f"Current scene {self.__current_scene.name} is not active, cannot deactivate.")
-        
-        ix = self.__tabs.index(new_scene)
-        if ix >= 0:
-            current_tab_index = self.__tabs.index("current")
-            if current_tab_index != ix:
-                self.log.info(f"Changing current scene to: {new_scene.name} at index {ix}")
-                self.__tabs.select(ix)
-            else:
-                self.log.info(f"Scene {new_scene.name} is already the current scene at index {ix}. No change made.")
-        else:
-            self.log.error(f"Scene {new_scene.name} not found in tabs, cannot change current scene.")
-            return
         
         # self.__current_scene = new_scene
         # if self.__current_scene.state.value < TyefiSceneState.ACTIVE.value:
         #     self.__current_scene.change_state(TyefiSceneState.ACTIVE)
         #     self.log.info(f"Activating scene: {self.__current_scene.name}")
+    
+    def nav_back(self):
+        """Navigate back to the previous scene in the navigation stack."""
+        if len(self.__nav_stack) == 0:
+            self.log.warn("Navigation stack is empty, cannot navigate back.")
+            return
+        elif len(self.__nav_stack) == 1:
+            self.log.warn("Only one scene in navigation stack, cannot navigate back.")
+            return
         
-    def __on_tab_changed(self, *args):
-        current_tab_index = self.__tabs.index("current")
-        current_tab_name = self.__tabs.tab(current_tab_index, "text")
-        if current_tab_name in self.__scenes:
-            new_scene = self.__scenes[current_tab_name]
-            
-            if self.__current_scene is not None and self.__current_scene.name == new_scene.name:
-                self.log.info(f"Current scene {self.__current_scene.name} is already the selected scene. No change made.")
-                return
-            
-            self.log.info(f"tab changed to index={current_tab_index}, scene: {new_scene.name}")
-            # self.load_scene(new_scene)
-            self.__current_scene = new_scene
+        previous_scene = self.__nav_stack.pop()
+        self.log.info(f"Navigating back from scene {previous_scene.name} to scene: {self.current_scene.name}")
+        self.load_scene(self.current_scene, add_to_nav_stack=False)
+        
+    def nav_forward(self, scene: TyefiScene):
+        """Navigate forward to the given scene, adding the current scene to the navigation stack."""
+        if scene is None:
+            self.log.error("Cannot navigate forward to None scene.")
+            return
+        
+        if self.current_scene == scene:
+            self.log.info(f"Scene {scene.name} is already the next scene in the navigation stack. No change made.")
+            return
+        
+        # if self.__current_scene is not None:
+        #     self.__nav_stack.append(self.__current_scene)
+        #     self.log.info(f"Adding current scene to navigation stack: {self.__current_scene.name}")
+        
+        self.log.info(f"Navigating forward to scene: {scene.name}")
+        self.load_scene(scene, add_to_nav_stack=True)
+    
+    def activate_scene(self, scene: TyefiScene):
+        """activates the given scene in preparation for displaying it. this will ensure all necessary widgets are created,
+        the scene is in the ACTIVE state, and added to the navigation stack. 
+        if another scene is currently active, it will be deactivated first."""
+        if scene is None:
+            self.log.error("Cannot activate None scene.")
+            return False
+        elif scene.state == TyefiSceneState.DESTROYED:
+            self.log.error(f"Cannot activate destroyed scene: {scene.name}.")
+            return False
+        
+        if scene.state.value < TyefiSceneState.LOADED.value:
+            self.log.info("loading scene: " + scene.name)
+            scene.create_widgets()
+            scene.change_state(TyefiSceneState.LOADED)
 
-            if new_scene.state.value < TyefiSceneState.LOADED.value:
-                self.log.info("loading scene: " + new_scene.name)
-                new_scene.create_widgets()
-                new_scene.change_state(TyefiSceneState.LOADED)
-            
-            if self.__current_scene.state.value < TyefiSceneState.ACTIVE.value:
-                self.log.info(f"Activating scene: {self.__current_scene.name}")
-                self.__current_scene.change_state(TyefiSceneState.ACTIVE)
-                
-            self.__root.update_idletasks()
+        if scene.state.value < TyefiSceneState.ACTIVE.value:
+            self.log.info(f"Activating scene: {scene.name}")
+            scene.change_state(TyefiSceneState.ACTIVE)
+        elif scene.state == TyefiSceneState.ACTIVE:
+            self.log.warn(f"activate_scene: Scene {scene.name} is already active.")
         else:
-            self.log.error(f"Current tab {current_tab_name} is not a registered scene. current_scene= {self.__current_scene.name if self.__current_scene else 'None'}")
-
+            self.log.error(f"activate_scene: Scene {scene.name} is in invalid state {scene.state.name} for activation.")
+            return False
+        
+        # self.__root.update_idletasks()
+        return True
+        
     def register_scene(self, scene: TyefiScene):
         if scene.name in self.__scenes:
             self.log.error(f"Scene with name {scene.name} already registered.")
             return False
         else:
             self.__scenes[scene.name] = scene
-            self.__tabs.add(scene, text=scene.name)
             self.log.info(f"Registered scene: {scene.name}")
 
             if scene.state.value > TyefiSceneState.UNREGISTERED.value:
@@ -415,13 +739,13 @@ class TyefiUI:
                 scene.change_state(TyefiSceneState.REGISTERED)
             return True
         
-    def show_scene(self, scene_name: str):
+    def show_scene(self, scene_name: str, add_to_nav_stack=True):
         if scene_name in self.__scenes:
-            self.load_scene(self.__scenes[scene_name])
+            self.load_scene(self.__scenes[scene_name], add_to_nav_stack=add_to_nav_stack)
         else:
             self.log.error(f"Scene {scene_name} not found in registered scenes.")
         
-    def load_scene(self, scene: TyefiScene):
+    def load_scene(self, scene: TyefiScene, add_to_nav_stack=True):
         """Load a scene into the UI and immediately show it."""
         # if self.__current_scene:
         #     self.__current_scene.destroy()
@@ -431,14 +755,68 @@ class TyefiUI:
                 self.log.error(f"Failed to register scene {scene.name}. Cannot load it.")
                 return
 
-        self.__change_current_scene(scene)
-        
+        self.__change_current_scene(scene, add_to_nav_stack)
+
         # if scene.state.value < TyefiSceneState.LOADED.value:
         #     self.log.info("loading scene: " + scene.name)
         #     scene.create_widgets()
         #     scene.change_state(TyefiSceneState.LOADED)
         
         # self.__root.update_idletasks()
+    
+    def __change_current_scene(self, new_scene: TyefiScene, add_to_nav_stack: bool):
+        if new_scene is None:
+            self.log.error("Cannot change to None scene.")
+            return
+        
+        if self.__current_scene is not None:
+            if self.__current_scene == new_scene:
+                self.log.info(f"Scene {new_scene.name} is already the current scene. No change made.")
+                return False
+            if self.__current_scene.state == TyefiSceneState.ACTIVE:
+                self.log.info(f"Deactivating current scene: {self.__current_scene.name}")
+                self.__current_scene.pack_forget()
+                self.__current_scene.change_state(TyefiSceneState.INACTIVE)
+            else:
+                self.log.warn(f"Current scene {self.__current_scene.name} is not active, cannot deactivate.")
+        
+        
+        self.activate_scene(new_scene)
+        
+        # if self.__current_scene is not None:
+        #     if self.__current_scene.state == TyefiSceneState.ACTIVE:
+        #         self.log.info(f"Deactivating current scene: {self.__current_scene.name}")
+        #         self.__current_scene.pack_forget()
+        #         self.__current_scene.change_state(TyefiSceneState.INACTIVE)
+        #     else:
+        #         self.log.warn(f"Current scene {self.__current_scene.name} is not active, cannot deactivate.")
+        
+        self.__current_scene = new_scene
+        self.__current_scene.pack(fill=tk.BOTH, expand=True)
+        self.__status_bar.lift(self.__current_scene)
+        
+        if add_to_nav_stack:
+            if len(self.__nav_stack) == 0 or self.__nav_stack[-1] != new_scene:
+                self.__nav_stack.append(new_scene)
+                self.log.info(f"Added scene {new_scene.name} to navigation stack.")
+            else:
+                self.log.warn(f"Scene {new_scene.name} is already the last scene in navigation stack. No change made.")
+        
+        
+        # self.__status_bar.place_forget()
+        # self.__status_bar.place(anchor="ne", x=1020, y=4, bordermode="outside") #, height=30, width=80)
+        
+        # ix = self.__tabs.index(new_scene)
+        # if ix >= 0:
+        #     current_tab_index = self.__tabs.index("current")
+        #     if current_tab_index != ix:
+        #         self.log.info(f"Changing current scene to: {new_scene.name} at index {ix}")
+        #         self.__tabs.select(ix)
+        #     else:
+        #         self.log.info(f"Scene {new_scene.name} is already the current scene at index {ix}. No change made.")
+        # else:
+        #     self.log.error(f"Scene {new_scene.name} not found in tabs, cannot change current scene.")
+        #     return
         
     def __process_events(self):
         if self.__current_scene is None and self.__event_mgr.queue_size > 0:
@@ -519,6 +897,9 @@ class TyefiUI:
             
             if self.env.get_bool("SEND_PING", default=False):
                 self.__timed_actions.append(TimedAction(self.__send_ping, self.env.get_float("SEND_PING_INTERVAL", default=5.0)))
+
+            if self.__current_scene is None:
+                self.load_scene(self.__scenes.get("main"))
 
             while self.__is_running:
                 try:

@@ -100,26 +100,23 @@ class VolumeDial(ttk.Meter):
 
 
 class HomeScene(TyefiScene):
-    def __init__(self, ui: TyefiUI):
-        super().__init__("home", ui, subscribed_events = [TyefiEvents.VOLUME_CHANGED, TyefiEvents.MUTE_CHANGED, TyefiEvents.RESET_PRESSED, TyefiEvents.POWER_PRESSED])
+    def __init__(self, ui: TyefiUI, root=None):
+        super().__init__("home", ui, root=root, subscribed_events = [TyefiEvents.VOLUME_CHANGED, TyefiEvents.MUTE_CHANGED, TyefiEvents.RESET_PRESSED, TyefiEvents.POWER_PRESSED])
         
-        self.__label_title = None
         self.__exit_btn = None
-        self.__label_volume = None
         self.__schema_dropdown = None
         self.__module_fields_list = None
-        self.__module_fields_scroll = None
         self.__module_params_list = None
-        self.__module_params_scroll = None
-        self.__volume_bar = None
         self.__volume_dial = None
 
     def create_widgets(self):
-        self.grid_rowconfigure(0, weight=1)
-        self.grid_columnconfigure(0, weight=1)
-        self.grid_columnconfigure(1, weight=1)
+        root = self.root
         
-        self.__volume_dial = VolumeDial(self)
+        root.grid_rowconfigure(0, weight=1)
+        root.grid_columnconfigure(0, weight=1)
+        root.grid_columnconfigure(1, weight=1)
+
+        self.__volume_dial = VolumeDial(root)
         # self.__volume_dial.pack(pady=10)
         if self.ui.last_muted:
             self.__volume_dial.set_mute(True)
@@ -127,12 +124,12 @@ class HomeScene(TyefiScene):
             self.__volume_dial.update_volume(self.ui.last_volume)
         self.__volume_dial.grid(row=0, column=0, pady=10, padx=10)
         
-        frame = ttk.Frame(self)
+        frame = ttk.Frame(root)
         frame.grid(row=0, column=1, pady=10, padx=10, sticky="nsew")
         
         self.__settings_btn = ttk.Button(frame, text="Settings", bootstyle=INFO, command=lambda: self.ui.show_scene("settings"))
         self.__settings_btn.pack(side=tk.TOP, pady=20, padx=10, fill=tk.X)
-
+    
         self.__logs_btn = ttk.Button(frame, text="Logs", bootstyle=INFO, command=lambda: self.ui.show_scene("logs"))
         self.__logs_btn.pack(side=tk.TOP, pady=20, padx=10, fill=tk.X)
 
