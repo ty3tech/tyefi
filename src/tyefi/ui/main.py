@@ -14,8 +14,8 @@ from tyefi.dsp.profile import DspProfile
 
 
 
-def init_ui_styles():
-    style = ttk.Style()
+def init_ui_styles(style: ttk.Style) -> ttk.Style:
+    style = style if style else ttk.Style()
 
     style.configure('.', font=('Helvetica', 20))
 
@@ -26,6 +26,11 @@ def init_ui_styles():
     style.configure("Treeview.Heading", font=(None, 24, "bold"), padding=5)
     style.configure("Treeview", rowheight=40,  font=(None, 24))
 
+    style.configure('TCombobox', font=('Helvetica', 32), padding_y=10)
+
+    style.configure('TCheckbutton', font=24)
+
+    style.configure('TSpinbox', font=32)
     
     return style
 
@@ -43,7 +48,7 @@ class TyefiWidget(ttk.Frame):
     def __init__(self, parent: "TyefiWidget", name: str=None, **kwargs):
         self.__parent = parent
         self.__name = name if name else "widget"
-        super().__init__(parent, **kwargs)
+        super().__init__(parent, name=name, **kwargs)
         
     @property
     def parent(self) -> "TyefiWidget":
@@ -96,7 +101,7 @@ class TyefiScene(TyefiWidget):
         DEACTIVATED = auto(),
         DESTROYED = auto(),
         
-    def __init__(self, name: str, ui: "TyefiUI", root=None, subscribed_events: list[TyefiEvents]=None, 
+    def __init__(self, name: str, ui: "TyefiUI", parent_scene: "TyefiSceneContainer"=None, root=None, subscribed_events: list[TyefiEvents]=None, 
                  icon_name: str=None, icon: ttk.PhotoImage=None):
         self.__ui = ui
         self.__name = name
@@ -105,6 +110,7 @@ class TyefiScene(TyefiWidget):
         self._subscribed_events: list[TyefiEvents] = subscribed_events if subscribed_events else []
         self.__icon = icon
         self.__events = EventManager()
+        self.__parent_scene = parent_scene
         
         if self.__icon is None:
             if not is_null_or_empty(icon_name):
@@ -115,6 +121,10 @@ class TyefiScene(TyefiWidget):
         super().__init__(root if root else ui.root, name=self.__name)
         
         self.ui.register_scene(self)
+        
+        # TODO: would be nice to automatically do this here, but what if we want to add with a different title?
+        # if self.parent_scene is not None:
+        #     self.parent_scene.register_scene(self)
         
     @property
     def name(self):
@@ -147,6 +157,31 @@ class TyefiScene(TyefiWidget):
     def ui(self):
         """Get the TyefiUI instance associated with this scene."""
         return self.__ui
+        
+    @property
+    def is_registered(self):
+        return self.state.value >= TyefiSceneState.REGISTERED.value
+
+    @property
+    def is_loaded(self):
+        return self.state.value >= TyefiSceneState.LOADED.value
+    
+    @property
+    def is_active(self):
+        """Check if the scene is currently active."""
+        checks = 0
+        if self.ui.current_scene == self or self.ui.current_scene == self.parent_scene:
+            checks += 1
+        if self.__state == TyefiSceneState.ACTIVE:
+            checks += 1
+        
+        if checks == 0:
+            return False
+        elif checks == 2:
+            return True
+        else:
+            self.log.warn(f"Scene {self.name} is_active check inconsistent: ui.current_scene={self.ui.current_scene.name if self.ui.current_scene else 'None'}, state={self.__state.name}")
+            return False
     
     @property
     def root(self):
@@ -154,6 +189,10 @@ class TyefiScene(TyefiWidget):
         child widgets. this is typically the scene itself but can differ for more 
         advanced scene types."""
         return self
+    
+    @property
+    def parent_scene(self):
+        return self.__parent_scene
     
     @property
     def dsprest(self) -> DspRest:
@@ -168,12 +207,12 @@ class TyefiScene(TyefiWidget):
     @property
     def is_child_scene(self) -> bool:
         """Check if this scene is a child scene (i.e., is a tab within a TabScene, etc.)."""
-        return isinstance(self.parent, TyefiScene)
+        return self.parent_scene is not None
     
     @property
     def is_parent_scene(self) -> bool:
             return False
-
+    
     def create_widgets(self):
         """Override this method to create widgets for the scene."""
         if not self.is_child_scene:
@@ -225,10 +264,50 @@ class TyefiScene(TyefiWidget):
         self.__events.emit(TyefiScene.Events.DESTROYED, source=self)
 
 
-class TyefiTabScene(TyefiScene):
+
+class TyefiSceneContainer(TyefiScene):
+    def __init__(self, name: str, ui: "TyefiUI", parent_scene: TyefiScene=None, root=None, subscribed_events: list[TyefiEvents]=None, 
+                 icon_name: str=None, icon: ttk.PhotoImage=None):
+        super().__init__(name, ui, parent_scene=parent_scene, root=root, subscribed_events=subscribed_events, 
+                         icon_name=icon_name, icon=icon)
+
+    @property
+    def child_scenes(self) -> dict[str, TyefiScene]:
+        """Get the dictionary of scenes contained in this container."""
+        raise NotImplementedError("Subclasses should implement this method.")
+    
+    @property
+    def is_parent_scene(self) -> bool:
+        return len(self.child_scenes) > 0
+    
+    @property
+    def is_active(self):
+        for scene in self.child_scenes.values():
+            if scene.is_active:
+                return True
+        return super().is_active
+    
+    def register_scene(self, scene: TyefiScene, title: str=None):
+        """Register a new scene in the container."""
+        raise NotImplementedError("Subclasses should implement this method.")
+    
+    def show_scene(self, name: str | TyefiScene):
+        """Show a scene by name."""
+        raise NotImplementedError("Subclasses should implement this method.")
+    
+    def has_scene(self, name: str) -> TyefiScene | None:
+        """Check if a scene with the given name exists in the container."""
+        return name in self.child_scenes
+    
+    def get_scene(self, name: str) -> TyefiScene | None:
+        """Get a scene by name."""
+        return self.child_scenes.get(name, None)
+
+
+class TyefiTabScene(TyefiSceneContainer):
     def __init__(self, name: str, ui: "TyefiUI", subscribed_events: list[TyefiEvents]=None, add_tab_for_self: bool=False):
-        super().__init__(f"{name}_root" if add_tab_for_self else name, ui, subscribed_events)
-        
+        super().__init__(f"{name}_root" if add_tab_for_self else name, ui, subscribed_events=subscribed_events)
+
         self.__current_scene: TyefiScene = None
         self.__tab_scenes: dict[str, TyefiScene] = {}
         self.__tabs: ttk.Notebook = ttk.Notebook(self)
@@ -241,16 +320,9 @@ class TyefiTabScene(TyefiScene):
             # self.__root_frame.pack(fill=tk.BOTH, expand=True)
             self.add_tab(self.__root_frame)
         
-        # if add_tab_for_self:
-        #     self.__root_frame = ttk.Frame(self)
-        #     self.__root_frame.pack(fill=tk.BOTH, expand=True)
-        #     self.add_tab(self)
-        # else:
-        #     self.__root_frame = self
-            
     @property
-    def is_parent_scene(self) -> bool:
-        return len(self.__tab_scenes) > 0
+    def child_scenes(self) -> dict[str, TyefiScene]:
+        return self.__tab_scenes
     
     @property
     def root(self):
@@ -262,6 +334,18 @@ class TyefiTabScene(TyefiScene):
     @property
     def tabs(self):
         return self.__tabs
+    
+    @property
+    def selected_scene(self):
+        if self.__tabs is None:
+            return None
+        
+        scene_name = self.__tabs.select().split(".")[-1]
+        
+        if is_null_or_empty(scene_name):
+            return None
+        
+        return self.__tab_scenes.get(scene_name, None)
 
     @property
     def current_index(self) -> int:
@@ -299,12 +383,15 @@ class TyefiTabScene(TyefiScene):
             for title, tab_scene in self.__tab_scenes.items():
                 self.__create_notebook_tab(tab_scene, title)
 
+    def register_scene(self, scene: TyefiScene, title: str=None):
+        self.add_tab(scene, title)
+        
     def add_tab(self, tab_scene: TyefiScene, title: str=None):
         """Add a new tab to the scene."""
-        # if self.__tabs is None:
-        #     self.__tabs: ttk.Notebook = ttk.Notebook(self)
-        #     self.__tabs.pack(fill=tk.BOTH, expand=True)
-        #     self.__tabs.bind("<<NotebookTabChanged>>", self.__on_tab_changed)
+        if tab_scene.parent_scene != self:
+            self.log.error(f"Cannot add tab scene {tab_scene.name} to tab scene {self.name} because its parent is {tab_scene.parent.name if tab_scene.parent else 'None'}.")
+            return
+        
         title = title if title else tab_scene.name
         
         if title in self.__tab_scenes:
@@ -314,28 +401,28 @@ class TyefiTabScene(TyefiScene):
         self.__tab_scenes[title] = tab_scene
         tab_scene.events.subscribe(self, TyefiScene.Events.ACTIVATED, self.__on_tab_activated)
 
-        self.__create_notebook_tab(tab_scene, title)
+        # ensure tabs is initialized, otherwise this will be called again inside create_widgets
+        if self.is_loaded:
+            self.__create_notebook_tab(tab_scene, title)
                 
     def __create_notebook_tab(self, tab_scene: TyefiScene, title: str=None):
-        # ensure tabs is initialized, otherwise this will be called again inside create_widgets
-        if self.__tabs is not None:
-            if title is None:
-                # search for existing tab scene to get its title
-                # if it was added before we created the notebook
-                for key, val in self.__tab_scenes.items():
-                    if val == tab_scene:
-                        title = key
-                        break
-            
-            if title is None:
-                title = tab_scene.name
+        if title is None:
+            # search for existing tab scene to get its title
+            # if it was added before we created the notebook
+            for key, val in self.__tab_scenes.items():
+                if val == tab_scene:
+                    title = key
+                    break
+        
+        if title is None:
+            title = tab_scene.name
 
-            self.__tabs.add(tab_scene, text=title, sticky="nsew")
+        self.__tabs.add(tab_scene, text=title, sticky="nsew")
 
-            if self.__tabs.index("end") == 1:  # auto-select first tab added
-                # self.select_tab(0)
-                self.__current_scene = tab_scene
-                self.ui.activate_scene(tab_scene)
+        # if self.__tabs.index("end") == 1:  # auto-select first tab added
+        #     # self.select_tab(0)
+        #     self.__current_scene = tab_scene
+        #     self.ui.activate_scene(tab_scene)
         
     def __on_tab_activated(self, eargs: TyefiEventArgs):
         tab_scene: TyefiScene = eargs.source
@@ -406,46 +493,89 @@ class TyefiTabScene(TyefiScene):
         else:
             self.log.error(f"Current tab {current_tab_name} is not a registered scene. current_scene= {self.__current_scene.name if self.__current_scene else 'None'}")
 
-    def select_tab(self, tab: str | int):
-        """Select a tab by name or index."""
-        if isinstance(tab, int):
-            if 0 <= tab < len(self.__tab_scenes):
-                self.__current_index = tab
-                self.__tabs.select(tab)
-                title = self.__tabs.select()
-                if title in self.__tab_scenes:
-                    self.__current_scene = self.__tab_scenes[title]
-                else:
-                    self.log.error(f"Selected tab title {title} not found in tab scenes.")
-            else:
-                self.log.error(f"Tab index {tab} is out of range.")
-        elif isinstance(tab, str):
-            if tab in self.__tab_scenes:
-                scene = self.__tab_scenes[tab]
-                ix = self.__tabs.index(scene)
-                if ix >= 0:
-                    self.__current_index = ix
-                    self.__tabs.select(ix)
-                else:
-                    self.log.error(f"Scene {tab} not found in tabs, cannot select.")
-            else:
-                self.log.error(f"Tab name {tab} not found in tab scenes.")
+    def _on_activated(self):
+        """Called when the scene is activated."""
+        super()._on_activated()
+        
+        if self.__current_scene is not None and self.selected_scene != self.__current_scene:
+            self.select_tab(self.__current_scene)
+
+    def show_scene(self, name: str | TyefiScene):
+        scene: TyefiScene = None
+        
+        if isinstance(name, str):
+            if self.has_scene(name):
+                scene = self.get_scene(name)
+        elif isinstance(name, TyefiScene):
+            scene = name
         else:
-            self.log.error(f"Invalid tab identifier: {tab}. Must be str or int.")
+            self.log.error(f"show_scene: Invalid scene identifier: {name}. Must be str or TyefiScene.")
+            return
+
+        if scene is None:
+            self.log.error(f"Scene {name} not found in tab scene {self.name}.")
+            return
+        
+        if self.is_active:
+            self.select_tab(scene)
+        else:
+            # will be selected when this scene is activated next
+            self.__current_scene = scene
+
+    def select_tab(self, tab_id: TyefiScene | str | int):
+        """Select a tab by name or index."""
+
+        if isinstance(tab_id, TyefiScene):
+            tab = tab_id
+        else:
+            tab = self.get_tab(tab_id)
+
+        if tab is None:
+            self.log.error(f"Tab {tab_id} not found.")
+            return
+
+        self.__tabs.select(tab)
+        
+        # if isinstance(tab, int):
+        #     if 0 <= tab < len(self.__tab_scenes):
+        #         self.__current_index = tab
+        #         self.__tabs.select(tab)
+        #         title = self.__tabs.select()
+        #         if title in self.__tab_scenes:
+        #             self.__current_scene = self.__tab_scenes[title]
+        #         else:
+        #             self.log.error(f"Selected tab title {title} not found in tab scenes.")
+        #     else:
+        #         self.log.error(f"Tab index {tab} is out of range.")
+        # elif isinstance(tab, str):
+        #     if tab in self.__tab_scenes:
+        #         scene = self.__tab_scenes[tab]
+        #         ix = self.__tabs.index(scene)
+        #         if ix >= 0:
+        #             self.__current_index = ix
+        #             self.__tabs.select(ix)
+        #         else:
+        #             self.log.error(f"Scene {tab} not found in tabs, cannot select.")
+        #     else:
+        #         self.log.error(f"Tab name {tab} not found in tab scenes.")
+        # else:
+        #     self.log.error(f"Invalid tab identifier: {tab}. Must be str or int.")
         
     def find_scene_index(self, scene: TyefiScene) -> int:
         """Find the index of a scene in the tabs."""
-        for ix in range(len(self.__tab_scenes)):
-            tab_scene = self.__tabs.nametowidget(self.__tabs.tabs()[ix])
+        tabs = self.__tabs.tabs()
+        for ix in range(len(tabs)):
+            tab_scene = self.__tabs.nametowidget(tabs[ix])
             if tab_scene == scene:
                 return ix
         return -1
     
     def get_tab(self, tab: str | int):
         if isinstance(tab, int):
-            if 0 <= tab < len(self.__tab_scenes):
-                scene = self.__tabs.tabs()[tab]
-                scene = self.__tabs.nametowidget(self.__tabs.tabs()[tab])
+            tabs = self.__tabs.tabs()
+            if 0 <= tab < len(tabs):
+                scene = tabs[tab]
+                scene = self.__tabs.nametowidget(tabs[tab])
                 return scene
             else:
                 self.log.error(f"Tab index {tab} is out of range.")
@@ -536,7 +666,7 @@ class TyefiUI:
         self.__event_mgr = TyefiEventManager(self.__client_id)
         self.__ipc = TyefiIpc(self.__client_id, event_mgr=self.__event_mgr)
         self.__is_running = False
-        self.__settings = TyefiSettings.load()
+        self.__settings = TyefiSettings.load(auto_save=True, event_mgr=self.__event_mgr)
         self.__timed_actions: list[TimedAction] = []
         self.__dsprest = DspRest()
         self.__dspschema = self.__dsprest.get_dsp_schema()
@@ -549,10 +679,19 @@ class TyefiUI:
         self.__current_ping = None
         
         try:
-            self.__last_volume = self.__dsprest.get_volume()
+            self.__last_volume = VolumeValues.from_pct(self.settings.initial_volume)
+            dsp_volume = self.__dsprest.get_volume()
+            if dsp_volume is None:
+                self.log.warn("Failed to get initial volume from DSP.")
+            elif self.__last_volume != dsp_volume:
+                self.log.info(f"Syncing initial volume from DSP: {dsp_volume.pct}% (was {self.settings.initial_volume}%)")
+                # TODO: set DSP volume to settings initial volume
+            else:
+                self.log.info(f"Initial volume from DSP matches settings: {dsp_volume.pct}%")
         except Exception as ex:
             self.log.error(f"Failed to get initial volume: {ex}", ex)
-            self.__last_volume = None
+
+            
         try:
             self.__last_muted = self.__dsprest.get_mute()
         except Exception as ex:
@@ -567,17 +706,22 @@ class TyefiUI:
         self.__scenes: dict[str, TyefiScene] = {}
 
 
-        # self.__root = tk.Tk(screenName=":0.0")
-        # self.__root.wm_attributes("-transparentcolor", TyefiUI.TRANSPARENT)
-        self.__root = ttk.Window(themename="darkly", screenName=":0.0")
+        try:
+            self.__root = ttk.Window(themename=self.settings.color_theme, screenName=":0.0")
+        except Exception as ex:
+            self.log.error(f"Failed to initialize ttk.Window with '{self.settings.color_theme}' theme: {ex}. Falling back to default theme.")
+            self.__root = ttk.Window(themename="darkly", screenName=":0.0")
+            self.settings.color_theme = "darkly"
+        
+        self.__root.config(cursor="none")
         self.__root.title(" Tyefi")
         self.__root.geometry("1024x600")
         self.__root.attributes('-zoomed', True)
         self.__root.attributes("-fullscreen", True)
         self.__screen_width = self.__root.winfo_screenwidth()
         self.__screen_height = self.__root.winfo_screenheight()
-        
-        self.__style = init_ui_styles()
+
+        init_ui_styles(self.__root.style)
 
         self.__status_bar = TyefiStatusBar(self)
         self.__status_bar.place(anchor="ne", x=1020, y=4, bordermode="outside") #, height=30, width=80)
@@ -604,11 +748,20 @@ class TyefiUI:
     def settings(self) -> TyefiSettings:
         """Get the TyefiSettings instance associated with this UI."""
         return self.__settings
+    
+    @property
+    def scenes(self):
+        """Get the dictionary of registered scenes."""
+        return self.__scenes
 
     @property
     def log(self):
         """Get the LogWriter instance associated with this UI."""
         return self.__log
+    
+    @property
+    def style(self):
+        return self.__root.style
 
     @property
     def dspschema(self) -> DspSchema:
@@ -624,6 +777,17 @@ class TyefiUI:
     def last_volume(self) -> VolumeValues:
         """Get the last volume values."""
         return self.__last_volume
+    
+    @property
+    def volume(self) -> VolumeValues:
+        return VolumeValues.from_pct(self.settings.volume)
+    @volume.setter
+    def volume(self, vol: VolumeValues | float):
+        if isinstance(vol, float):
+            vol = VolumeValues.from_pct(vol)
+        if self.settings.remember_volume:
+            self.settings.initial_volume = vol.pct
+        self.__last_volume = vol
     
     @property
     def last_muted(self) -> bool:
@@ -666,6 +830,16 @@ class TyefiUI:
         # if self.__current_scene.state.value < TyefiSceneState.ACTIVE.value:
         #     self.__current_scene.change_state(TyefiSceneState.ACTIVE)
         #     self.log.info(f"Activating scene: {self.__current_scene.name}")
+        
+    def load_theme(self, theme_name):
+        """Load a new UI theme."""
+        try:
+            self.__root.style.theme_use(theme_name)
+            init_ui_styles(self.__root.style)
+            self.settings.color_theme = theme_name
+            self.log.info(f"Loaded UI theme: {theme_name}")
+        except Exception as ex:
+            self.log.error(f"Failed to load UI theme '{theme_name}': {ex}", ex)
     
     def nav_back(self):
         """Navigate back to the previous scene in the navigation stack."""
@@ -745,10 +919,15 @@ class TyefiUI:
         else:
             self.log.error(f"Scene {scene_name} not found in registered scenes.")
         
-    def load_scene(self, scene: TyefiScene, add_to_nav_stack=True):
+    def load_scene(self, scene: TyefiScene | str, add_to_nav_stack=True):
         """Load a scene into the UI and immediately show it."""
-        # if self.__current_scene:
-        #     self.__current_scene.destroy()
+        if isinstance(scene, str):
+            if scene in self.__scenes:
+                scene = self.__scenes[scene]
+            else:
+                self.log.error(f"Scene {scene} not found in registered scenes.")
+                return
+            
         if not scene.name in self.__scenes:
             self.log.warn(f"Scene {scene.name} was not registered before loading, call register_scene() first. registering now.")
             if not self.register_scene(scene):
@@ -756,13 +935,6 @@ class TyefiUI:
                 return
 
         self.__change_current_scene(scene, add_to_nav_stack)
-
-        # if scene.state.value < TyefiSceneState.LOADED.value:
-        #     self.log.info("loading scene: " + scene.name)
-        #     scene.create_widgets()
-        #     scene.change_state(TyefiSceneState.LOADED)
-        
-        # self.__root.update_idletasks()
     
     def __change_current_scene(self, new_scene: TyefiScene, add_to_nav_stack: bool):
         if new_scene is None:
@@ -780,8 +952,16 @@ class TyefiUI:
             else:
                 self.log.warn(f"Current scene {self.__current_scene.name} is not active, cannot deactivate.")
         
+        child_scene: TyefiScene = None
         
-        self.activate_scene(new_scene)
+        if new_scene.is_child_scene:
+            if new_scene.parent_scene is None:
+                self.log.error(f"Scene {new_scene.name} is marked as a child scene but has no parent scene defined.")
+            else:
+                self.log.info(f"New scene {new_scene.name} is a child scene, activating parent scene: {new_scene.parent_scene.name}")
+                # make sure the parent scene is activated first
+                child_scene = new_scene
+                new_scene = child_scene.parent_scene
         
         # if self.__current_scene is not None:
         #     if self.__current_scene.state == TyefiSceneState.ACTIVE:
@@ -791,6 +971,7 @@ class TyefiUI:
         #     else:
         #         self.log.warn(f"Current scene {self.__current_scene.name} is not active, cannot deactivate.")
         
+        self.activate_scene(new_scene)
         self.__current_scene = new_scene
         self.__current_scene.pack(fill=tk.BOTH, expand=True)
         self.__status_bar.lift(self.__current_scene)
@@ -802,7 +983,10 @@ class TyefiUI:
             else:
                 self.log.warn(f"Scene {new_scene.name} is already the last scene in navigation stack. No change made.")
         
-        
+        if child_scene is not None:
+            # self.activate_scene(new_scene)
+            child_scene.parent_scene.show_scene(child_scene)
+
         # self.__status_bar.place_forget()
         # self.__status_bar.place(anchor="ne", x=1020, y=4, bordermode="outside") #, height=30, width=80)
         
@@ -843,14 +1027,22 @@ class TyefiUI:
                         volume = self.__dsprest.get_volume(VolumeFormat.ALL)
                         if volume is None:
                             self.log.error("Failed to get current volume after volume changed event.")
-                    self.__last_volume = volume
+                    self.volume = volume
                 elif event.event_type == TyefiEvents.MUTE_CHANGED:
                     mute: bool = event.get_or_fail("is_muted")
-                    self.__last_muted = mute
+                    self.settings.muted = mute
                 elif event.event_type == TyefiEvents.DSP_PARAM_CHANGED:
                     self.__status_bar.invalidate_saved_profile()
-                else:
-                    error(f"received unknown event type: {event.event_type} from {event.source_client.name}", None)
+                elif event.event_type == TyefiEvents.SETTINGS_CHANGED:
+                    setting = event.get_or_fail("setting")
+                    old_value = event.get("old_value")
+                    new_value = event.get("new_value")
+                    self.log.info(f"Settings changed event received for setting: {setting}, old_value: {old_value}, new_value: {new_value}")
+
+                    if setting == TyefiSettings.REMEMBER_VOLUME and self.settings.remember_volume:
+                        self.volume = self.__last_volume
+                elif event.event_type == TyefiEvents.SETTINGS_SAVED:
+                    self.log.info("settings saved")
                 
                 if len(self.__scenes) == 0:
                     self.log.error("No registered scenes to handle events.")
@@ -899,7 +1091,11 @@ class TyefiUI:
                 self.__timed_actions.append(TimedAction(self.__send_ping, self.env.get_float("SEND_PING_INTERVAL", default=5.0)))
 
             if self.__current_scene is None:
-                self.load_scene(self.__scenes.get("main"))
+                try:
+                    self.load_scene(self.__scenes.get(self.settings.default_scene))
+                except Exception as ex:
+                    self.log.error(f"Failed to load initial scene '{self.settings.default_scene}': {ex}", ex)
+                    self.load_scene("main")
 
             while self.__is_running:
                 try:

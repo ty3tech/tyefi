@@ -66,7 +66,7 @@ class VolumeBar(ttk.Frame):
 
 class VolumeDial(ttk.Meter):
     def __init__(self, parent: TyefiScene, **kwargs):
-        super().__init__(parent, metersize=350, padding=20, amounttotal=100.0, subtext="VOLUME", textright="%", bootstyle="success", **kwargs)
+        super().__init__(parent, metersize=350, padding=20, amounttotal=100.0, subtext="VOLUME", textright="%", bootstyle=SUCCESS, **kwargs)
         self.__scene = parent
         
     @property
@@ -100,8 +100,8 @@ class VolumeDial(ttk.Meter):
 
 
 class HomeScene(TyefiScene):
-    def __init__(self, ui: TyefiUI, root=None):
-        super().__init__("home", ui, root=root, subscribed_events = [TyefiEvents.VOLUME_CHANGED, TyefiEvents.MUTE_CHANGED, TyefiEvents.RESET_PRESSED, TyefiEvents.POWER_PRESSED])
+    def __init__(self, ui: TyefiUI, parent_scene: "TyefiSceneContainer"=None, root=None):
+        super().__init__("home", ui, parent_scene=parent_scene, root=root, subscribed_events = [TyefiEvents.VOLUME_CHANGED, TyefiEvents.MUTE_CHANGED, TyefiEvents.RESET_PRESSED, TyefiEvents.POWER_PRESSED])
         
         self.__exit_btn = None
         self.__schema_dropdown = None

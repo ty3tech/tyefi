@@ -25,8 +25,8 @@ from tyefi.dsp.schema import *
 
 
 class ChannelsScene(TyefiScene):
-    def __init__(self, ui: TyefiUI, root=None, *args, **kwargs):
-        super().__init__("channels", ui, root=root, subscribed_events = [TyefiEvents.VOLUME_CHANGED, TyefiEvents.MUTE_CHANGED], *args, **kwargs)
+    def __init__(self, ui: TyefiUI, parent_scene: "TyefiSceneContainer"=None, root=None, *args, **kwargs):
+        super().__init__("channels", ui, parent_scene=parent_scene, root=root, subscribed_events = [TyefiEvents.VOLUME_CHANGED, TyefiEvents.MUTE_CHANGED], *args, **kwargs)
 
         self.__mixer: Mixer = None
         

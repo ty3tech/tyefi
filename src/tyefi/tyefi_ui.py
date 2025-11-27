@@ -5,17 +5,19 @@ from tyefi.ui.home import HomeScene
 from tyefi.ui.channels import ChannelsScene
 from tyefi.ui.eq import EqScene
 from tyefi.ui.logs import LogsScene
+from tyefi.ui.settings import SettingsScene
 from time import sleep
 
 def main():
     ui = TyefiUI()
     main_scene = TyefiTabScene("main", ui)
-    home = HomeScene(ui, root=main_scene.tabs)
-    levels = LevelsScene(ui, root=main_scene.tabs)
-    channels = ChannelsScene(ui, root=main_scene.tabs)
-    eq_speakers12 = EqScene(ui, "spkr1-2 eq", "speaker_eq.speaker12_eq", root=main_scene.tabs)
+    home = HomeScene(ui, parent_scene=main_scene)
+    levels = LevelsScene(ui, parent_scene=main_scene)
+    channels = ChannelsScene(ui, parent_scene=main_scene)
+    eq_speakers12 = EqScene(ui, "spkr1-2 eq", "speaker_eq.speaker12_eq", parent_scene=main_scene)
 
     logs = LogsScene(ui)
+    settings = SettingsScene(ui)
 
     main_scene.add_tab(home)
     main_scene.add_tab(levels)

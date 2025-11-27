@@ -7,9 +7,9 @@ from tyefi.dsp.schema import *
 
 
 class LevelsScene(TyefiScene):
-    def __init__(self, ui: TyefiUI, root=None, *args, **kwargs):
-        super().__init__("levels", ui, root=root, subscribed_events = [TyefiEvents.VOLUME_CHANGED, TyefiEvents.MUTE_CHANGED], *args, **kwargs)
-        
+    def __init__(self, ui: TyefiUI, parent_scene: "TyefiSceneContainer"=None, root=None, *args, **kwargs):
+        super().__init__("levels", ui, parent_scene=parent_scene, root=root, subscribed_events = [TyefiEvents.VOLUME_CHANGED, TyefiEvents.MUTE_CHANGED], *args, **kwargs)
+
         self.__mixer: Mixer = None
         
     def create_widgets(self):

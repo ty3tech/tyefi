@@ -16,8 +16,8 @@ class EqScene(TyefiScene):
     EQ_TARGET_SPDIF1_EQ = "spdif_eq.spdif1_eq"
     EQ_TARGET_SPDIF2_EQ = "spdif_eq.spdif2_eq"
     
-    def __init__(self, ui: TyefiUI, name: str, eq_target: str, root=None, *args, **kwargs):
-        super().__init__(name, ui, root=root, subscribed_events=[TyefiEvents.VOLUME_CHANGED, TyefiEvents.MUTE_CHANGED], *args, **kwargs)
+    def __init__(self, ui: TyefiUI, name: str, eq_target: str, parent_scene: "TyefiSceneContainer"=None, root=None, *args, **kwargs):
+        super().__init__(name, ui, parent_scene=parent_scene, root=root, subscribed_events=[TyefiEvents.VOLUME_CHANGED, TyefiEvents.MUTE_CHANGED], *args, **kwargs)
         self.__mixer: Mixer = None
         
         dsp_mod = self.dspschema.find_module(eq_target)

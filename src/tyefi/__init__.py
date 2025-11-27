@@ -246,7 +246,7 @@ class VolumeValues:
             self.raw = percent2amplification(self.pct, dbrange=-VolumeValues.DB_MIN)
             # self.raw = VolumeValues.RAW_MIN + (VolumeValues.RAW_MAX * (self.pct / 100.0))
         elif self.db is not None:
-            self.raw = decibel2amplification(self.db)
+            elf.raw = decibel2amplification(self.db)
             # self.raw = VolumeValues.RAW_MIN + (VolumeValues.RAW_MAX * ((self.db - VolumeValues.DB_MIN) / (VolumeValues.DB_MAX - VolumeValues.DB_MIN)))
         else:
             self.raw = VolumeValues.RAW_MIN
@@ -322,6 +322,31 @@ class VolumeValues:
         self.db = max(self.db - self.steps.db, VolumeValues.DB_MIN)
         self.__clamp()
         return self
+    
+    def __eq__(self, other):
+        if isinstance(other, VolumeValues):
+            eq_cnt = 0
+            if self.raw == other.raw:
+                eq_cnt += 1
+            if self.pct == other.pct:
+                eq_cnt += 1
+            if self.db == other.db:
+                eq_cnt += 1
+
+            if eq_cnt == 0:
+                return False
+            elif eq_cnt == 3:
+                return True
+            else:
+                error(f"VolumeValues comparison ambiguous: {self} vs {other}, only {eq_cnt} of 3 values match and all should match or none.")
+            # TODO: what to return in ambiguous situation?
+            return True
+        elif isinstance(other, float):
+            # TODO: is this wise?
+            return self.raw == other or self.pct == other or self.db == other
+        else:
+            error(f"Invalid comparison type for VolumeValues: {type(other)}")
+        return False
 
     def __str__(self):
         return f"VolumeValues(raw={self.raw}, pct={self.pct}, db={self.db})"
@@ -349,6 +374,8 @@ class TyefiEvents(Enum):
     ACK = "ack"
     PING = "ping"
     PONG = "pong"
+    SETTINGS_CHANGED = "settings_changed"
+    SETTINGS_SAVED = "settings_saved"
     VOLUME_CHANGED = "volume_changed"
     MUTE_CHANGED = "mute_toggled"
     DSP_CONFIGURED = "dsp_configured"
