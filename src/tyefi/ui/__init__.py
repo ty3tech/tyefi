@@ -3,13 +3,13 @@ import tkinter as tk
 import ttkbootstrap as ttk
 from ttkbootstrap.constants import *
 from tkfontawesome import icon_to_image as fa
+from tkinter.ttk import Widget
 import json
 
 
 class TyefiSettings:
     INITIAL_VOLUME = "initial_volume"
     REMEMBER_VOLUME = "remember_volume"
-    MUTED = "muted"
     DSP_PROFILE_NAME = "dsp_profile_name"
     DEFAULT_SCENE = "default_scene"
     MAX_LOG_ENTRIES = "max_log_entries"
@@ -36,7 +36,6 @@ class TyefiSettings:
         self.__settings = {
             TyefiSettings.INITIAL_VOLUME: 0.0,
             TyefiSettings.REMEMBER_VOLUME: False,
-            TyefiSettings.MUTED: False,
             TyefiSettings.DSP_PROFILE_NAME: "default",
             TyefiSettings.DEFAULT_SCENE: "home",
             TyefiSettings.MAX_LOG_ENTRIES: 1000,
@@ -85,13 +84,6 @@ class TyefiSettings:
     @remember_volume.setter
     def remember_volume(self, value: bool):
         self.set_value(TyefiSettings.REMEMBER_VOLUME, value)
-
-    @property
-    def muted(self) -> bool:
-        return self.__settings[TyefiSettings.MUTED]
-    @muted.setter
-    def muted(self, value: bool):
-        self.set_value(TyefiSettings.MUTED, value)
 
     @property
     def dsp_profile_name(self) -> str:

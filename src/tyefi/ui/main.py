@@ -224,6 +224,10 @@ class TyefiScene(TyefiWidget):
         """
         return False
     
+    def update_components(self, elapsed: float):
+        """Called by the UI host on an interval to update any dynamic or time-based components in the scene."""
+        pass
+    
     def nav_back(self):
         self.ui.nav_back()
         
@@ -705,7 +709,6 @@ class TyefiUI:
         self.__current_scene = None
         self.__scenes: dict[str, TyefiScene] = {}
 
-
         try:
             self.__root = ttk.Window(themename=self.settings.color_theme, screenName=":0.0")
         except Exception as ex:
@@ -1054,7 +1057,6 @@ class TyefiUI:
                         if event.event_type in scene.subscribed_events:
                             if scene.handle_event(event):
                                 handled = True
-                                self.log.info(f"Event {event.event_type} handled by scene: {scene.name}")
                     if not handled:
                         # TODO: Enable logging of unhandled events if needed
                         # self.log.warn(f"Event {event.event_id} not handled by any scene.")
@@ -1077,6 +1079,8 @@ class TyefiUI:
     def run(self):
         self.__is_running = True
         try:
+            self.event_mgr.subscribe(on_log_write_event, TyefiEvents.LOG_WRITTEN, TyefiEventClient.UI)
+            
             self.__ipc.subscribe(TyefiEventClient.SERVICE)
             self.__ipc.start_publishing()
         

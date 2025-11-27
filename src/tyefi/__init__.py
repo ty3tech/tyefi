@@ -389,12 +389,20 @@ class TyefiEvents(Enum):
     UI_SCENE_CHANGED = "ui_scene_changed"
     RESET_PRESSED = "reset_pressed"
     POWER_PRESSED = "power_pressed"
+    LOG_WRITTEN = "log_written"
     
 
 class TyefiEventClient(Enum):
     SERVICE = "service"
     UI = "ui"
     CONTROLLER = "controller"
+    
+
+class TyefiEventSubscription:
+    def __init__(self, event: IEvent, event_type: TyefiEvents, target_client: TyefiEventClient):
+        self.event = event
+        self.event_type = event_type
+        self.target_client = target_client
 
 
 class TyefiEventManager:
@@ -424,6 +432,7 @@ class TyefiEventManager:
         self.__source_client = source_client
         self.__event_queue = Queue()
         self.__queue_size = 0
+        self.__subscriptions: dict[Any, TyefiEventSubscription] = {}
         
     @property
     def queue_size(self) -> int:
@@ -439,7 +448,9 @@ class TyefiEventManager:
         if message.event_type == TyefiEvents.ACK:
             info(f"Received ACK for message: {message.id}")
         else:
-            info(f"Received IPC message: {message.event_type.name}")
+            if message.source_client == TyefiEventClient.SERVICE:
+                info(f"Received IPC message: {message.event_type.name}")
+                
             self.__event_queue.put(message)
             self.__queue_size += 1
 
@@ -456,19 +467,39 @@ class TyefiEventManager:
                 return event
         return None
     
+    def __handle_subscription_event(self, eargs: EventArgs):
+        sub = self.__subscriptions.get(eargs.event_id, None)
+        if sub is not None:
+            try:
+                tyefi_event = TyefiEventArgs(
+                    sub.target_client,
+                    sub.event_type,
+                    *eargs.args,
+                    sender=eargs.source,
+                    **eargs.kwargs
+                )
+                self.handle_event(tyefi_event)
+            except Exception as ex:
+                error(f"Error handling subscribed event: {ex}")
+
+    def subscribe(self, event: IEvent, event_type: TyefiEvents, target_client: TyefiEventClient):
+        """Subscribe to IPC events for a specific target client and event types."""
+        self.__subscriptions[event.event_id] = TyefiEventSubscription(event, event_type, target_client)
+        event.subscribe(self, self.__handle_subscription_event)
+    
     
 class TyefiEventArgs(EventArgs):
     @staticmethod
     def ack(message: "TyefiEventArgs"):
         return TyefiEventArgs(message.source_client, TyefiEvents.ACK, response_id=message.id)
 
-    def __init__(self, target: TyefiEventClient, event_type: TyefiEvents, sender: Any=None, response_id: int=None, **kwargs):
+    def __init__(self, target: TyefiEventClient, event_type: TyefiEvents, *args, sender: Any=None, response_id: int=None, **kwargs):
         if TyefiEventManager.instance() is None:
             ex = RuntimeError("TyefiEventManager has not been initialized. Call TyefiEventManager.init() first.")
             error(ex)
             raise ex
         
-        super().__init__(event_type, source=sender, **kwargs)
+        super().__init__(event_type, *args, source=sender, **kwargs)
         
         self.id = TyefiEventManager.get_next_event_id()
         self.source_client = TyefiEventManager.instance().source_client
