@@ -55,6 +55,10 @@ class WriteResponse:
     def __repr__(self):
         return f"WriteMemoryResponse(address={self.address}, values={self.values}, status='{self.status}')"
 
+
+# class DspRestFilter
+
+
 # https://github.com/hifiberry/hifiberry-dsp/blob/master/doc/restapi.md
 class DspRest:
     def __init__(self, base_url: str = "http://localhost:13141", dsp_schema_file: PathType = None, timeout = 10):
@@ -357,4 +361,4 @@ class DspRest:
         return self.write_memory(mute_param.address, data=[1 if mute else 0])
     
     def set_filter(self, addr: int, filter: Filter):
-        pass
+        self.post("biquad")

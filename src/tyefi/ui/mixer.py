@@ -12,8 +12,8 @@ matplotlib.use('TkAgg')
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
 from matplotlib.figure import Figure
 from matplotlib.axes import Axes
-from audio_dspy.plotting import PlotParams
-import audio_dspy as adsp
+from tyefi.audio_dspy.plotting import PlotParams
+import tyefi.audio_dspy as adsp
 import scipy.signal as signal
 
 

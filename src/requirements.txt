@@ -3,6 +3,7 @@
 xmltodict
 spidev 
 pyalsaaudio 
+# audio_dspy
 requests
 click
 beget

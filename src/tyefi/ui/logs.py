@@ -12,10 +12,19 @@ class Gesture:
         self.__is_gesturing = False
         self.__start_time = 0
         self.__end_time = 0
+        self.__delta_accum = (0, 0)
+        
+    @property
+    def widget(self):
+        return self.__widget
 
     @property
     def delta(self):
         return (self.__current_x - self.__start_x, self.__current_y - self.__start_y)
+
+    @property
+    def delta_accum(self) -> tuple[int, int]:
+        return self.__delta_accum
 
     @property
     def elapsed_time(self):
@@ -52,6 +61,7 @@ class Gesture:
         delta = (e.x - self.__current_x, e.y - self.__current_y)
         self.__current_x = e.x
         self.__current_y = e.y
+        self.__delta_accum = (self.__delta_accum[0] + delta[0], self.__delta_accum[1] + delta[1])
         return delta
 
     def end(self, e: tk.Event):
@@ -59,6 +69,9 @@ class Gesture:
         self.__current_y = e.y
         self.__is_gesturing = False
         self.__end_time = now()
+        
+    def clear_delta_accum(self):
+        self.__delta_accum = (0, 0)
 
 
 class LogsScene(TyefiScene):
@@ -82,7 +95,12 @@ class LogsScene(TyefiScene):
         if gesture is not None:
             delta = gesture.update(e)
             self.log.info(f"Gesture update: x={e.x}, y={e.y}, xroot={e.x_root}, yroot={e.y_root}, delta_x={delta[0]}, delta_y={delta[1]}")
-            self.__tree.yview_scroll(-int(delta[1] / 2), "units")
+            if gesture.delta_accum[1] > 5:
+                self.__tree.yview_scroll(-1, "units")
+                gesture.clear_delta_accum()
+            elif gesture.delta_accum[1] < -5:
+                self.__tree.yview_scroll(1, "units")
+                gesture.clear_delta_accum()
             return "break"
 
     def __end_gesture(self, e: tk.Event):
@@ -135,6 +153,14 @@ class LogsScene(TyefiScene):
             self.__on_log_written(event.get(0))
             return True
         return super().handle_event(event)
+    
+    def update_components(self, elapsed):
+        for gesture in self.__gestures.values():
+            if gesture.is_gesturing:
+                # process ongoing gesture if needed
+                pass
+        
+        return super().update_components(elapsed)
     
     def __load_logs(self):
         log_file_path = TYEFI_LOG_FILE.absolute

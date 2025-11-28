@@ -10,7 +10,10 @@ Group=tye
 Environment="TYEFI_ROOT=/home/tye/src/tyefi"
 # ExecStart=/home/tye/src/tyefi/.venv/bin/python3 /home/tye/src/tyefi/.venv/bin/sigmatcpserver -v
 ExecStart=/home/tye/src/tyefi/.venv/bin/python3 /home/tye/src/tyefi/lib/hifiberry-dsp/src/bin/sigmatcpserver --verbose --enable-rest
+Restart=on-failure
+RestartSec=5
 StandardOutput=journal
+StandardError=journal
 
 [Install]
 WantedBy=multi-user.target

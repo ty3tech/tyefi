@@ -5,6 +5,7 @@ After=network.target
 
 [Service]
 User=tye
+Group=tye
 Type=simple
 Environment="TYEFI_ROOT=/home/tye/src/tyefi"
 WorkingDirectory=/home/tye/src/tyefi/bin
@@ -15,6 +16,7 @@ ExecStart=/home/tye/src/tyefi/.venv/bin/python3 /home/tye/src/tyefi/.venv/bin/ty
 Restart=always
 RestartSec=5s
 StandardOutput=journal
+StandardError=journal
 
 
 [Install]
