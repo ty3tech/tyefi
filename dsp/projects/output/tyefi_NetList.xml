@@ -213,8 +213,8 @@
                 <Link pin="I_C62_A0_P4_in" dir="in" link="Link33" />
                 <Link pin="I_C62_A0_P7_in" dir="in" link="Link34" />
                 <Link pin="O_C62_A0_P5_out" dir="out" link="Link71" />
-                <Link pin="O_C62_A0_P6_out" dir="out" link="Link99" />
-                <Link pin="O_C62_A0_P8_out" dir="out" link="Link98" />
+                <Link pin="O_C62_A0_P6_out" dir="out" link="Link98" />
+                <Link pin="O_C62_A0_P8_out" dir="out" link="Link99" />
             </Algorithm>
             <Algorithm name="ReadBackAlgNewSigma3001" friendlyname="Data/Register Readback " cell="ReadBack1 " location="{X=-298, Y=73} " Growth="0 " GrowthB="0">
                 <Link pin="I_C182_A0_P1_in" dir="in" link="Link71" />
@@ -224,16 +224,14 @@
                 <Link pin="I_C51_A0_P1_in" dir="in" link="Link90" />
                 <Link pin="O_C51_A0_P2_out" dir="out" link="Link91" />
             </Algorithm>
-            <Algorithm name="EQS300MultiS2" friendlyname="Multi-Channel - Single Precision " cell="master_eq.master_eq_right " location="{X=350, Y=247} " Growth="14 " GrowthB="1">
-                <Link pin="I_C9_A0_P1_in" dir="in" link="Link98" />
-                <Link pin="O_C9_A0_P2_out" dir="out" link="Link85" />
-            </Algorithm>
             <Algorithm name="SWRegReadOutS300Alg1" friendlyname="SW Interface Output " cell="Interface Write1 " location="{X=-137, Y=146.4445} " Growth="0 " GrowthB="0">
                 <Link pin="I_C131_A0_P1_in" dir="in" link="Link73" />
             </Algorithm>
-            <Algorithm name="EQS300MultiS1" friendlyname="Multi-Channel - Single Precision " cell="master_eq.master_eq_left " location="{X=349, Y=156} " Growth="14 " GrowthB="1">
-                <Link pin="I_C41_A0_P1_in" dir="in" link="Link99" />
+            <Algorithm name="EQS300MultiS1" friendlyname="Multi-Channel - Single Precision " cell="master_eq.master_eq_left " location="{X=349, Y=156} " Growth="14 " GrowthB="2">
+                <Link pin="I_C41_A0_P1_in" dir="in" link="Link98" />
+                <Link pin="I_C41_A0_P3_in" dir="in" link="Link99" />
                 <Link pin="O_C41_A0_P2_out" dir="out" link="Link84" />
+                <Link pin="O_C41_A0_P4_out" dir="out" link="Link85" />
             </Algorithm>
             <Algorithm name="SigmaADAU145xCondAlg29" friendlyname="Condition " cell="hardware_mute.ABCD 2 " location="{X=596, Y=317} " Growth="0 " GrowthB="0">
                 <Link pin="I_C614_A0_P1_in" dir="in" link="Link9" />
@@ -254,11 +252,6 @@
                 <Link pin="I_C782_A0_P4_in" dir="in" link="Link10" />
                 <Link pin="O_C782_A0_P5_out" dir="out" link="Link8" />
             </Algorithm>
-            <Algorithm name="MultAlg145X3" friendlyname="Multiply " cell="master_balance.XR " location="{X=682, Y=182} " Growth="0 " GrowthB="0">
-                <Link pin="I_C946_A0_P1_in" dir="in" link="Link85" />
-                <Link pin="I_C946_A0_P2_in" dir="in" link="Link5" />
-                <Link pin="O_C946_A0_P3_out" dir="out" link="Link87" />
-            </Algorithm>
             <Algorithm name="GPOAlg3002" friendlyname="General Purpose Output " cell="hardware_mute.LED Indicator " location="{X=712, Y=82} " Growth="0 " GrowthB="0">
                 <Link pin="I_C799_A0_P1_in" dir="in" link="Link88" />
             </Algorithm>
@@ -268,28 +261,31 @@
             <Algorithm name="RegisterWriteAlg1" friendlyname="Register Write " cell="hardware_mute.SPDIF-TX-On " location="{X=889, Y=262} " Growth="1 " GrowthB="0">
                 <Link pin="I_C1555_A0_P1_in" dir="in" link="Link8" />
             </Algorithm>
+            <Algorithm name="MultAlg145X3" friendlyname="Multiply " cell="master_balance.XR " location="{X=682, Y=182} " Growth="0 " GrowthB="0">
+                <Link pin="I_C946_A0_P1_in" dir="in" link="Link85" />
+                <Link pin="I_C946_A0_P2_in" dir="in" link="Link5" />
+                <Link pin="O_C946_A0_P3_out" dir="out" link="Link87" />
+            </Algorithm>
             <Algorithm name="MultAlg145X2" friendlyname="Multiply " cell="master_balance.XL " location="{X=683, Y=100} " Growth="0 " GrowthB="0">
                 <Link pin="I_C942_A0_P1_in" dir="in" link="Link84" />
                 <Link pin="I_C942_A0_P2_in" dir="in" link="Link4" />
                 <Link pin="O_C942_A0_P3_out" dir="out" link="Link86" />
             </Algorithm>
-            <Algorithm name="EQS300MultiS18" friendlyname="Multi-Channel - Single Precision " cell="room_compensation.room_comp_right " location="{X=80, Y=322} " Growth="16 " GrowthB="1">
-                <Link pin="I_C253_A0_P1_in" dir="in" link="Link87" />
-                <Link pin="O_C253_A0_P2_out" dir="out" link="Link80" />
-            </Algorithm>
-            <Algorithm name="EQS300MultiS17" friendlyname="Multi-Channel - Single Precision " cell="room_compensation.room_comp_left " location="{X=75, Y=201.5} " Growth="16 " GrowthB="1">
+            <Algorithm name="EQS300MultiS17" friendlyname="Multi-Channel - Single Precision " cell="room_compensation.room_comp_left " location="{X=79, Y=254.5} " Growth="16 " GrowthB="2">
                 <Link pin="I_C249_A0_P1_in" dir="in" link="Link86" />
+                <Link pin="I_C249_A0_P3_in" dir="in" link="Link87" />
                 <Link pin="O_C249_A0_P2_out" dir="out" link="Link78" />
-            </Algorithm>
-            <Algorithm name="SingleCtrlMixerS3002" friendlyname="Signal MixerC " cell="spdif_channel.Mg1_2 " location="{X=356, Y=409} " Growth="2 " GrowthB="0">
-                <Link pin="I_C600_A0_P2_in" dir="in" link="Link78" />
-                <Link pin="I_C600_A0_P3_in" dir="in" link="Link80" />
-                <Link pin="O_C600_A0_P1_out" dir="out" link="Link81" />
+                <Link pin="O_C249_A0_P4_out" dir="out" link="Link80" />
             </Algorithm>
             <Algorithm name="Sigma300SubAlg3" friendlyname="Subtraction " cell="spdif_channel.Sub1_2 " location="{X=355, Y=480} " Growth="2 " GrowthB="0">
                 <Link pin="I_C670_A0_P2_in" dir="in" link="Link78" />
                 <Link pin="I_C670_A0_P3_in" dir="in" link="Link80" />
                 <Link pin="O_C670_A0_P1_out" dir="out" link="Link79" />
+            </Algorithm>
+            <Algorithm name="SingleCtrlMixerS3002" friendlyname="Signal MixerC " cell="spdif_channel.Mg1_2 " location="{X=356, Y=409} " Growth="2 " GrowthB="0">
+                <Link pin="I_C600_A0_P2_in" dir="in" link="Link78" />
+                <Link pin="I_C600_A0_P3_in" dir="in" link="Link80" />
+                <Link pin="O_C600_A0_P1_out" dir="out" link="Link81" />
             </Algorithm>
             <Algorithm name="SingleCtrlMixerS3001" friendlyname="Signal MixerC " cell="speaker_channel.Mg1 " location="{X=-98, Y=-36} " Growth="2 " GrowthB="0">
                 <Link pin="I_C497_A0_P2_in" dir="in" link="Link78" />
@@ -301,19 +297,19 @@
                 <Link pin="I_C647_A0_P3_in" dir="in" link="Link80" />
                 <Link pin="O_C647_A0_P1_out" dir="out" link="Link101" />
             </Algorithm>
-            <Algorithm name="monomuxSigma300ns6" friendlyname="Mono " cell="spdif_channel.spdif2_channel " location="{X=756, Y=727} " Growth="4 " GrowthB="0">
-                <Link pin="I_C680_A0_P2_in" dir="in" link="Link78" />
-                <Link pin="I_C680_A0_P3_in" dir="in" link="Link80" />
-                <Link pin="I_C680_A0_P4_in" dir="in" link="Link81" />
-                <Link pin="I_C680_A0_P5_in" dir="in" link="Link79" />
-                <Link pin="O_C680_A0_P1_out" dir="out" link="Link75" />
-            </Algorithm>
             <Algorithm name="monomuxSigma300ns5" friendlyname="Mono " cell="spdif_channel.spdif1_channel " location="{X=757, Y=573} " Growth="4 " GrowthB="0">
                 <Link pin="I_C430_A0_P2_in" dir="in" link="Link78" />
                 <Link pin="I_C430_A0_P3_in" dir="in" link="Link80" />
                 <Link pin="I_C430_A0_P4_in" dir="in" link="Link81" />
                 <Link pin="I_C430_A0_P5_in" dir="in" link="Link79" />
                 <Link pin="O_C430_A0_P1_out" dir="out" link="Link77" />
+            </Algorithm>
+            <Algorithm name="monomuxSigma300ns6" friendlyname="Mono " cell="spdif_channel.spdif2_channel " location="{X=756, Y=727} " Growth="4 " GrowthB="0">
+                <Link pin="I_C680_A0_P2_in" dir="in" link="Link78" />
+                <Link pin="I_C680_A0_P3_in" dir="in" link="Link80" />
+                <Link pin="I_C680_A0_P4_in" dir="in" link="Link81" />
+                <Link pin="I_C680_A0_P5_in" dir="in" link="Link79" />
+                <Link pin="O_C680_A0_P1_out" dir="out" link="Link75" />
             </Algorithm>
             <Algorithm name="monomuxSigma300ns1" friendlyname="Mono " cell="speaker_channel.speaker4_channel " location="{X=303, Y=128} " Growth="4 " GrowthB="0">
                 <Link pin="I_C451_A0_P2_in" dir="in" link="Link78" />
