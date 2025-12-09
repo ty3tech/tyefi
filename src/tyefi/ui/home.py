@@ -66,7 +66,7 @@ class VolumeBar(ttk.Frame):
 
 class VolumeDial(ttk.Meter):
     def __init__(self, parent: TyefiScene, **kwargs):
-        super().__init__(parent, metersize=350, padding=20, amounttotal=100.0, subtext="VOLUME", textright="%", bootstyle=SUCCESS, **kwargs)
+        super().__init__(parent, metersize=350, meterthickness=30, padding=20, amounttotal=100.0, subtext="VOLUME", textright="%", bootstyle=SUCCESS, **kwargs)
         self.__scene = parent
         
     @property
@@ -126,14 +126,25 @@ class HomeScene(TyefiScene):
         
         frame = ttk.Frame(root)
         frame.grid(row=0, column=1, pady=10, padx=10, sticky="nsew")
-        
-        self.__settings_btn = ttk.Button(frame, text="Settings", bootstyle=INFO, command=lambda: self.ui.show_scene("settings"))
+
+        self.__tools_icon = fa("screwdriver-wrench", fill="#f0f0f0", scale_to_height=BUTTON_ICON_SIZE)
+        self.__tools_btn = ttk.Button(frame, image=self.__tools_icon, text="TOOLS", compound=ttk.LEFT, bootstyle=INFO, command=lambda: self.ui.show_scene("tools"))
+        self.__tools_btn.pack(side=tk.TOP, pady=20, padx=10, fill=tk.X)
+
+        self.__dsp_icon = fa("file-waveform", fill="#f0f0f0", scale_to_height=BUTTON_ICON_SIZE)
+        self.__dsp_btn = ttk.Button(frame, image=self.__dsp_icon, text="DSP", compound=ttk.LEFT, bootstyle=INFO, command=lambda: self.ui.show_scene("dsp"))
+        self.__dsp_btn.pack(side=tk.TOP, pady=20, padx=10, fill=tk.X)
+
+        self.__settings_icon = fa("gear", fill="#f0f0f0", scale_to_height=BUTTON_ICON_SIZE)
+        self.__settings_btn = ttk.Button(frame, image=self.__settings_icon, text="SETTINGS", compound=ttk.LEFT, bootstyle=INFO, command=lambda: self.ui.show_scene("settings"))
         self.__settings_btn.pack(side=tk.TOP, pady=20, padx=10, fill=tk.X)
-    
-        self.__logs_btn = ttk.Button(frame, text="Logs", bootstyle=INFO, command=lambda: self.ui.show_scene("logs"))
+
+        self.__logs_icon = fa("book", fill="#f0f0f0", scale_to_height=BUTTON_ICON_SIZE)
+        self.__logs_btn = ttk.Button(frame, image=self.__logs_icon, text="LOGS", compound=ttk.LEFT, bootstyle=INFO, command=lambda: self.ui.show_scene("logs"))
         self.__logs_btn.pack(side=tk.TOP, pady=20, padx=10, fill=tk.X)
 
-        self.__exit_btn = ttk.Button(frame, text="Exit", bootstyle=DANGER, command=self.ui.quit)
+        self.__exit_icon = fa("right-from-bracket", fill="#f0f0f0", scale_to_height=BUTTON_ICON_SIZE)
+        self.__exit_btn = ttk.Button(frame, image=self.__exit_icon, text="EXIT", compound=ttk.LEFT, bootstyle=DANGER, command=self.ui.quit)
         self.__exit_btn.pack(side=tk.TOP, pady=20, padx=10, fill=tk.X)
 
         # self.__label_volume = ttk.Label(self, text="VOLUME" if self.ui.last_volume is None else f"Volume: {int(self.ui.last_volume.pct)}%", font=("Helvetica", 16))

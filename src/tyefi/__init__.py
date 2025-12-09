@@ -27,13 +27,16 @@ TYEFI_ROOT = path(os.environ["TYEFI_ROOT"])
 if not TYEFI_ROOT.exists:
     warn(f"TYEFI_ROOT {TYEFI_ROOT} does not exist. Using current working directory instead.")
     TYEFI_ROOT = path("/home/tye/src/tyefi")
+    
+ENV = Envars(f"{TYEFI_ROOT.absolute}/tyefi.env")
+
 TYEFI_VENV = TYEFI_ROOT[".venv"]
 TYEFI_PY = TYEFI_VENV["bin/python3"]
 DSPTOOLKIT = TYEFI_VENV["bin/dsptoolkit"]
 TYEFI_DSP_SCHEMA_FILE = TYEFI_ROOT["dsp/projects/output/tyefi.xml"]
 TYEFI_BIN = TYEFI_ROOT["bin"]
 TYEFI_SETTINGS_FILE = TYEFI_BIN["settings.json"]
-TYEFI_DSP_PROFILES_DIR = TYEFI_BIN["dsp_profiles"]
+TYEFI_DSP_PROFILES_DIR = TYEFI_ROOT["dsp/profiles"]
 TYEFI_LOG_FILE = TYEFI_BIN["tyefi.log"]
 
 
@@ -46,6 +49,23 @@ if not TYEFI_DSP_PROFILES_DIR.exists:
 
 # MAIN_THREAD_ID = threading.main_thread().ident
 
+
+def safe_while(timeout: float, condition: Callable[[], bool], body: Callable[[], None]=None, on_timeout: Callable[[], None]=None, wait_interval: float=0.1):
+    start_time = time.time()
+    
+    while condition():
+        if time.time() - start_time > timeout:
+            if on_timeout is not None:
+                on_timeout()
+            return False
+
+        if body is not None:
+            body()
+            
+        if wait_interval > 0:
+            time.sleep(wait_interval)
+
+    return True
 
 
 #### TAKEN FROM HIFIBERRY-DSP/volume.py ####
@@ -387,6 +407,7 @@ class TyefiEvents(Enum):
     UI_ERROR = "ui_error"
     UI_EXIT = "ui_exit"
     UI_SCENE_CHANGED = "ui_scene_changed"
+    UI_INVOKE = "ui_invoke"
     RESET_PRESSED = "reset_pressed"
     POWER_PRESSED = "power_pressed"
     LOG_WRITTEN = "log_written"

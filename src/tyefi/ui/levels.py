@@ -29,7 +29,7 @@ class LevelsScene(TyefiScene):
                                         MixerSliderParams(show_header_label=False, base_params=
                                             MixerControlParams(name="MASTER", curve=MixerCurve.AMP, dsp_param=DspParamRef("master_level", "target"), param_type=MixerParamType.VOLUME)))
 
-        self.__mixer.create_channel(MixerChannelParams("SPEAKERS", ctrl_orient=MixerOrientation.HORIZONTAL, header_bg="#60430f", body_bg="#926617"), 
+        self.__mixer.create_channel(MixerChannelParams("SPEAKERS", ctrl_orient=LayoutOrientation.HORIZONTAL, header_bg="#60430f", body_bg="#926617"), 
                                         MixerSliderParams(show_header_label=True, base_params=
                                             MixerControlParams(name="SPEAKERS", names=["FL", "FR", "RL", "RR"], curve=MixerCurve.AMP, dsp_param=DspParamRef("speaker_levels", "target"), param_type=MixerParamType.VOLUME)))
 

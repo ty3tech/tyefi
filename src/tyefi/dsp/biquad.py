@@ -81,6 +81,16 @@ class Biquad():
             return [self.b0, self.b1, self.b2, self.a0, self.a1, self.a2]
         else:
             return [self.b0, self.b1, self.b2, self.a1, self.a2]
+        
+    def coefficients_dict(self):
+        return {
+            "a0": self.a0,
+            "a1": self.a1,
+            "a2": self.a2,
+            "b0": self.b0,
+            "b1": self.b1,
+            "b2": self.b2,
+        }
 
     def is_empty(self):
         return (self.a0 == 1 and self.a1 == 0 and self.a2 == 0 and

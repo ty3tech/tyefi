@@ -58,6 +58,7 @@ setup(name='tyefi',
         # 'opencv-python',
         # 'musicpd', # packaged used by moOde
         'pyinstaller',
+        'librosa',
     ],
     scripts=[
         'bin/selfboot',

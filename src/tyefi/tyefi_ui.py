@@ -6,6 +6,8 @@ from tyefi.ui.channels import ChannelsScene
 from tyefi.ui.eq import EqScene
 from tyefi.ui.logs import LogsScene
 from tyefi.ui.settings import SettingsScene
+from tyefi.ui.dsp import DspScene
+from tyefi.ui.tools import ToolsScene
 from time import sleep
 
 def main():
@@ -18,17 +20,14 @@ def main():
 
     logs = LogsScene(ui)
     settings = SettingsScene(ui)
+    dsp = DspScene(ui)
+    tools = ToolsScene(ui)
 
     main_scene.add_tab(home)
     main_scene.add_tab(levels)
     main_scene.add_tab(channels)
     main_scene.add_tab(eq_speakers12)
 
-    # ui.register_scene(home)
-    # ui.register_scene(levels)
-    # ui.register_scene(channels)
-    # ui.register_scene(eq_speakers12)
-    # ui.register_scene(logs)
     ui.run()
     
     info("Main thread exiting, UI and service shutting down...")

@@ -3,129 +3,10 @@ import xml.etree
 import xml.etree.ElementTree
 
 from tyefi.dsp.filters import *
-from tyefi.__init__ import *
+from tyefi.dsp.__init__ import *
 from ty3.linq import *
 
 
-class DspAlgoType(Enum):
-    UNKNOWN = "UNKNOWN"
-    GROWABLE_DELAY = "Growable Delay"
-    MULTI_CHANNEL_SINGLE_PRECISION = "Multi-Channel - Single Precision"
-    MONO = "Mono"
-    INVERT = "Invert"
-    SIGNAL_MIXER_C = "Signal MixerC"
-    DC_INPUT = "DC-Input"
-    DC_BLOCKING = "DC Blocking"
-    ZERO_COMPARE = "ZeroCompare"
-    ON_OFF_32_0_OUTPUT = "OnOff 32_0 Output"
-    ON_OFF_8_24_OUTPUT = "OnOff 8_24 Output"
-    L_BUFFER = "LBuffer"
-    REGISTER_WRITE = "Register Write"
-    REGISTER_READ = "Register Read"
-    SIGNAL_DETECTION_ALGORITHM = "Signal Detection Algorihm"
-    GAIN_HW_SLEW = "Gain (HW slew)"
-    LOGIC_BIT = "LOGICbit"
-    BIT_SHIFT = "BitShift"
-    ROTARY_VOL = "RotaryVol"
-    CHIME_FREQ_GAIN = "Chime Freq - Gain"
-    SIN_TONE_INITIAL_PHASE = "Sin Tone with Initial Phase"
-    SW_INTERFACE_INPUT = "SW Interface Input"
-    DATA_REGISTER_READBACK = "Data/Register Readback"
-
-    
-class DspParamType(Enum):
-    FIXED_POINT = "FixedPoint"
-    HEX_ARRAY = "HexArray"
-
-
-class DspSlewType(Enum):
-    UNKNOWN = "Unknown"
-    EXPONENTIAL1 = "Exponential1"
-    EXPONENTIAL2 = "Exponential2"
-
-
-class DspSlewMode(Enum):
-    UNKNOWN = -1
-    HARDWARE = 0
-    SOFTWARE = 1
-
-    
-class DspShelvingFilterType(Enum):
-    LOW_SHELF = 0
-    HIGH_SHELF = 1
-    
-    
-class DspGeneralFilterType(Enum):
-    LOWPASS = 0
-    HIGHPASS = 1
-    BANDPASS = 2
-    BANDSTOP = 3
-
-
-class DspFilterType(Enum):
-    UNKNOWN = -1
-    PARAMETRIC = 0
-    SHELVING = 1
-    GENERAL_HP_LP_BP_BS = 2
-    BUTTERWORTH_BESSEL = 3
-    TONE_CONTROL = 4
-    IIR_COEFFICIENT = 5
-    FIRST_ORDER_FILTERS = 6
-    ALL_PASS = 7
-    PEAKING = 8
-    NOTCH = 9
-    CHEBYSHEV = 10
-    
-    @staticmethod
-    def get_name(filter_type: "DspFilterType", general_type: DspGeneralFilterType = None, shelf_type: DspShelvingFilterType = None):
-        if filter_type == DspFilterType.UNKNOWN:
-            return "Unknown"
-        elif filter_type == DspFilterType.PARAMETRIC:
-            return "PeakingEq"
-        elif filter_type == DspFilterType.SHELVING:
-            if shelf_type is None:
-                raise ValueError("Shelf type must be provided for shelving filter type.")
-            elif shelf_type == DspShelvingFilterType.LOW_SHELF:
-                return "LowShelf"
-            elif shelf_type == DspShelvingFilterType.HIGH_SHELF:
-                return "HighShelf"
-            else:
-                raise ValueError(f"Unknown shelving type: {shelf_type}")
-        elif filter_type == DspFilterType.GENERAL_HP_LP_BP_BS:
-            if general_type is None:
-                raise ValueError("General type must be provided for general filter type.")
-            elif general_type == DspGeneralFilterType.LOWPASS:
-                return "LowPass"
-            elif general_type == DspGeneralFilterType.HIGHPASS:
-                return "HighPass"
-            elif general_type == DspGeneralFilterType.BANDPASS:
-                return "GenericBiquad"
-            elif general_type == DspGeneralFilterType.BANDSTOP:
-                return "GenericBiquad"
-            else:
-                raise ValueError(f"Unknown general type: {general_type}")
-        elif filter_type == DspFilterType.BUTTERWORTH_BESSEL:
-            if general_type is None or general_type == DspGeneralFilterType.BANDPASS or general_type == DspGeneralFilterType.BANDSTOP:
-                raise ValueError("General type must be a LOWPASS or HIGHPASS for Butterworth/Bessel filter type.")
-            elif general_type == DspGeneralFilterType.LOWPASS:
-                return "LowPass"
-            elif general_type == DspGeneralFilterType.HIGHPASS:
-                return "HighPass"
-            else:
-                raise ValueError(f"Unknown general type: {general_type}")
-        elif filter_type == DspFilterType.CHEBYSHEV:
-            if general_type is None or general_type == DspGeneralFilterType.BANDPASS or general_type == DspGeneralFilterType.BANDSTOP:
-                raise ValueError("General type must be a LOWPASS or HIGHPASS for Chebyshev filter type.")
-            elif general_type == DspGeneralFilterType.LOWPASS:
-                return "LowPass"
-            elif general_type == DspGeneralFilterType.HIGHPASS:
-                return "HighPass"
-            else:
-                raise ValueError(f"Unknown general type: {general_type}")
-        elif filter_type.value > DspFilterType.UNKNOWN and filter_type.value <= DspFilterType.CHEBYSHEV:
-            return "GenericBiquad"
-        else:
-            raise ValueError(f"Unknown or invalid filter type: {filter_type}")
 
 # <Register>
 #     <Name>IC 1.SOFT_RESET</Name>
@@ -144,41 +25,69 @@ class DspReg:
     
     def __repr__(self):
         return f"DspReg(name={self.name}, address={self.address}, addr_incr={self.addr_incr}, size={self.size}, data={self.data})"
-    
-    
-class DspModuleFieldProp:
-    def __init__(self, parent: "DspModuleField", prop_name: str, value):
+
+
+
+class DspSchemaNode:
+    def __init__(self, parent: "DspSchemaNode", name: str):
         self.__parent = parent
-        self.__name = prop_name
-        self.__value = value
-        
+        self.__name = name
+
     @property
     def parent(self):
         return self.__parent
     
     @property
+    def schema(self) -> "DspSchema":
+        parent = self.parent
+        
+        while parent is not None:
+            if isinstance(parent, DspSchema):
+                return parent
+            parent = parent.parent
+        return None
+
+    @property
     def name(self):
         return self.__name
-    
+
     @property
     def full_name(self):
-        return f"{self.parent.full_name}.{self.name}" if self.parent else self.__name
+        return f"{self.parent.full_name}.{self.name}" if self.parent else self.name
+
+
+
+class DspValueNode(DspSchemaNode):
+    def __init__(self, parent: DspSchemaNode, name: str, value):
+        super().__init__(parent, name)
+        self._value = value
 
     @property
     def value(self):
-        return self.__value
+        return self._value
+
+
+    
+class DspModuleFieldProp(DspValueNode):
+    def __init__(self, parent: "DspModuleField", prop_name: str, value):
+        super().__init__(parent, prop_name, value)
+
+    @property
+    def parent(self) -> "DspModuleField":
+        return super().parent
         
     def __repr__(self):
         return f"DspModuleFieldProp(full_name={self.full_name}, value={self.value})"
     
 
+
 # <Description>Multi-Channel - Single Precision( 16 ) : Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];</Description>
-class DspModuleField:
+class DspModuleField(DspValueNode):
     def __init__(self, parent: "DspModuleChannel", index: int, field_name: str, prop_name:str = None, value = None):
+        super().__init__(parent, field_name, value)
         self.__parent = parent
         self.__index = index
         self.__name = field_name
-        self.__value = value
         
         if prop_name is not None:
             self.__prop = self.set_prop(prop_name, value)
@@ -186,19 +95,19 @@ class DspModuleField:
             self.__prop: DspModuleFieldProp = None
 
     @property
-    def parent(self):
-        return self.__parent
+    def parent(self) -> "DspModuleChannel":
+        return super().parent
 
     @property
     def name(self):
         if self.prop_name:
             return f"{self.__name}.{self.prop_name}"
         else:
-            return self.__name
+            return super().name
     
     @property
     def full_name(self):
-        name = f"{self.parent.full_name}.{self.name}" if self.parent else self.name
+        name = super().name
         if self.prop_name:
             name = f"{name}.{self.prop_name}"
         return name
@@ -209,7 +118,7 @@ class DspModuleField:
 
     @property
     def value(self):
-        return self.__value if self.__value is not None else self.prop.value if self.prop is not None else None
+        return super().value if super().value is not None else self.prop.value if self.prop is not None else None
     
     @property
     def index(self):
@@ -263,22 +172,21 @@ class DspModuleField:
             error(ex)
             return default_value
 
+    # TODO: should schema be read-only?
     def set_value(self, value):
-        self.__value = value
+        self._value = value
         if self.__prop is not None:
             self.__prop.value = value
     
     def set_prop(self, prop_name: str, value):
         self.__prop = DspModuleFieldProp(self, prop_name, value)
-        self.__value = value
+        self._value = value
         setattr(self, prop_name, value)
         return self.__prop
 
     def __repr__(self):
         return f"DspModuleField(field_name={self.name}, prop={self.prop if self.prop else '(none)'}, value={self.value})"
     
-
-
 
 
 
@@ -290,25 +198,15 @@ class DspModuleField:
 #     <Size>4</Size>
 #     <Data>0x00, 0x00, 0x00, 0x00, </Data>
 # </ModuleParameter>
-class DspModuleParam:
+class DspModuleParam(DspValueNode):
     def __init__(self, parent: "DspModuleAlgo", name: str, param_type: str, address: int, value: float | int, size: int, data: list[int], field: DspModuleField = None):
-        self.__parent = parent
-        self.__name = name
+        super().__init__(parent, name, value)
         self.__param_type = DspParamType(param_type)
         self.__address = address
-        self.__value = value
         self.__size = size
         self.__data = data
         self.__field: DspModuleField = field 
     
-    @property
-    def name(self):
-        return self.__name
-    
-    @property
-    def full_name(self):
-        return f"{self.parent.full_name}.{self.name}" if self.parent else self.name
-
     @property
     def param_type(self):
         return self.__param_type
@@ -318,16 +216,12 @@ class DspModuleParam:
         return self.__address
 
     @property
-    def parent(self):
-        return self.__parent
-    
+    def parent(self) -> "DspModuleAlgo":
+        return super().parent
+
     @property
     def field(self):
         return self.__field
-    
-    @property
-    def value(self):
-        return self.__value
     
     @property
     def data(self):
@@ -338,39 +232,39 @@ class DspModuleParam:
         return self.__size
     
     def get_int(self, default: int = None):
-        if self.__value is not None:
-            if isinstance(self.__value, int):
-                return self.__value
-            if isinstance(self.__value, str):
-                return int(self.__value, 16)
+        if self.value is not None:
+            if isinstance(self.value, int):
+                return self.value
+            if isinstance(self.value, str):
+                return int(self.value, 16)
             else:
-                return int(self.__value)
+                return int(self.value)
         else:
             return default
 
     def get_float(self, default: float = None):
-        if self.__value is not None:
-            if isinstance(self.__value, float):
-                return self.__value
+        if self.value is not None:
+            if isinstance(self.value, float):
+                return self.value
             else:
-                return float(self.__value)
+                return float(self.value)
         else:
             return default
 
     def get_bool(self, default: bool = None):
-        if self.__value is not None:
-            if isinstance(self.__value, bool):
-                return self.__value
-            elif isinstance(self.__value, str):
-                if self.__value.lower() in ["true", "1", "yes"]:
+        if self.value is not None:
+            if isinstance(self.value, bool):
+                return self.value
+            elif isinstance(self.value, str):
+                if self.value.lower() in ["true", "1", "yes"]:
                     return True
-                elif self.__value.lower() in ["false", "0", "no"]:
+                elif self.value.lower() in ["false", "0", "no"]:
                     return False
                 else:
-                    error(f"Invalid boolean value '{self.__value}' for parameter {self.name}. Expected 'true', 'false', '1', or '0'.")
+                    error(f"Invalid boolean value '{self.value}' for parameter {self.name}. Expected 'true', 'false', '1', or '0'.")
                     return None
             else:
-                return bool(self.__value)
+                return bool(self.value)
         else:
             return default
             
@@ -400,10 +294,10 @@ class DspModuleParam:
         return self.__repr__()
 
 
-class DspModuleChannel:
+
+class DspModuleChannel(DspSchemaNode):
     def __init__(self, parent: "DspModuleAlgo", index: int, name:str = None, ch_str:str=None):
-        self.__parent = parent
-        self.__name = name if name else f"Channel{index}"
+        super().__init__(parent, name if name else f"Channel{index}")
         self.__index = index
         self.__fields: dict[str, DspModuleField] = {}
         
@@ -411,17 +305,13 @@ class DspModuleChannel:
             self.parse_fields(ch_str)
             
     @property
-    def parent(self):
-        return self.__parent
-    
+    def parent(self) -> "DspModuleAlgo":
+        return super().parent
+
     @property
-    def name(self):
-        return self.__name
-    
-    @property
-    def full_name(self):
-        return f"{self.parent.full_name}.{self.name}" if self.parent else self.name
-    
+    def schema(self) -> "DspSchema":
+        return self.parent.schema
+
     @property
     def index(self):
         return self.__index
@@ -545,6 +435,7 @@ class DspFilterChannel(DspModuleChannel):
         self.__filter: Filter = None
         self.__gen_type: DspGeneralFilterType = None
         self.__shelf_type: DspShelvingFilterType = None
+        self.__biquad_start_addr: int = None
 
     @property
     def filter_type(self):
@@ -556,8 +447,12 @@ class DspFilterChannel(DspModuleChannel):
     
     @property
     def biquad(self):
-        return self.__biquad
-    
+        return self.filter.biquad if self.filter is not None else None
+
+    @property
+    def biquad_start_addr(self):
+        return self.__biquad_start_addr
+
     @property
     def filter(self):
         return self.__filter
@@ -570,20 +465,65 @@ class DspFilterChannel(DspModuleChannel):
     def shelf_type(self):
         return self.__shelf_type
     
-    def is_filter_enabled(self):
+    @property
+    def frequency1(self):
+        return self.get_field_float("Frequency1")
+
+    @property
+    def frequency2(self):
+        return self.get_field_float("Frequency2")
+    
+    @property
+    def gain(self):
+        return self.get_field_float("Gain")
+    
+    @property
+    def q(self):
+        return self.get_field_float("Q")
+    
+    @property
+    def slope(self):
+        return self.get_field_float("Slope")
+    
+    @property
+    def db(self):
+        # TODO: not sure which field this should map to?
+        return self.boost1
+    
+    @property
+    def boost1(self):
+        return self.get_field_float("Boost1")
+    
+    @property
+    def boost2(self):
+        return self.get_field_float("Boost2")
+    
+    @property
+    def boost3(self):
+        return self.get_field_float("Boost3")
+
+    @property
+    def is_enabled(self):
         if hasattr(self, "FilterEnable") and not self.FilterEnable:
             return False
         else:
-            return not self.biquad.is_empty()
+            enabled = self.get_field_bool("FilterEnable")
+            if enabled is not None:
+                return enabled
+            else:
+                return not self.biquad.is_empty()
             
     def _apply_field(self, field: DspModuleField):
         if field.name == "GeneralType":
             self.__gen_type = DspGeneralFilterType(field.value)
         return super()._apply_field(field)
     
+    def get_field(self, field_name: str):
+        return self.fields.get(field_name)
+
     def get_field_float(self, field_name: str, default_value: float = None):
         try:
-            field = self.fields.get(field_name)
+            field = self.get_field(field_name)
             if field is None:
                 error(f"field {field_name} not found in channel {self.full_name}")
                 return default_value
@@ -594,7 +534,7 @@ class DspFilterChannel(DspModuleChannel):
     
     def get_field_int(self, field_name: str, default_value: int = None):
         try:
-            field = self.fields.get(field_name)
+            field = self.get_field(field_name)
             if field is None:
                 error(f"Field {field_name} not found in channel {self.full_name}")
                 return default_value
@@ -605,7 +545,7 @@ class DspFilterChannel(DspModuleChannel):
     
     def get_field_bool(self, field_name: str, default_value: bool = None):
         try:
-            field = self.fields.get(field_name)
+            field = self.get_field(field_name)
             if field is None:
                 error(f"Field {field_name} not found in channel {self.full_name}")
                 return None
@@ -616,7 +556,7 @@ class DspFilterChannel(DspModuleChannel):
     
     def get_field_str(self, field_name: str, default_value: str = None):
         try:
-            field = self.fields.get(field_name)
+            field = self.get_field(field_name)
             if field is None:
                 error(f"Field {field_name} not found in channel {self.full_name}")
                 return None
@@ -624,6 +564,10 @@ class DspFilterChannel(DspModuleChannel):
         except Exception as ex:
             error(ex)
             return default_value
+        
+    def update_biquad(self):
+        if self.filter is not None:
+            coefs = self.filter.biquadCoefficients(self.schema.sample_rate)
         
     def apply_biquad(self, params: list[DspModuleParam]):
         if len(params) < 5:
@@ -638,9 +582,16 @@ class DspFilterChannel(DspModuleChannel):
         if self.__filter_type == DspFilterType.UNKNOWN:
             raise ValueError(f"Filter type is unknown for channel {self.name}. Cannot apply biquad.")
         elif self.filter_type == DspFilterType.PARAMETRIC:
-            pass
+            self.__filter = ParametricEq(self.frequency1, self.db, self.q, **self.fields)
         elif self.filter_type == DspFilterType.SHELVING:
             self.__shelf_type = DspShelvingFilterType(self.get_field_int("ShelvingType"))
+            if self.shelf_type == DspShelvingFilterType.LOW_SHELF:
+                self.__filter = LowShelf(self.frequency1, self.db, self.slope, self.gain, **self.fields)
+            elif self.shelf_type == DspShelvingFilterType.HIGH_SHELF:
+                self.__filter = HighShelf(self.frequency1, self.db, self.slope, self.gain, **self.fields)
+            else:
+                error(f"Unsupported shelving type {self.shelf_type} for channel {self.name}. Cannot apply biquad.")
+                return
         elif self.filter_type == DspFilterType.GENERAL_HP_LP_BP_BS:
             self.__gen_type = DspGeneralFilterType(self.get_field_int("GeneralType"))
         elif self.filter_type == DspFilterType.BUTTERWORTH_BESSEL:
@@ -654,14 +605,22 @@ class DspFilterChannel(DspModuleChannel):
         elif self.filter_type == DspFilterType.ALL_PASS:
             pass
         elif self.filter_type == DspFilterType.PEAKING:
-            pass
+            self.__filter = PeakingEq(self.frequency1, self.db, self.q, **self.fields)
         elif self.filter_type == DspFilterType.NOTCH:
             pass
         elif self.filter_type == DspFilterType.CHEBYSHEV:
             self.__shelf_type = DspShelvingFilterType(self.fields.get("ChebyshevType"))
+        elif self.filter_type == DspFilterType.VOLUME:
+            self.__filter = Volume(self.db, **self.fields)
         else:
             error(f"Unsupported filter type {self.filter_type} for channel {self.name}. Cannot apply biquad.")
             return
+        
+        if self.filter_type == DspFilterType.GENERAL_HP_LP_BP_BS or self.filter_type == DspFilterType.BUTTERWORTH_BESSEL:
+            if self.gen_type == DspGeneralFilterType.LOWPASS:
+                self.__filter = LowPass(self.frequency1, self.db, self.q, **self.fields)
+            elif self.gen_type == DspGeneralFilterType.HIGHPASS:
+                self.__filter = HighPass(self.frequency1, self.db, self.q, **self.fields)
 
         self.__filter_name = DspFilterType.get_name(self.filter_type, self.gen_type, self.shelf_type)
         
@@ -680,7 +639,12 @@ class DspFilterChannel(DspModuleChannel):
                 biquad_params["a1"] = param.value
             elif param.name.upper().startswith("A2"):
                 biquad_params["a2"] = param.value
-        
+            else:
+                warn(f"Unknown biquad parameter {param.name} for channel {self.name}. Skipping.")
+
+            if self.__biquad_start_addr is None or param.address < self.__biquad_start_addr:
+                self.__biquad_start_addr = param.address
+                
         self.__biquad = Biquad(
             biquad_params.get("a0", 1.0),
             biquad_params.get("a1", 0.0),
@@ -688,9 +652,17 @@ class DspFilterChannel(DspModuleChannel):
             biquad_params.get("b0", 0.0),
             biquad_params.get("b1", 0.0),
             biquad_params.get("b2", 0.0),
-            self.name,
-            self.filter_name
-        )
+            self.filter_name,
+            filtertype=self.filter_type,
+            f0=self.frequency1,
+            q=self.q,
+            db=self.db)
+        
+        if self.__filter is None:
+            self.__filter = GenericBiquad(self.__biquad.a0, self.__biquad.a1, self.__biquad.a2, 
+                                          self.__biquad.b0, self.__biquad.b1, self.__biquad.b2, 
+                                          fs=self.schema.sample_rate, **self.fields)
+
         
     def apply_params(self, params: list[DspModuleParam]):
         return self.apply_biquad(params)
@@ -884,10 +856,9 @@ class DspGainChannel(DspModuleChannel):
             self.__slew_mode = params[0].get_int()
 
 
-class DspModuleAlgo:
+class DspModuleAlgo(DspSchemaNode):
     def __init__(self, parent: "DspModule", name: str, detailed_name: str, description: str):
-        self.__parent = parent
-        self.__name = name
+        super().__init__(parent, name)
         self.__algo_type: DspAlgoType = DspAlgoType.UNKNOWN
         self.__detailed_name = detailed_name
         self.__description = description
@@ -953,17 +924,17 @@ class DspModuleAlgo:
                     if ch_fields:
                         ch.add_fields(ch_fields)
                     else:
-                        warn(f"No fields found in channel {ich} of module {self.__parent.name}. Skipping channel.")
+                        warn(f"No fields found in channel {ich} of module {self.parent.name}. Skipping channel.")
                     self.__channels.append(ch)
                     self.__field_count += len(ch.fields)
             else:
-                info(f"No channels found in algorithm {self.__name} of module {self.__parent.name}. Defaulting to empty channels.")
+                info(f"No channels found in algorithm {self.name} of module {self.parent.name}. Defaulting to empty channels.")
                 ch = DspModuleChannel(self, 0)
                 self.__channels.append(ch)
                 
     @property
-    def parent(self):
-        return self.__parent
+    def parent(self) -> "DspModule":
+        return super().parent
     
     @property
     def algo_type(self):
@@ -982,14 +953,6 @@ class DspModuleAlgo:
         return self.__params
     
     @property
-    def name(self):
-        return self.__name
-    
-    @property
-    def full_name(self):
-        return self.__parent.full_name + "." + self.__name if self.__parent else self.__name
-    
-    @property
     def detailed_name(self):
         return self.__detailed_name
     
@@ -1003,26 +966,26 @@ class DspModuleAlgo:
 
     def add_params(self, params: list[DspModuleParam]):
         if params is None:
-            error(ValueError(f"Cannot add None parameters to module {self.__parent.name}."))
+            error(ValueError(f"Cannot add None parameters to module {self.parent.name}."))
             return
         
         for param in params:
             if param.name in self.__params:
                 existing = self.__params[param.name]
                 if existing != param:
-                    error(ValueError(f"Parameter {param.name} in module {self.__parent.name} has different type or address than existing parameter. Existing: {existing}, New: {param}."))
+                    error(ValueError(f"Parameter {param.name} in module {self.parent.name} has different type or address than existing parameter. Existing: {existing}, New: {param}."))
                     continue
                 else:
-                    warn(f"Parameter {param.name} in module {self.__parent.name} already exists with the same type and address. Ignoring new param.")
+                    warn(f"Parameter {param.name} in module {self.parent.name} already exists with the same type and address. Ignoring new param.")
             else:
                 if not isinstance(param, DspModuleParam):
-                    error(TypeError(f"Expected DspModuleParam, got {type(param)} for parameter {param.name} in module {self.__parent.name}."))
+                    error(TypeError(f"Expected DspModuleParam, got {type(param)} for parameter {param.name} in module {self.parent.name}."))
                     continue
                 
             self.__params[param.name] = param
             
             if param.value is None:
-                warn(f"Parameter {param.name} in module {self.__parent.name} has no value. Defaulting to 0.")
+                warn(f"Parameter {param.name} in module {self.parent.name} has no value. Defaulting to 0.")
             else:
                 setattr(self, param.name, param.value)    
         
@@ -1030,47 +993,38 @@ class DspModuleAlgo:
 
         if self.channel_count > 0:
             if self.channel_count > 1 and self.field_count % self.channel_count > 0:
-                raise ValueError(f"Field count {self.field_count} is not a multiple of channel count {self.channel_count} in module {self.__parent.name}.")
+                raise ValueError(f"Field count {self.field_count} is not a multiple of channel count {self.channel_count} in module {self.parent.name}.")
 
             fields_per_channel = self.field_count // self.channel_count
             params_per_channel = param_count // self.channel_count
             
             if self.algo_type != DspAlgoType.MULTI_CHANNEL_SINGLE_PRECISION:
                 if fields_per_channel != params_per_channel:
-                    warn(f"Field count {self.field_count} is not a multiple of channel count {self.channel_count} in module {self.__parent.name}.")
+                    warn(f"Field count {self.field_count} is not a multiple of channel count {self.channel_count} in module {self.parent.name}.")
 
             for ich, ch in enumerate(self.__channels):
                 if len(ch.fields) != fields_per_channel:
-                    raise ValueError(f"Channel {ich} in module {self.__parent.name} has {len(ch.fields)} fields, expected {fields_per_channel}.")
+                    raise ValueError(f"Channel {ich} in module {self.parent.name} has {len(ch.fields)} fields, expected {fields_per_channel}.")
 
                 if self.algo_type == DspAlgoType.MULTI_CHANNEL_SINGLE_PRECISION:
                     ch.apply_biquad(params[ich * params_per_channel:(ich + 1) * params_per_channel])
                 else:
                     ch.apply_params(params[ich * params_per_channel:(ich + 1) * params_per_channel])
         else:
-            warn(f"Module {self.__parent.name} has no channels, cannot apply parameters.")
+            warn(f"Module {self.parent.name} has no channels, cannot apply parameters.")
             
     def __repr__(self):
-        return f"DspModuleAlgo(name={self.__name}, detailed_name={self.__detailed_name}, description={self.__description}, params={self.__params})"
+        return f"DspModuleAlgo(name={self.name}, detailed_name={self.__detailed_name}, description={self.__description}, params={self.__params})"
 
 
-class DspModule:
+class DspModule(DspSchemaNode):
     def __init__(self, parent: "DspIC", cell_name: str):
-        self.__parent = parent
-        self.__name = cell_name
+        super().__init__(parent, cell_name)
         self.__algos: dict[str, DspModuleAlgo] = {}
         
     @property
-    def parent(self):
-        return self.__parent
-    
-    @property
-    def name(self):
-        return self.__name
-    
-    @property
-    def full_name(self):
-        return self.__parent.full_name + "." + self.__name if self.__parent else self.__name
+    def parent(self) -> "DspIC":
+        return super().parent
     
     @property
     def algos(self):
@@ -1092,29 +1046,20 @@ class DspModule:
             self.__algos[algo.name] = algo
 
 
-class DspIC:
+class DspIC(DspSchemaNode):
     def __init__(self, parent: "DspSchema", name: str, partnum: str):
-        self.__parent = parent
-        self.__name = name
+        super().__init__(parent, name)
         self.__partnum = partnum
         self.__regs: list[DspReg] = []
         self.__modules: dict[str, DspModule] = {}
         
     @property
-    def name(self):
-        return self.__name
-    
-    @property
-    def full_name(self):
-        return self.__parent.name + "." + self.__name if self.__parent else self.__name
-
-    @property
     def partnum(self):
         return self.__partnum
 
     @property
-    def parent(self):
-        return self.__parent
+    def parent(self) -> "DspSchema":
+        return super().parent
         
     @property
     def regs(self):
@@ -1148,7 +1093,7 @@ class DspIC:
         return f"DspIC(name={self.name}, regs={self.__regs}, modules={self.__modules})"
 
 
-class DspSchema:
+class DspSchema(DspSchemaNode):
     @staticmethod
     def parse(schema_file: PathType, name: str = None) -> "DspSchema":
         schema_file = path(schema_file)
@@ -1241,21 +1186,19 @@ class DspSchema:
 
         return schema
 
-    def __init__(self, schema_file: PathType=None, name: str = None):
+    def __init__(self, schema_file: PathType=None, name: str = None, sample_rate: int = 48000):
+        super().__init__(None, name if name else schema_file.name if schema_file else "DspSchema")
         self.__file_path = path(schema_file)
         self.__ics: dict[str, DspIC] = {}
-        self.__name = name
-        
-        if not self.__name and schema_file is not None:
-            self.__name = schema_file.name
+        self.__sample_rate = sample_rate
             
     @property
     def ics(self):
         return self.__ics
 
     @property
-    def name(self):
-        return self.__name
+    def sample_rate(self):
+        return self.__sample_rate
 
     def add_ic(self, ic: DspIC):
         if ic.name in self.__ics:

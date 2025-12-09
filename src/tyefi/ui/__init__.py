@@ -1,10 +1,22 @@
 from tyefi.__init__ import *
 import tkinter as tk
+import tkinter.filedialog as filedialog
 import ttkbootstrap as ttk
 from ttkbootstrap.constants import *
 from tkfontawesome import icon_to_image as fa
 from tkinter.ttk import Widget
 import json
+
+
+def from_rgb(rgb):
+    """translates an rgb tuple of int to a tkinter friendly color code
+    """
+    return "#%02x%02x%02x" % rgb   
+
+
+class LayoutOrientation(Enum):
+    VERTICAL = "vertical"
+    HORIZONTAL = "horizontal"
 
 
 class TyefiSettings:

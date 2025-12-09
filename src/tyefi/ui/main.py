@@ -1,5 +1,8 @@
 import time
+import psutil
+from concurrent.futures import ThreadPoolExecutor
 from tyefi.ui.__init__ import *
+from tyefi.ui.styling import *
 from tyefi.ipc import TyefiIpc
 # from tkinter import *
 # from ttkthemes import ThemedTk
@@ -11,28 +14,8 @@ from tyefi.dsp.dsprest import DspRest, MemoryFormat, WriteResponse
 from tyefi.dsp.schema import DspSchema
 import customtkinter as ctk
 from tyefi.dsp.profile import DspProfile
+from tyefi.ui.gestures import *
 
-
-
-def init_ui_styles(style: ttk.Style) -> ttk.Style:
-    style = style if style else ttk.Style()
-
-    style.configure('.', font=('Helvetica', 20))
-
-    style.configure('TNotebook.Tab', font=('Helvetica', 32), padding_x=30, padding_y=30)
-
-    style.configure('TButton', font=('Helvetica', 32), padding_y=10)
-
-    style.configure("Treeview.Heading", font=(None, 24, "bold"), padding=5)
-    style.configure("Treeview", rowheight=40,  font=(None, 24))
-
-    style.configure('TCombobox', font=('Helvetica', 32), padding_y=10)
-
-    style.configure('TCheckbutton', font=24)
-
-    style.configure('TSpinbox', font=32)
-    
-    return style
 
 
 class TyefiSceneState(Enum):
@@ -44,14 +27,22 @@ class TyefiSceneState(Enum):
     DESTROYED = 5
     
     
-class TyefiWidget(ttk.Frame):
-    def __init__(self, parent: "TyefiWidget", name: str=None, **kwargs):
+class TyefiWidget(ttk.Canvas):
+    def __init__(self, parent: "TyefiWidget | ttk.Widget", name: str=None, **kwargs):
         self.__parent = parent
-        self.__name = name if name else "widget"
+        
+        if is_null_or_empty(name):
+            name = f"widget_{id(self)}"
+        elif name[0].isupper():
+            name = name[0].lower() + name[1:]
+        elif name[0].isnumeric():
+            name = f"widget_{name}"
+            
+        self.__name = name
         super().__init__(parent, name=name, **kwargs)
         
     @property
-    def parent(self) -> "TyefiWidget":
+    def parent(self) -> "TyefiWidget | ttk.Widget":
         """Get the parent TyefiWidget instance."""
         return self.__parent
 
@@ -70,8 +61,9 @@ class TyefiWidget(ttk.Frame):
             if hasattr(current, "parent"):
                 current = current.parent
             else:
-                error("TyefiWidget.scene: parent has no 'parent' attribute, cannot traverse up to TyefiScene.")
-                current = None
+                current = current.master  # fallback to master if no parent attribute
+                # error("TyefiWidget.scene: parent has no 'parent' attribute, cannot traverse up to TyefiScene.")
+                # current = None
         return None
     
     @property
@@ -111,6 +103,7 @@ class TyefiScene(TyefiWidget):
         self.__icon = icon
         self.__events = EventManager()
         self.__parent_scene = parent_scene
+        self.__gestures: list[Gesture] = []
         
         if self.__icon is None:
             if not is_null_or_empty(icon_name):
@@ -226,13 +219,20 @@ class TyefiScene(TyefiWidget):
     
     def update_components(self, elapsed: float):
         """Called by the UI host on an interval to update any dynamic or time-based components in the scene."""
-        pass
+        for gesture in self.__gestures:
+            gesture.update(elapsed)
     
     def nav_back(self):
         self.ui.nav_back()
         
     def nav_forward(self, scene: "TyefiScene"):
         self.ui.nav_forward(scene)
+
+    def on_nav_to(self, from_scene: "TyefiScene"):
+        pass
+    
+    def on_nav_from(self, to_scene: "TyefiScene"):
+        pass
         
     def change_state(self, new_state: TyefiSceneState):
         if new_state == self.__state:
@@ -266,6 +266,51 @@ class TyefiScene(TyefiWidget):
         """Called when the scene is destroyed."""
         self.log.info(f"Scene {self.name} destroyed.")
         self.__events.emit(TyefiScene.Events.DESTROYED, source=self)
+        
+    def __begin_gesture(self, gesture: Gesture, e: tk.Event):
+        if gesture is not None:
+            gesture.begin(e)
+            # self.log.info(f"Gesture begin: x={e.x}, y={e.y}, xroot={e.x_root}, yroot={e.y_root}")
+            return "break"
+
+    def __move_gesture(self, gesture: Gesture, e: tk.Event):
+        if gesture is not None:
+            delta = gesture.move(e)
+            # self.log.info(f"Gesture update: x={e.x}, y={e.y}, xroot={e.x_root}, yroot={e.y_root}, delta_x={delta[0]}, delta_y={delta[1]}")
+            # if gesture.delta_accum[1] > 5:
+            #     self.__tree.yview_scroll(-1, "units")
+            #     gesture.clear_delta_accum()
+            # elif gesture.delta_accum[1] < -5:
+            #     self.__tree.yview_scroll(1, "units")
+            #     gesture.clear_delta_accum()
+            return "break"
+
+    def __end_gesture(self, gesture: Gesture, e: tk.Event):
+        if gesture is not None:
+            gesture.end(e)
+            # self.log.info(f"Gesture end: x={e.x}, y={e.y}, xroot={e.x_root}, yroot={e.y_root}")
+            return "break"
+
+    def add_gesture(self, gesture: Gesture):
+        self.__gestures.append(gesture)
+        gesture.widget.bind("<Button-1>", lambda e: self.__begin_gesture(gesture, e))
+        gesture.widget.bind("<B1-Motion>", lambda e: self.__move_gesture(gesture, e))
+        gesture.widget.bind("<ButtonRelease-1>", lambda e: self.__end_gesture(gesture, e))
+
+    def scroll_gesture(self, widget: Widget, 
+                 yview: Callable[[float, str], None]=None, 
+                 xview: Callable[[float, str], None]=None, 
+                 scrollbar: ttk.Scrollbar=None, 
+                 sensitivity: tuple[float, float] | float=1.0, 
+                 velocity_decay: float = 0.9, 
+                 velocity_magnitude: tuple[float, float] | float=1.0, 
+                 use_delta_accum=False, 
+                 delta_thresh=(1.0, 1.0), 
+                 scroll_unit="units"):
+        self.add_gesture(ScrollGesture(widget, yview=yview, xview=xview, scrollbar=scrollbar, 
+                                        sensitivity=sensitivity, velocity_decay=velocity_decay, 
+                                        velocity_magnitude=velocity_magnitude, use_delta_accum=use_delta_accum, 
+                                        delta_thresh=delta_thresh, scroll_unit=scroll_unit))
 
 
 
@@ -661,10 +706,10 @@ class TyefiUI:
     IDLE_TASK_UPDATE_INTERVAL = 0.1
     USER_TASK_UPDATE_INTERVAL = 0.25
     TYEFI_EVENTS_UPDATE_INTERVAL = 0.05
+    TYEFI_COMPONENTS_UPDATE_INTERVAL = 0.15
     TRANSPARENT = "#ff00ff"
     
     def __init__(self):
-        self.env = Envars(f"{TYEFI_ROOT.absolute}/tyefi.env")
         self.__client_id = TyefiEventClient.UI
         self.__log = LogWriter(source=self, name="tyefi_ui")
         self.__event_mgr = TyefiEventManager(self.__client_id)
@@ -675,11 +720,13 @@ class TyefiUI:
         self.__dsprest = DspRest()
         self.__dspschema = self.__dsprest.get_dsp_schema()
         self.__dsp_profile = DspProfile()
+        self.__executor = ThreadPoolExecutor(max_workers=4)
         self.__nav_stack = []
         self.__toast_count = 0
         self.__idle_tasks_timer = Stopwatch(duration=self.IDLE_TASK_UPDATE_INTERVAL, repeat=True)
         self.__user_tasks_timer = Stopwatch(duration=self.USER_TASK_UPDATE_INTERVAL, repeat=True)
         self.__tyefi_events_timer = Stopwatch(duration=self.TYEFI_EVENTS_UPDATE_INTERVAL, repeat=True)
+        self.__tyefi_components_timer = Stopwatch(duration=self.TYEFI_COMPONENTS_UPDATE_INTERVAL, repeat=True)
         self.__current_ping = None
         
         try:
@@ -742,6 +789,10 @@ class TyefiUI:
     def screen_height(self):
         """Get the height of the screen."""
         return self.__screen_height
+
+    @property
+    def env(self):
+        return ENV
     
     @property
     def event_mgr(self):
@@ -850,11 +901,21 @@ class TyefiUI:
             self.log.warn("Navigation stack is empty, cannot navigate back.")
             return
         elif len(self.__nav_stack) == 1:
-            self.log.warn("Only one scene in navigation stack, cannot navigate back.")
+            if self.current_scene.name == "main":
+                self.log.warn("Only one scene in navigation stack, cannot navigate back.")
+            else:
+                self.log.info("Only one scene in navigation stack, navigating back to main scene.")
+                self.load_scene("main", add_to_nav_stack=True)
             return
         
         previous_scene = self.__nav_stack.pop()
-        self.log.info(f"Navigating back from scene {previous_scene.name} to scene: {self.current_scene.name}")
+        
+        if self.current_scene is not None:
+            self.log.info(f"Navigating back from scene {self.current_scene.name} to previous scene.")
+            self.current_scene.on_nav_from(previous_scene)
+        else:
+            self.log.info(f"Navigating back to previous scene: {previous_scene.name}")
+            
         self.load_scene(self.current_scene, add_to_nav_stack=False)
         
     def nav_forward(self, scene: TyefiScene):
@@ -871,7 +932,12 @@ class TyefiUI:
         #     self.__nav_stack.append(self.__current_scene)
         #     self.log.info(f"Adding current scene to navigation stack: {self.__current_scene.name}")
         
-        self.log.info(f"Navigating forward to scene: {scene.name}")
+        if self.current_scene is not None:
+            self.log.info(f"Navigating forward from scene {self.current_scene.name} to scene: {scene.name}")
+            self.current_scene.on_nav_from(scene)
+        else:
+            self.log.info(f"Navigating forward to scene: {scene.name}")
+            
         self.load_scene(scene, add_to_nav_stack=True)
     
     def activate_scene(self, scene: TyefiScene):
@@ -981,8 +1047,10 @@ class TyefiUI:
         
         if add_to_nav_stack:
             if len(self.__nav_stack) == 0 or self.__nav_stack[-1] != new_scene:
+                from_scene = self.current_scene
                 self.__nav_stack.append(new_scene)
                 self.log.info(f"Added scene {new_scene.name} to navigation stack.")
+                new_scene.on_nav_to(from_scene)
             else:
                 self.log.warn(f"Scene {new_scene.name} is already the last scene in navigation stack. No change made.")
         
@@ -1046,6 +1114,13 @@ class TyefiUI:
                         self.volume = self.__last_volume
                 elif event.event_type == TyefiEvents.SETTINGS_SAVED:
                     self.log.info("settings saved")
+                elif event.event_type == TyefiEvents.UI_INVOKE:
+                    func: Callable = event.get_or_fail("func")
+                    args = event.get("args", ())
+                    kwargs = event.get("kwargs", {})
+                    del kwargs["func"]
+                    self.log.verbose(f"Invoking function {func} on UI thread with args: {args}, kwargs: {kwargs}")
+                    func(*args, **kwargs)
                 
                 if len(self.__scenes) == 0:
                     self.log.error("No registered scenes to handle events.")
@@ -1076,6 +1151,14 @@ class TyefiUI:
         self.__status_bar.update_ping(PingStatus.SENT)
         self.__ipc.publish(self.__current_ping)
         
+    def bg_task(self, func: Callable, *args, **kwargs):
+        """Run a background task in the thread pool executor."""
+        return self.__executor.submit(func, *args, **kwargs)
+    
+    def invoke(self, func: Callable, *args, **kwargs):
+        """Invoke a function on the main UI thread."""
+        self.event_mgr.handle_event(TyefiEventArgs(self.__client_id, TyefiEvents.UI_INVOKE, *args, func=func, **kwargs))
+        
     def run(self):
         self.__is_running = True
         try:
@@ -1087,12 +1170,14 @@ class TyefiUI:
             self.__ipc.publish(TyefiEventArgs(self.__client_id, TyefiEvents.UI_STARTED))
         
             now_time = now()
+            prev_frame = now_time
             self.__idle_tasks_timer.start(now_time)
             self.__user_tasks_timer.start(now_time)
             self.__tyefi_events_timer.start(now_time)
+            self.__tyefi_components_timer.start(now_time)
             
             if self.env.get_bool("SEND_PING", default=False):
-                self.__timed_actions.append(TimedAction(self.__send_ping, self.env.get_float("SEND_PING_INTERVAL", default=5.0)))
+                self.__timed_actions.append(TimedAction(self.__send_ping, self.env.get_float("SEND_PING_INTERVAL", default=5.0), executor=self.__executor))
 
             if self.__current_scene is None:
                 try:
@@ -1103,20 +1188,37 @@ class TyefiUI:
 
             while self.__is_running:
                 try:
+                    now_time = now()
+                    elapsed = now_time - prev_frame
+                    prev_frame = now_time
+                    
                     if len(self.__timed_actions) > 0:
                         # update all timed actions
                         for action in list(self.__timed_actions):
-                            action.update()
+                            action.update() 
                             if action.is_expired:
                                 self.log.info(f"Removing expired TimedAction: {action.name}")
                                 self.__timed_actions.remove(action)
-                                                        
-                    if self.__idle_tasks_timer.update(now_time):
-                        self.__root.update_idletasks()
-                    if self.__user_tasks_timer.update(now_time):
-                        self.__root.update()
-                    if self.__tyefi_events_timer.update(now_time):
-                        self.__process_events()
+                                         
+                    self.__process_events()
+                    self.__root.update()
+                    if self.current_scene is not None:
+                        self.current_scene.update_components(elapsed)
+                                           
+                    # if self.__idle_tasks_timer.update(now_time):
+                    #     self.__root.update_idletasks()
+                    #     if self.current_scene is not None:
+                    #         self.current_scene.update_components(elapsed)
+                    # if self.__user_tasks_timer.update(now_time):
+                    #     self.__root.update()
+                    #     if self.current_scene is not None:
+                    #         self.current_scene.update_components(elapsed)
+                    # if self.__tyefi_events_timer.update(now_time):
+                    #     self.__process_events()
+                    # if self.__tyefi_components_timer.update(now_time):
+                        # TODO: should there be a background update for inactive scenes on a lower interval?
+                    # if self.current_scene is not None:
+                    #     self.current_scene.update_components(elapsed)
                         
                     if self.__current_ping is not None:
                         # check for ping timeout
@@ -1125,8 +1227,7 @@ class TyefiUI:
                             self.__status_bar.update_ping(PingStatus.FAILED)
                             self.__current_ping = None
 
-                    time.sleep(0.01)
-                    now_time = now()
+                    # time.sleep(0.01)
                 except KeyboardInterrupt:
                     self.log.info("Keyboard interrupt received, shutting down TyefiUI...")
                     break
@@ -1143,25 +1244,30 @@ class TyefiUI:
             self.__is_running = False
             
             try:
-                self.__ipc.publish(TyefiEventArgs(self.__client_id, TyefiEvents.UI_EXIT))
+                psutil.Popen([f"{TYEFI_ROOT.absolute}/bin/kill_ui.sh tyefi_ui"])
             except Exception as ex:
-                self.log.error(f"Failed to publish UI_EXIT event: {ex}", ex)
-            
-            try:
-                self.__ipc.shutdown()
-            except Exception as ex:
-                self.log.error(f"Failed to shutdown IPC: {ex}", ex)
-            
-            try:
-                self.__root.quit()
-            except Exception as ex:
-                self.log.error(f"Failed to quit root window: {ex}", ex)
-            
-            try:
-                self.__root.destroy()
-            except Exception as ex:
-                self.log.error(f"Failed to destroy root window: {ex}", ex)
-            self.log.info("TyefiUI has been quit successfully.")
+                self.log.error(f"Failed to run shutdown script, shutting down manually: {ex}", ex)
+                
+                try:
+                    self.__ipc.publish(TyefiEventArgs(self.__client_id, TyefiEvents.UI_EXIT))
+                except Exception as ex:
+                    self.log.error(f"Failed to publish UI_EXIT event: {ex}", ex)
+                
+                try:
+                    self.__ipc.shutdown()
+                except Exception as ex:
+                    self.log.error(f"Failed to shutdown IPC: {ex}", ex)
+                
+                try:
+                    self.__root.quit()
+                except Exception as ex:
+                    self.log.error(f"Failed to quit root window: {ex}", ex)
+                
+                try:
+                    self.__root.destroy()
+                except Exception as ex:
+                    self.log.error(f"Failed to destroy root window: {ex}", ex)
+                self.log.info("TyefiUI has been quit successfully.")
         else:
             self.log.warn("TyefiUI is not running, nothing to quit.")
             

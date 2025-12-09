@@ -1,5 +1,6 @@
 from tyefi.ui.__init__ import *
 from tyefi.ui.main import *
+from tyefi.ui.widgets import *
 
 
 class SettingsScene(TyefiScene):
@@ -13,7 +14,7 @@ class SettingsScene(TyefiScene):
         return self.__settings
 
     def create_widgets(self):
-        self.__back_icon = fa("chevron-left", fill="#ffffff", scale_to_height=32)
+        self.__back_icon = fa("chevron-left", fill="#ffffff", scale_to_height=BUTTON_ICON_SIZE)
         self.__back = ttk.Button(self, image=self.__back_icon, text="BACK", compound=ttk.LEFT, bootstyle="PRIMARY", command=self.nav_back)
         self.__back.grid(row=0, column=0, columnspan=2, sticky=tk.W, padx=10, pady=10)
 
@@ -32,7 +33,7 @@ class SettingsScene(TyefiScene):
         self.__initial_volume.grid(row=2, column=0, sticky=tk.EW, padx=10, pady=(20, 0))
         self.__volume_label = ttk.Label(self.__initial_volume, text="Initial Volume")
         self.__volume_label.pack(side=tk.TOP, anchor=tk.W)
-        self.__volume_slider = ttk.Scale(self.__initial_volume, from_=0.0, to=1.0, orient=tk.HORIZONTAL, 
+        self.__volume_slider = TyefiScale(self.__initial_volume, from_=0.0, to=1.0, orient=LayoutOrientation.HORIZONTAL, 
                                          command=self.__on_volume_changed, state="disabled" if self.settings.remember_volume else "normal")
         self.__volume_slider.set(self.__settings.initial_volume)
         self.__volume_slider.pack(side=tk.TOP, fill=tk.X, padx=10, pady=5)

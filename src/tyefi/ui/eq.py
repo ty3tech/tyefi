@@ -28,13 +28,13 @@ class EqScene(TyefiScene):
 
     def __on_filter_param_changed(self, *args):
         info(f"Filter parameters changed: {args}")
-        source_ctrl: MixerControl = args[0]
-        filter: DspFilterChannel = source_ctrl.channel.dsp_ch
+        # source_ctrl: MixerControl = args[0]
+        # filter: DspFilterChannel = source_ctrl.channel.dsp_ch
         
-        self.event_emit(TyefiEventArgs(TyefiEventClient.UI, TyefiEvents.DSP_PARAM_CHANGED, 
-                                       sender=self, dsp_param=filter, source_ctrl=source_ctrl))
+        # self.event_emit(TyefiEventArgs(TyefiEventClient.UI, TyefiEvents.DSP_PARAM_CHANGED, 
+        #                                sender=self, dsp_param=filter, source_ctrl=source_ctrl))
         # self.event_emit(TyefiEventArgs(TyefiEventClient.UI, TyefiEvents.DSP_PARAM_CHANGED, sender=self, value=value, param=param, source_ctrl=ctrl))
-        return True
+        return False
 
     def create_widgets(self):
         # self.__mixer = EqMixer(self, self.__algo.channels)
@@ -91,90 +91,179 @@ class EqScene(TyefiScene):
         ich = 0
         
         for ch in self.__algo.channels:
-            filter: DspFilterChannel = ch
-            ch_name = filter.name
-            enabled = filter.get_field_bool("FilterEnable")
+            filter_ch: DspFilterChannel = ch
+            filter = filter_ch.filter
+            ch_name = filter_ch.name
+            enabled = filter_ch.get_field_bool("FilterEnable")
             
             if not enabled:
                 continue
             
-            if filter.filter_type == DspFilterType.GENERAL_HP_LP_BP_BS:
-                if filter.gen_type == DspGeneralFilterType.LOWPASS:
+            ctrl_params = []
+            
+            if filter_ch.filter_type == DspFilterType.GENERAL_HP_LP_BP_BS:
+                if filter_ch.gen_type == DspGeneralFilterType.LOWPASS:
                     ch_name = "LPF"
-                elif filter.gen_type == DspGeneralFilterType.HIGHPASS:
+                elif filter_ch.gen_type == DspGeneralFilterType.HIGHPASS:
                     ch_name = "HPF"
-                elif filter.gen_type == DspGeneralFilterType.BANDPASS:
+                elif filter_ch.gen_type == DspGeneralFilterType.BANDPASS:
                     ch_name = "BPF"
-                elif filter.gen_type == DspGeneralFilterType.BANDSTOP:
+                elif filter_ch.gen_type == DspGeneralFilterType.BANDSTOP:
                     ch_name = "BSF"
                 else:
-                    raise ValueError(f"Unsupported general filter type: {filter.gen_type}")
-            elif filter.filter_type == DspFilterType.SHELVING:
-                if filter.shelf_type == DspShelvingFilterType.HIGH_SHELF:
+                    raise ValueError(f"Unsupported general filter type: {filter_ch.gen_type}")
+            elif filter_ch.filter_type == DspFilterType.SHELVING:
+                if filter_ch.shelf_type == DspShelvingFilterType.HIGH_SHELF:
                     ch_name = "Hi-Shelf"
-                elif filter.shelf_type == DspShelvingFilterType.LOW_SHELF:
+                elif filter_ch.shelf_type == DspShelvingFilterType.LOW_SHELF:
                     ch_name = "Lo-Shelf"
                 else:
-                    raise ValueError(f"Unsupported shelving filter type: {filter.shelf_type}")
-            elif filter.filter_type == DspFilterType.PARAMETRIC:
+                    raise ValueError(f"Unsupported shelving filter type: {filter_ch.shelf_type}")
+            elif filter_ch.filter_type == DspFilterType.PARAMETRIC:
                 ch_name = "P-EQ"
-            elif filter.filter_type == DspFilterType.PEAKING:
+            elif filter_ch.filter_type == DspFilterType.PEAKING:
                 ch_name = "P-EQ"
-            elif filter.filter_type == DspFilterType.NOTCH:
+            elif filter_ch.filter_type == DspFilterType.NOTCH:
                 ch_name = "Notch"
-            elif filter.filter_type == DspFilterType.ALL_PASS:
+            elif filter_ch.filter_type == DspFilterType.ALL_PASS:
                 ch_name = f"APF"
-            elif filter.filter_type == DspFilterType.TONE_CONTROL:
+            elif filter_ch.filter_type == DspFilterType.TONE_CONTROL:
                 ch_name = "Tone"
             else:
-                raise ValueError(f"Unsupported filter type: {filter.filter_type}")
+                raise ValueError(f"Unsupported filter type: {filter_ch.filter_type}")
 
-            self.__mixer.create_channel(MixerChannelParams(f"{ch_name}_{ich}", dsp_ch=filter), [
-                MixerKnobParams(
+            if filter.has_field(FilterFields.F):
+                ctrl_params.append(MixerKnobParams(
                     base_params = MixerControlParams(
                         name=f"freq",
-                        size=150,
-                        value=filter.get_field_float("Frequency1", 500.0),
+                        size=150, 
+                        dsp_param=filter_ch.get_field("Frequency1"),
+                        value=filter_ch.get_field_float("Frequency1", 500.0),
                         on_change=self.__on_filter_param_changed,
-                        unit=MixerUnit.FREQUENCY
+                        unit=MixerUnit.FREQUENCY,
+                        show_field_label=False,
+                        
                     ),
                     meter_params=MeterParams(
                         bootstyle=ttk.SUCCESS, 
                         arcoffset=90,
+                        # amountmin=20,
                         amounttotal=20000,
                         stepsize=1, 
-                        amountused=filter.get_field_float("Frequency1", 500.0),
+                        amountused=filter_ch.get_field_float("Frequency1", 500.0),
                         textright="Hz"
                     )
-                ), 
-                MixerSliderParams(
+                ))
+            if filter.has_field(FilterFields.GAIN):
+                ctrl_params.append(MixerSpinboxParams(
+                    min_value=-10, 
+                    max_value=10, 
+                    step=1.0,
                     base_params = MixerControlParams(
                         name=f"gain", 
                         unit=MixerUnit.DB,
-                        size=150,
-                        value=filter.get_field_float("Gain", 0.0),
+                        dsp_param=filter_ch.get_field("Gain"),
+                        value=filter_ch.get_field_float("Gain", 0.0),
                         on_change=self.__on_filter_param_changed
                     ),
-                    scale_params=ScaleParams(
-                        from_=-10, to=10, value=filter.get_field_float("Gain")
+                ))
+            if filter.has_field(FilterFields.DB):
+                ctrl_params.append(MixerSpinboxParams(
+                    min_value=-10, 
+                    max_value=10, 
+                    step=1.0,
+                    base_params = MixerControlParams(
+                        name=f"db", 
+                        unit=MixerUnit.DB,
+                        dsp_param=filter_ch.get_field("Boost1"),
+                        value=filter_ch.get_field_float("Boost1", 0.0),
+                        on_change=self.__on_filter_param_changed
                     ),
-                ),
-                MixerKnobParams(
+                ))
+            if filter.has_field(FilterFields.SLOPE):
+                ctrl_params.append(MixerSpinboxParams(
+                    min_value=-10, 
+                    max_value=10, 
+                    step=1.0,
+                    base_params = MixerControlParams(
+                        name=f"slope", 
+                        unit=MixerUnit.DB,
+                        dsp_param=filter_ch.get_field("Slope"),
+                        value=filter_ch.get_field_float("Slope", 0.0),
+                        on_change=self.__on_filter_param_changed
+                    ),
+                ))
+            if filter.has_field(FilterFields.Q):
+                ctrl_params.append(MixerKnobParams(
                     base_params=MixerControlParams(
                         name=f"Q",
                         unit=MixerUnit.NONE,
-                        value=filter.get_field_float("Q", 1.75),
-                        on_change=self.__on_filter_param_changed
+                        dsp_param=filter_ch.get_field("Q"),
+                        value=filter_ch.get_field_float("Q", 1.75),
+                        on_change=self.__on_filter_param_changed,
+                        show_field_label=False
                     ), 
                     meter_params=MeterParams(
                         stepsize=0.01, 
                         amounttotal=10.0,
-                        amountused=filter.get_field_float("Q"),
+                        amountused=filter_ch.get_field_float("Q"),
                         amountformat="{:.2f}"
                     )
-                ),
-                # MixerControlParams(f"{filter.name}_active", MixerControlType.TOGGLE, value=filter.get_field_bool("Active1"))
-            ])
+                ))
+            
+
+            self.__mixer.create_channel(EqMixerChannelParams(f"{ch_name}-{ich}", filter_ch), ctrl_params) # [
+            #     MixerKnobParams(
+            #         base_params = MixerControlParams(
+            #             name=f"freq",
+            #             size=150, 
+            #             dsp_param=filter_ch.get_field("Frequency1"),
+            #             value=filter_ch.get_field_float("Frequency1", 500.0),
+            #             on_change=self.__on_filter_param_changed,
+            #             unit=MixerUnit.FREQUENCY,
+            #             show_field_label=False,
+                        
+            #         ),
+            #         meter_params=MeterParams(
+            #             bootstyle=ttk.SUCCESS, 
+            #             arcoffset=90,
+            #             # amountmin=20,
+            #             amounttotal=20000,
+            #             stepsize=1, 
+            #             amountused=filter_ch.get_field_float("Frequency1", 500.0),
+            #             textright="Hz"
+            #         )
+            #     ), 
+            #     MixerSpinboxParams(
+            #         min_value=-10, 
+            #         max_value=10, 
+            #         step=1.0,
+            #         base_params = MixerControlParams(
+            #             name=f"gain", 
+            #             unit=MixerUnit.DB,
+            #             dsp_param=filter_ch.get_field("Gain"),
+            #             value=filter_ch.get_field_float("Gain", 0.0),
+            #             on_change=self.__on_filter_param_changed
+            #         ),
+            #     ),
+            #     MixerKnobParams(
+            #         base_params=MixerControlParams(
+            #             name=f"Q",
+            #             unit=MixerUnit.NONE,
+            #             dsp_param=filter_ch.get_field("Q"),
+            #             value=filter_ch.get_field_float("Q", 1.75),
+            #             on_change=self.__on_filter_param_changed,
+            #             show_field_label=False
+            #         ), 
+            #         meter_params=MeterParams(
+            #             stepsize=0.01, 
+            #             amounttotal=10.0,
+            #             amountused=filter_ch.get_field_float("Q"),
+            #             amountformat="{:.2f}"
+            #         )
+            #     ),
+            #     # MixerControlParams(f"{filter.name}_active", MixerControlType.TOGGLE, value=filter.get_field_bool("Active1"))
+            # ])
             
             ich += 1
             

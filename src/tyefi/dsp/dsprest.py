@@ -1,6 +1,6 @@
 import json
 from tyefi.__init__ import *
-from tyefi.dsp.schema import DspSchema
+from tyefi.dsp.schema import DspFilterChannel, DspSchema
 from .biquad import *
 from .filters import *
 import requests as req
@@ -44,6 +44,10 @@ class HttpMethod(Enum):
     PUT = "PUT"
     DELETE = "DELETE"
 
+class ResponseFormat(Enum):
+    JSON = "json"
+    TEXT = "text"
+    XML = "xml"
 
 class WriteResponse:
     def __init__(self, response: dict):
@@ -61,9 +65,9 @@ class WriteResponse:
 
 # https://github.com/hifiberry/hifiberry-dsp/blob/master/doc/restapi.md
 class DspRest:
-    def __init__(self, base_url: str = "http://localhost:13141", dsp_schema_file: PathType = None, timeout = 10):
+    def __init__(self, base_url: str = "http://localhost:13141", dsp_schema_file: PathType = None, timeout = None):
         self.base_url = base_url.rstrip('/')
-        self.timeout = timeout if timeout else 10
+        self.timeout = timeout if timeout is not None else ENV.get_float("TYEFI_DSP_REST_TIMEOUT", 30.0)
         self.__dsp_schema: DspSchema | None = None
         
         if dsp_schema_file is not None:
@@ -106,7 +110,7 @@ class DspRest:
             self.__dsp_schema = DspSchema.parse(TYEFI_DSP_SCHEMA_FILE)
             return self.__dsp_schema
     
-    def run(self, method: HttpMethod, endpoint: str, path_args: list[str] = None, query_args: list[(str, str)] = None, data = None) -> dict:
+    def run(self, method: HttpMethod, endpoint: str, path_args: list[str] = None, query_args: list[(str, str)] = None, data = None, response_format: ResponseFormat=None) -> dict:
         url = f"{self.base_url}/{endpoint}"
         if path_args:
             url += "/" + "/".join(path_args)
@@ -137,11 +141,36 @@ class DspRest:
             error(f"dsprest run returned None or invalid type for endpoint {endpoint}")
             return None
         else:
-            if response.ok:
-                return json.loads(response.text.replace("\n", "")) if response.text else {}
-            else:
+            if not response.ok:
                 error(f"HTTP request failed for {endpoint}: {response.status_code} {response.reason}")
-                return None
+            
+            try:
+                if response_format is None:
+                    content_type = response.headers.get("Content-Type", None)
+                
+                    if content_type is None:
+                        response_format = ResponseFormat.TEXT
+                    elif "application/json" in content_type:
+                        response_format = ResponseFormat.JSON
+                    elif "text/plain" in content_type:
+                        response_format = ResponseFormat.TEXT
+                    elif "application/xml" in content_type or "text/xml" in content_type:
+                        response_format = ResponseFormat.XML
+                    else:
+                        response_format = ResponseFormat.TEXT
+
+                if response_format == ResponseFormat.JSON:
+                    return json.loads(response.content) if response.content else {}
+                elif response_format == ResponseFormat.TEXT:
+                    return response.text
+                elif response_format == ResponseFormat.XML:
+                    return response.text  # XML parsing can be added as needed
+                else:
+                    error(f"Unsupported response format: {response_format}")
+                    return response.text                
+            except Exception as ex:
+                error(f"Failed to parse response for {endpoint}: {ex}")
+                return response.text
 
     def get(self, endpoint: str, path_args: list[str] = None, query_args: list[(str, str)] = None) -> dict:
         """Perform a GET request to the DSP REST API."""
@@ -360,5 +389,65 @@ class DspRest:
         
         return self.write_memory(mute_param.address, data=[1 if mute else 0])
     
+    def get_profile(self):
+        response = self.get("dspprofile")
+        return response
+    
+    def set_profile(self, profile_file: PathType):
+        profile_file = path(profile_file)
+        if not profile_file.exists:
+            error(f"DSP profile file {profile_file} does not exist.")
+            return None
+        
+        response = self.post("dspprofile", data={"file": profile_file.absolute})
+        return response
+
+    def get_filters(self, use_current_profile=True, target_checksum: str=None):
+        query_args = [("current", "true" if use_current_profile else "false")]
+        if target_checksum is not None:
+            query_args.append(("checksum", target_checksum))
+
+        response = self.get("filters", query_args=query_args)
+        return response
+
+    def set_biquad(self, filter_ch: DspFilterChannel, updated_filter: Filter=None):
+        updated_filter = updated_filter if updated_filter is not None else filter_ch.filter
+        
+        payload = {
+            "address": hex(filter_ch.biquad_start_addr),
+            "offset": 0,
+            "sampleRate": filter_ch.schema.sample_rate,
+            "filter": updated_filter.to_dict(copy_params=False)
+        }
+        
+        return self.post("biquad", data=payload)
+
     def set_filter(self, addr: int, filter: Filter):
-        self.post("biquad")
+        self.post("biquad", data={
+            "address": addr,
+            "filter": filter.biquad.coefficients_dict()
+        })
+        
+    def get_cache(self):
+        return self.get("cache")
+    
+    def clear_cache(self):
+        return self.post("cache/clear")
+    
+    def get_frequency_response(self, filter_ch: DspFilterChannel | list[DspFilterChannel], frequencies: list[float] = None, points_per_octave: int = 8):
+        payload = {
+            "filters": [],
+            "frequencies": frequencies,
+            "pointsPerOctave": points_per_octave
+        }
+        if isinstance(filter_ch, DspFilterChannel):
+            payload["filters"].append(filter_ch)
+        elif isinstance(filter_ch, list):
+            payload["filters"].extend(filter_ch)
+        else:
+            error("Invalid filter_ch parameter, must be DspFilterChannel or list of DspFilterChannel")
+            return None
+
+        response = self.post("frequency-response", data=payload)
+        return response
+        
