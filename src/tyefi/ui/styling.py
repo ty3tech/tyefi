@@ -11,7 +11,9 @@ def init_ui_styles(style: ttk.Style) -> ttk.Style:
 
     style.configure('TNotebook.Tab', font=('Helvetica', 32), padding_x=30, padding_y=30)
 
-    style.configure('TButton', font=('Helvetica', 32), padding_y=0)
+    # style.configure('TEntry', font=('Helvetica', 32), padding_y=0)
+    
+    style.configure('TButton', font=('Helvetica', 32)) #, padding_y=15)
 
     style.configure("Treeview.Heading", font=(None, 24, "bold"), padding=5)
     style.configure("Treeview", rowheight=40,  font=(None, 24))

@@ -15,6 +15,7 @@ from tyefi.dsp.schema import DspSchema
 import customtkinter as ctk
 from tyefi.dsp.profile import DspProfile
 from tyefi.ui.gestures import *
+import platform
 
 
 
@@ -25,9 +26,9 @@ class TyefiSceneState(Enum):
     INACTIVE = 3,
     ACTIVE = 4,
     DESTROYED = 5
+
     
-    
-class TyefiWidget(ttk.Canvas):
+class TyefiWidget(ttk.Frame):
     def __init__(self, parent: "TyefiWidget | ttk.Widget", name: str=None, **kwargs):
         self.__parent = parent
         
@@ -83,6 +84,131 @@ class TyefiWidget(ttk.Canvas):
             error("TyefiWidget.event_emit: No TyefiUI instance found, cannot emit event.")
 
 
+
+
+
+class ScrollFrame(TyefiWidget):
+    def __init__(self, parent: "TyefiWidget | ttk.Widget", name: str=None, 
+                 scroll_dir: ScrollDir = ScrollDir.VERTICAL, show_scrollbar=True, **kwargs):
+        super().__init__(parent=parent, name=name, **kwargs) # create a frame (self)
+
+        pw = parent.winfo_width()
+        prw = parent.winfo_reqwidth()
+
+        self.canvas = tk.Canvas(self, 
+                                width=kwargs.get("width", parent.winfo_width()), 
+                                height=kwargs.get("height", parent.winfo_height()), 
+                                borderwidth=0, 
+                                background="#ffffff")          #place canvas on self
+        self.viewPort = tk.Frame(self.canvas, 
+                                 width=kwargs.get("width", parent.winfo_width()), 
+                                 height=kwargs.get("height", parent.winfo_height()), 
+                                 background="#ffffff")                    #place a frame on the canvas, this frame will hold the child widgets
+
+        if show_scrollbar:
+            if scroll_dir.is_vertical:
+                self.vsb = tk.Scrollbar(self, orient="vertical", command=self.canvas.yview) #place a scrollbar on self 
+                self.canvas.configure(yscrollcommand=self.vsb.set)                          #attach scrollbar action to scroll of canvas
+                self.vsb.pack(side="right", fill="y")                                       #pack scrollbar to right of self
+            if scroll_dir.is_horizontal:
+                self.hsb = tk.Scrollbar(self, orient="horizontal", command=self.canvas.xview) #place a scrollbar on self 
+                self.canvas.configure(xscrollcommand=self.hsb.set)                          #attach scrollbar action to scroll of canvas
+                self.hsb.pack(side="bottom", fill="x")                                       #pack scrollbar to bottom of self
+            
+        self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)                     #pack canvas to left of self and expand to fil
+        self.canvas_window = self.canvas.create_window((0, 0), window=self.viewPort, anchor="nw",            #add view port frame to canvas
+                                  tags="self.viewPort")
+
+        self.viewPort.bind("<Configure>", self.onFrameConfigure)                       #bind an event whenever the size of the viewPort frame changes.
+        self.canvas.bind("<Configure>", self.onCanvasConfigure)                       #bind an event whenever the size of the canvas frame changes.
+            
+        # self.viewPort.bind('<Enter>', self.onEnter)                                 # bind wheel events when the cursor enters the control
+        # self.viewPort.bind('<Leave>', self.onLeave)                                 # unbind wheel events when the cursorl leaves the control
+
+        self.onFrameConfigure(None)     
+        #perform an initial stretch on render, otherwise the scroll region has a tiny border until the first resize
+        self.scene.scroll_gesture(
+            self.canvas, 
+            yview=self.canvas.yview_scroll if scroll_dir.is_vertical else None,
+            xview=self.canvas.xview_scroll if scroll_dir.is_horizontal else None,
+            use_delta_accum=True,
+            velocity_magnitude=0,
+            sensitivity=(1.0, 1.0),
+            delta_thresh=(5.0, 5.0))
+
+    def resize(self, width=None, height=None):
+        if width is None and height is None:
+            return
+        
+        if width is not None:
+            info(f"resizing {self}.width to {width}px...")
+            self.viewPort.config(width=width)
+            self.canvas.config(width=width)
+        if height is not None:
+            info(f"resizing {self}.height to {height}px...")
+            self.viewPort.config(height=height)
+            self.canvas.config(height=height)
+
+        self.onFrameConfigure(None)
+        info(f"{self} resized to {self.winfo_width()}x{self.winfo_height()}px.")
+
+    def onFrameConfigure(self, event):                                              
+        '''Reset the scroll region to encompass the inner frame'''
+        bbox = self.canvas.bbox("all")
+        self.canvas.configure(scrollregion=bbox)                 #whenever the size of the frame changes, alter the scroll region respectively.
+        self.onCanvasConfigure(None)
+        info(f"{self} canvas bbox set to: {bbox}")
+
+    def onCanvasConfigure(self, event):
+        '''Reset the canvas window to encompass inner frame when required'''
+        # if isinstance(event, tuple):
+        #     canvas_width = event[0]
+        # else:
+        #     canvas_width = event.width
+            
+        # if canvas_width == 1020:
+        #     info("canvas width is 1020px")
+        
+        kwargs = {}
+        reqw = self.viewPort.winfo_reqwidth()
+        reqh = self.viewPort.winfo_reqheight()
+        
+        w = self.canvas.winfo_reqwidth()
+        h = self.canvas.winfo_reqheight()
+        
+        if reqw != w:
+            kwargs["width"] = reqw
+        if reqh != h:
+            kwargs["height"] = reqh
+            
+        if len(kwargs) > 0:        
+            self.canvas.itemconfig(self.canvas_window, **kwargs)            #whenever the size of the canvas changes alter the window region respectively.
+            info(f"{self} canvas size set to: {reqw}x{reqh}px")
+
+    def onMouseWheel(self, event):                                                  # cross platform scroll wheel event
+        if platform.system() == 'Windows':
+            self.canvas.yview_scroll(int(-1* (event.delta/120)), "units")
+        elif platform.system() == 'Darwin':
+            self.canvas.yview_scroll(int(-1 * event.delta), "units")
+        else:
+            if event.num == 4:
+                self.canvas.yview_scroll( -1, "units" )
+            elif event.num == 5:
+                self.canvas.yview_scroll( 1, "units" )
+    
+    def onEnter(self, event):                                                       # bind wheel events when the cursor enters the control
+        if platform.system() == 'Linux':
+            self.canvas.bind_all("<Button-4>", self.onMouseWheel)
+            self.canvas.bind_all("<Button-5>", self.onMouseWheel)
+        else:
+            self.canvas.bind_all("<MouseWheel>", self.onMouseWheel)
+
+    def onLeave(self, event):                                                       # unbind wheel events when the cursorl leaves the control
+        if platform.system() == 'Linux':
+            self.canvas.unbind_all("<Button-4>")
+            self.canvas.unbind_all("<Button-5>")
+        else:
+            self.canvas.unbind_all("<MouseWheel>")
 
 
 
@@ -179,7 +305,7 @@ class TyefiScene(TyefiWidget):
     @property
     def root(self):
         """get the root widget that contains this scene and should be used to add any
-        child widgets. this is typically the scene itself but can differ for more 
+-        child widgets. this is typically the scene itself but can differ for more 
         advanced scene types."""
         return self
     
@@ -270,13 +396,13 @@ class TyefiScene(TyefiWidget):
     def __begin_gesture(self, gesture: Gesture, e: tk.Event):
         if gesture is not None:
             gesture.begin(e)
-            # self.log.info(f"Gesture begin: x={e.x}, y={e.y}, xroot={e.x_root}, yroot={e.y_root}")
+            self.log.info(f"Gesture[{gesture.widget}] begin: x={e.x}, y={e.y}, xroot={e.x_root}, yroot={e.y_root}")
             return "break"
 
     def __move_gesture(self, gesture: Gesture, e: tk.Event):
         if gesture is not None:
             delta = gesture.move(e)
-            # self.log.info(f"Gesture update: x={e.x}, y={e.y}, xroot={e.x_root}, yroot={e.y_root}, delta_x={delta[0]}, delta_y={delta[1]}")
+            self.log.info(f"Gesture[{gesture.widget}] update: x={e.x}, y={e.y}, xroot={e.x_root}, yroot={e.y_root}, delta_x={delta[0]}, delta_y={delta[1]}")
             # if gesture.delta_accum[1] > 5:
             #     self.__tree.yview_scroll(-1, "units")
             #     gesture.clear_delta_accum()
@@ -288,26 +414,27 @@ class TyefiScene(TyefiWidget):
     def __end_gesture(self, gesture: Gesture, e: tk.Event):
         if gesture is not None:
             gesture.end(e)
-            # self.log.info(f"Gesture end: x={e.x}, y={e.y}, xroot={e.x_root}, yroot={e.y_root}")
+            self.log.info(f"Gesture[{gesture.widget}] end: x={e.x}, y={e.y}, xroot={e.x_root}, yroot={e.y_root}")
             return "break"
 
     def add_gesture(self, gesture: Gesture):
         self.__gestures.append(gesture)
-        gesture.widget.bind("<Button-1>", lambda e: self.__begin_gesture(gesture, e))
-        gesture.widget.bind("<B1-Motion>", lambda e: self.__move_gesture(gesture, e))
-        gesture.widget.bind("<ButtonRelease-1>", lambda e: self.__end_gesture(gesture, e))
+        # gesture.widget.bind_all("<Button-1>", lambda e: self.__begin_gesture(gesture, e))
+        # gesture.widget.bind_all("<B1-Motion>", lambda e: self.__move_gesture(gesture, e))
+        # gesture.widget.bind_all("<ButtonRelease-1>", lambda e: self.__end_gesture(gesture, e))
 
-    def scroll_gesture(self, widget: Widget, 
-                 yview: Callable[[float, str], None]=None, 
-                 xview: Callable[[float, str], None]=None, 
-                 scrollbar: ttk.Scrollbar=None, 
-                 sensitivity: tuple[float, float] | float=1.0, 
-                 velocity_decay: float = 0.9, 
-                 velocity_magnitude: tuple[float, float] | float=1.0, 
-                 use_delta_accum=False, 
-                 delta_thresh=(1.0, 1.0), 
-                 scroll_unit="units"):
-        self.add_gesture(ScrollGesture(widget, yview=yview, xview=xview, scrollbar=scrollbar, 
+    def scroll_gesture(self, 
+                    widget: Widget, 
+                    scroll_dir: ScrollDir=ScrollDir.AUTO,
+                    yview: Callable[[float, str], None]=None, 
+                    xview: Callable[[float, str], None]=None, 
+                    sensitivity: tuple[float, float] | float=1.0, 
+                    velocity_decay: float = 0.9, 
+                    velocity_magnitude: tuple[float, float] | float=1.0, 
+                    use_delta_accum=False, 
+                    delta_thresh=(1.0, 1.0), 
+                    scroll_unit="units"):
+        self.add_gesture(ScrollGesture(widget, scroll_dir=scroll_dir, yview=yview, xview=xview, 
                                         sensitivity=sensitivity, velocity_decay=velocity_decay, 
                                         velocity_magnitude=velocity_magnitude, use_delta_accum=use_delta_accum, 
                                         delta_thresh=delta_thresh, scroll_unit=scroll_unit))
@@ -1082,22 +1209,22 @@ class TyefiUI:
             try:
                 if event.event_type == TyefiEvents.PING:
                     pong = TyefiEventArgs(event.source_client, TyefiEvents.PONG, response_id=event.id)
-                    info(f"Received PING[{event.id}] event from {event.source_client.name}, sending PONG[{pong.id}] response.")
+                    self.__event_mgr.log.info(f"Received PING[{event.id}] event from {event.source_client.name}, sending PONG[{pong.id}] response.")
                     self.__ipc.publish(pong)
                 elif event.event_type == TyefiEvents.PONG:
                     if event.response_id == self.__current_ping.id:
-                        self.log.info(f"Received PONG[{event.id}] response to PING[{self.__current_ping.id}] from {event.source_client.name}.")
+                        self.__event_mgr.log.info(f"Received PONG[{event.id}] response to PING[{self.__current_ping.id}] from {event.source_client.name}.")
                         self.__status_bar.update_ping(PingStatus.RECEIVED)
                         self.__current_ping = None
                     else:
-                        self.log.error(f"PONG[{event.id}] response_id[{event.response_id}] from {event.source_client.name} does not match current PING[{self.__current_ping.id}]. Ignoring.")
+                        self.__event_mgr.log.error(f"PONG[{event.id}] response_id[{event.response_id}] from {event.source_client.name} does not match current PING[{self.__current_ping.id}]. Ignoring.")
                 elif event.event_type == TyefiEvents.VOLUME_CHANGED:
                     volume: VolumeValues = event.get("volume")
                     if volume is None:
-                        self.log.error("Volume changed event received with no volume data.")
+                        self.__event_mgr.log.error("Volume changed event received with no volume data.")
                         volume = self.__dsprest.get_volume(VolumeFormat.ALL)
                         if volume is None:
-                            self.log.error("Failed to get current volume after volume changed event.")
+                            self.__event_mgr.log.error("Failed to get current volume after volume changed event.")
                     self.volume = volume
                 elif event.event_type == TyefiEvents.MUTE_CHANGED:
                     mute: bool = event.get_or_fail("is_muted")
@@ -1147,7 +1274,7 @@ class TyefiUI:
             self.log.warn("Previous ping still outstanding, not sending another ping.")
             return
         self.__current_ping = TyefiEventArgs(TyefiEventClient.SERVICE, TyefiEvents.PING)
-        self.log.info(f"Sending PING[{self.__current_ping.id}] to SERVICE...")
+        # self.log.info(f"Sending PING[{self.__current_ping.id}] to SERVICE...")
         self.__status_bar.update_ping(PingStatus.SENT)
         self.__ipc.publish(self.__current_ping)
         

@@ -14,6 +14,22 @@ def from_rgb(rgb):
     return "#%02x%02x%02x" % rgb   
 
 
+class ScrollDir(Enum):
+    VERTICAL = "vertical"
+    HORIZONTAL = "horizontal"
+    BOTH = "both"
+    AUTO = "auto"
+    NONE = "none"
+    
+    @property
+    def is_vertical(self) -> bool:
+        return self in (ScrollDir.VERTICAL, ScrollDir.BOTH, ScrollDir.AUTO)
+
+    @property
+    def is_horizontal(self) -> bool:
+        return self in (ScrollDir.HORIZONTAL, ScrollDir.BOTH, ScrollDir.AUTO)
+
+
 class LayoutOrientation(Enum):
     VERTICAL = "vertical"
     HORIZONTAL = "horizontal"
@@ -26,6 +42,7 @@ class TyefiSettings:
     DEFAULT_SCENE = "default_scene"
     MAX_LOG_ENTRIES = "max_log_entries"
     COLOR_THEME = "color_theme"
+    SHOW_EQ_RESPONSE = "show_eq_response"
     
     @staticmethod
     def load(auto_save=False, event_mgr: TyefiEventManager=None) -> "TyefiSettings":
@@ -43,6 +60,7 @@ class TyefiSettings:
         self.__settings: dict[str, Any] = {}
         self.__auto_save = auto_save
         self.__events = event_mgr
+        self.__on_setting_changed: Event = Event("on_setting_changed")
         
         # Default settings
         self.__settings = {
@@ -52,6 +70,7 @@ class TyefiSettings:
             TyefiSettings.DEFAULT_SCENE: "home",
             TyefiSettings.MAX_LOG_ENTRIES: 1000,
             TyefiSettings.COLOR_THEME: "darkly",
+            TyefiSettings.SHOW_EQ_RESPONSE: True,
         }
         
         if data:
@@ -80,8 +99,14 @@ class TyefiSettings:
         if self.__events is not None:
             self.__events.handle_event(TyefiEventArgs(TyefiEventClient.UI, TyefiEvents.SETTINGS_CHANGED, sender=self, setting=key, old_value=old_value, new_value=value))
 
+        self.on_setting_changed.emit(source=self, setting=key, old_value=old_value, new_value=value)
+
         if self.__auto_save:
             self.save()
+            
+    @property
+    def on_setting_changed(self) -> Event:
+        return self.__on_setting_changed
     
     @property
     def initial_volume(self) -> float:
@@ -124,7 +149,14 @@ class TyefiSettings:
     @color_theme.setter
     def color_theme(self, value: str):
         self.set_value(TyefiSettings.COLOR_THEME, value)
-
+        
+    @property
+    def show_eq_response(self) -> bool:
+        return self.__settings[TyefiSettings.SHOW_EQ_RESPONSE]
+    @show_eq_response.setter
+    def show_eq_response(self, value: bool):
+        self.set_value(TyefiSettings.SHOW_EQ_RESPONSE, value)
+    
     def save(self):
         settings_path = TYEFI_SETTINGS_FILE.absolute
         with open(settings_path, "w") as f:

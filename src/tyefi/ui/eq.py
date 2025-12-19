@@ -26,16 +26,6 @@ class EqScene(TyefiScene):
         
         self.__algo = dsp_mod.algos["ALG0"]
 
-    def __on_filter_param_changed(self, *args):
-        info(f"Filter parameters changed: {args}")
-        # source_ctrl: MixerControl = args[0]
-        # filter: DspFilterChannel = source_ctrl.channel.dsp_ch
-        
-        # self.event_emit(TyefiEventArgs(TyefiEventClient.UI, TyefiEvents.DSP_PARAM_CHANGED, 
-        #                                sender=self, dsp_param=filter, source_ctrl=source_ctrl))
-        # self.event_emit(TyefiEventArgs(TyefiEventClient.UI, TyefiEvents.DSP_PARAM_CHANGED, sender=self, value=value, param=param, source_ctrl=ctrl))
-        return False
-
     def create_widgets(self):
         # self.__mixer = EqMixer(self, self.__algo.channels)
         self.__mixer = Mixer(self)
@@ -139,7 +129,6 @@ class EqScene(TyefiScene):
                         size=150, 
                         dsp_param=filter_ch.get_field("Frequency1"),
                         value=filter_ch.get_field_float("Frequency1", 500.0),
-                        on_change=self.__on_filter_param_changed,
                         unit=MixerUnit.FREQUENCY,
                         show_field_label=False,
                         
@@ -164,7 +153,6 @@ class EqScene(TyefiScene):
                         unit=MixerUnit.DB,
                         dsp_param=filter_ch.get_field("Gain"),
                         value=filter_ch.get_field_float("Gain", 0.0),
-                        on_change=self.__on_filter_param_changed
                     ),
                 ))
             if filter.has_field(FilterFields.DB):
@@ -173,25 +161,39 @@ class EqScene(TyefiScene):
                     max_value=10, 
                     step=1.0,
                     base_params = MixerControlParams(
-                        name=f"db", 
+                        name=f"boost", 
                         unit=MixerUnit.DB,
                         dsp_param=filter_ch.get_field("Boost1"),
                         value=filter_ch.get_field_float("Boost1", 0.0),
-                        on_change=self.__on_filter_param_changed
                     ),
                 ))
+            # if filter.has_field(FilterFields.SLOPE):
+            #     ctrl_params.append(MixerSpinboxParams(
+            #         min_value=-10, 
+            #         max_value=10, 
+            #         step=1.0,
+            #         base_params = MixerControlParams(
+            #             name=f"slope", 
+            #             unit=MixerUnit.DB,
+            #             dsp_param=filter_ch.get_field("Slope"),
+            #             value=filter_ch.get_field_float("Slope", 0.0),
+            #         ),
+            #     ))
             if filter.has_field(FilterFields.SLOPE):
-                ctrl_params.append(MixerSpinboxParams(
-                    min_value=-10, 
-                    max_value=10, 
-                    step=1.0,
-                    base_params = MixerControlParams(
-                        name=f"slope", 
-                        unit=MixerUnit.DB,
+                ctrl_params.append(MixerKnobParams(
+                    base_params=MixerControlParams(
+                        name=f"Slope",
+                        unit=MixerUnit.NONE,
                         dsp_param=filter_ch.get_field("Slope"),
-                        value=filter_ch.get_field_float("Slope", 0.0),
-                        on_change=self.__on_filter_param_changed
-                    ),
+                        value=filter_ch.get_field_float("Slope", 1.0),
+                        show_field_label=False
+                    ), 
+                    meter_params=MeterParams(
+                        stepsize=0.01, 
+                        amounttotal=2.0,
+                        amountused=filter_ch.get_field_float("Slope"),
+                        amountformat="{:.2f}"
+                    )
                 ))
             if filter.has_field(FilterFields.Q):
                 ctrl_params.append(MixerKnobParams(
@@ -200,7 +202,6 @@ class EqScene(TyefiScene):
                         unit=MixerUnit.NONE,
                         dsp_param=filter_ch.get_field("Q"),
                         value=filter_ch.get_field_float("Q", 1.75),
-                        on_change=self.__on_filter_param_changed,
                         show_field_label=False
                     ), 
                     meter_params=MeterParams(
@@ -213,58 +214,7 @@ class EqScene(TyefiScene):
             
 
             self.__mixer.create_channel(EqMixerChannelParams(f"{ch_name}-{ich}", filter_ch), ctrl_params) # [
-            #     MixerKnobParams(
-            #         base_params = MixerControlParams(
-            #             name=f"freq",
-            #             size=150, 
-            #             dsp_param=filter_ch.get_field("Frequency1"),
-            #             value=filter_ch.get_field_float("Frequency1", 500.0),
-            #             on_change=self.__on_filter_param_changed,
-            #             unit=MixerUnit.FREQUENCY,
-            #             show_field_label=False,
-                        
-            #         ),
-            #         meter_params=MeterParams(
-            #             bootstyle=ttk.SUCCESS, 
-            #             arcoffset=90,
-            #             # amountmin=20,
-            #             amounttotal=20000,
-            #             stepsize=1, 
-            #             amountused=filter_ch.get_field_float("Frequency1", 500.0),
-            #             textright="Hz"
-            #         )
-            #     ), 
-            #     MixerSpinboxParams(
-            #         min_value=-10, 
-            #         max_value=10, 
-            #         step=1.0,
-            #         base_params = MixerControlParams(
-            #             name=f"gain", 
-            #             unit=MixerUnit.DB,
-            #             dsp_param=filter_ch.get_field("Gain"),
-            #             value=filter_ch.get_field_float("Gain", 0.0),
-            #             on_change=self.__on_filter_param_changed
-            #         ),
-            #     ),
-            #     MixerKnobParams(
-            #         base_params=MixerControlParams(
-            #             name=f"Q",
-            #             unit=MixerUnit.NONE,
-            #             dsp_param=filter_ch.get_field("Q"),
-            #             value=filter_ch.get_field_float("Q", 1.75),
-            #             on_change=self.__on_filter_param_changed,
-            #             show_field_label=False
-            #         ), 
-            #         meter_params=MeterParams(
-            #             stepsize=0.01, 
-            #             amounttotal=10.0,
-            #             amountused=filter_ch.get_field_float("Q"),
-            #             amountformat="{:.2f}"
-            #         )
-            #     ),
-            #     # MixerControlParams(f"{filter.name}_active", MixerControlType.TOGGLE, value=filter.get_field_bool("Active1"))
-            # ])
-            
+           
             ich += 1
             
         

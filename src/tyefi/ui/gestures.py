@@ -1,8 +1,12 @@
 from tyefi.ui.__init__ import *
+import customtkinter as ctk
 
 
 class Gesture:
-    def __init__(self, widget: Widget, sensitivity: tuple[float, float] | float=1.0):
+    def __init__(self, widget: Widget, sensitivity: tuple[float, float] | float=1.0, bind_events=True, log_level=LogSeverities.WARN):
+        if widget is None:
+            raise ValueError("widget cannot be None")
+        
         self.__widget = widget
         self.__start_x = 0
         self.__start_y = 0
@@ -12,12 +16,18 @@ class Gesture:
         self.__start_time = 0
         self.__end_time = 0
         self._delta_accum = (0, 0)
+        self.__log = LogWriter(self, name=f"{self.__class__.__name__}[{self.widget}]", min_sev=log_level)
         if isinstance(sensitivity, float):
             self.__sensitivity = (sensitivity, sensitivity)
         elif isinstance(sensitivity, tuple) and len(sensitivity) == 2:
             self.__sensitivity = sensitivity
         else:
             raise ValueError("sensitivity must be a float or a tuple of two floats")
+        
+        if bind_events:
+            self.widget.bind_all("<Button-1>", self.begin)
+            self.widget.bind_all("<B1-Motion>", self.move)
+            self.widget.bind_all("<ButtonRelease-1>", self.end)
 
     @property
     def widget(self):
@@ -69,8 +79,14 @@ class Gesture:
     @property
     def is_gesturing(self):
         return self.__is_gesturing
+    
+    @property
+    def log(self):
+        return self.__log    
 
     def begin(self, e: tk.Event):
+        self.log.info(f"Gesture[{self.widget}] begin: x={e.x}, y={e.y}, xroot={e.x_root}, yroot={e.y_root}")
+
         self._delta_accum = (0, 0)
         self.__start_x = e.x
         self.__start_y = e.y
@@ -86,12 +102,28 @@ class Gesture:
     def move(self, e: tk.Event):
         if not self.is_gesturing:
             return (0, 0)
+        
         delta = ((e.x - self.__current_x) * self.sensitivity_x, (e.y - self.__current_y) * self.sensitivity_y)
+
+        # TODO: this happens (at least in the ScrollFrame) when the canvas/viewport jumps, the movement amount
+        # seems to be added to the delta, resulting in a large jump. For now, just ignore large deltas but need
+        # to find a better solution.
+        if abs(delta[0]) > 6:
+            self.log.warn(f"Large delta_x detected: {delta[0]}. Ignoring.")
+            delta = (0, delta[1])
+        if abs(delta[1]) > 6:
+            self.log.warn(f"Large delta_y detected: {delta[1]}. Ignoring.")
+            delta = (delta[0], 0)
+
+        self.log.info(f"Gesture[{self.widget}] move: x={e.x}, y={e.y}, xroot={e.x_root}, yroot={e.y_root}, delta_x={delta[0]}, delta_y={delta[1]}")
+        
         self.__current_x = e.x
         self.__current_y = e.y
-        self._delta_accum = (self._delta_accum[0] + delta[0], self._delta_accum[1] + delta[1])
+        
+        if delta[0] != 0 or delta[1] != 0:
+            self._delta_accum = (self._delta_accum[0] + delta[0], self._delta_accum[1] + delta[1])
 
-        self._on_move(e, delta)
+            self._on_move(e, delta)
         
         return delta
 
@@ -99,6 +131,8 @@ class Gesture:
         pass
 
     def end(self, e: tk.Event):
+        self.log.info(f"Gesture[{self.widget}] end: x={e.x}, y={e.y}, xroot={e.x_root}, yroot={e.y_root}")
+        
         self.__current_x = e.x
         self.__current_y = e.y
         self.__is_gesturing = False
@@ -116,42 +150,60 @@ class Gesture:
 
 
 class ScrollGesture(Gesture):
-    def __init__(self, widget: Widget, 
+    def __init__(self, 
+                 widget: Widget, 
+                 scroll_dir: ScrollDir=ScrollDir.AUTO,
                  yview: Callable[[float, str], None]=None, 
                  xview: Callable[[float, str], None]=None, 
-                 scrollbar: ttk.Scrollbar=None, 
                  sensitivity: tuple[float, float] | float=1.0, 
                  velocity_decay: float = 0.9, 
                  velocity_magnitude: tuple[float, float] | float=1.0, 
                  use_delta_accum=False, 
                  delta_thresh=(1.0, 1.0), 
-                 scroll_unit="units"):
+                 scroll_unit="pixels"):
         super().__init__(widget, sensitivity=sensitivity)
-        self.__yview = yview
-        self.__xview = xview
-        self.__scrollbar = scrollbar
         
-        if self.__yview is None and self.__xview is None:
-            if scrollbar is not None:
-                warn("ScrollGesture initialized without any view functions; attempting to use scrollbar.")
-            else:
-                warn("ScrollGesture initialized without any view functions or scrollbar; defaulting to widget views.")
-                self.__yview = widget.yview
-                self.__xview = widget.xview
-            
-        if isinstance(velocity_magnitude, float):
-            self.__velocity_magnitude = (velocity_magnitude, velocity_magnitude)
-        elif isinstance(velocity_magnitude, tuple) and len(velocity_magnitude) == 2:
-            self.__velocity_magnitude = velocity_magnitude
-        else:
-            raise ValueError("velocity_magnitude must be a float or a tuple of two floats")
-            
+        self.__scroll_dir = scroll_dir
+        self.__xview = xview
+        self.__yview = yview
         self.__velocity_decay = velocity_decay
         self.__velocity = (0, 0)
         self.__use_delta_accum = use_delta_accum
         self.__scroll_unit = scroll_unit
         self.__delta_thresh = delta_thresh
+
+        if self.scroll_dir.is_horizontal and self.__xview is None:
+            if isinstance(widget, tk.XView) or hasattr(widget, "xview_scroll"):
+                if scroll_dir != ScrollDir.AUTO or self.__yview is None:
+                    # only auto-assign xview if no view is provided
+                    self.__xview = widget.xview_scroll
+            elif scroll_dir != ScrollDir.AUTO:
+                raise ValueError("ScrollGesture: widget does not support horizontal scrolling (missing xview method)")
+            
+        if self.scroll_dir.is_vertical and self.__yview is None:
+            if isinstance(widget, tk.YView) or hasattr(widget, "yview_scroll"):
+                if scroll_dir != ScrollDir.AUTO or self.__xview is None:
+                    # only auto-assign yview if no view is provided
+                    self.__yview = widget.yview_scroll
+            elif scroll_dir != ScrollDir.AUTO:
+                raise ValueError("ScrollGesture: widget does not support vertical scrolling (missing yview method)")
         
+        if self.__xview is None and self.__yview is None:
+            raise ValueError("ScrollGesture: widget does not support any scrolling (missing xview and yview methods)")
+        
+        if isinstance(velocity_magnitude, float):
+            self.__velocity_magnitude = (velocity_magnitude, velocity_magnitude)
+        elif isinstance(velocity_magnitude, int):
+            self.__velocity_magnitude = (float(velocity_magnitude), float(velocity_magnitude))
+        elif isinstance(velocity_magnitude, tuple) and len(velocity_magnitude) == 2:
+            self.__velocity_magnitude = velocity_magnitude
+        else:
+            raise ValueError("velocity_magnitude must be a float or a tuple of two floats")
+    
+    @property
+    def scroll_dir(self):
+        return self.__scroll_dir
+
     @property
     def has_velocity(self, check_x=True, check_y=True):
         return (check_x and abs(self.__velocity[0]) > 1.0) or (check_y and abs(self.__velocity[1]) > 1.0)
@@ -187,13 +239,13 @@ class ScrollGesture(Gesture):
     def __calc_velocity(self):
         if self.elapsed_time == 0:
             return (0, 0)
-        if self.__xview is not None:
+        if self.scroll_dir.is_horizontal:
             dx = self.current_x - self.start_x
             vx = dx / self.elapsed_time
         else:
             vx = 0
-        
-        if self.__yview is not None:
+
+        if self.scroll_dir.is_vertical:
             dy = self.current_y - self.start_y
             vy = dy / self.elapsed_time
         else:
@@ -204,30 +256,36 @@ class ScrollGesture(Gesture):
     def _on_begin(self, e: tk.Event):
         self.__velocity = (0, 0)
         
+    def __scroll_by(self, x: int, y: int):
+        if x != 0 and self.scroll_dir.is_horizontal and self.__xview is not None:
+            self.__xview(x, self.scroll_unit)
+        if y != 0 and self.scroll_dir.is_vertical and self.__yview is not None:
+            self.__yview(y, self.scroll_unit)
+
     def _on_move(self, e: tk.Event, delta: tuple[float, float]):
         # info(f"ScrollGesture update: x={e.x}, y={e.y}, xroot={e.x_root}, yroot={e.y_root}, delta_x={delta[0]}, delta_y={delta[1]}")
             
-        if self.__xview is not None:
+        if self.scroll_dir.is_horizontal and self.__xview is not None:
             if self.use_delta_accum:
                 if self.delta_accum[0] * self.sensitivity_x > self.__delta_thresh[0]:
-                    self.__xview(-1, "units")
+                    self.__scroll_by(-1, 0)
                     self.clear_delta_accum()
                 elif self.delta_accum[0] * self.sensitivity_x < -self.__delta_thresh[0]:
-                    self.__xview(1, "units")
+                    self.__scroll_by(1, 0)
                     self.clear_delta_accum()
             else:
-                self.__xview(int(-delta[0] * self.sensitivity_x), "units")
+                self.__scroll_by(int(-delta[0] * self.sensitivity_x), 0)
 
-        if self.__yview is not None:
+        if self.scroll_dir.is_vertical and self.__yview is not None:
             if self.use_delta_accum:
                 if self.delta_accum[1] * self.sensitivity_y > self.__delta_thresh[1]:
-                    self.__yview(-1, "units")
+                    self.__scroll_by(0, -1)
                     self.clear_delta_accum()
                 elif self.delta_accum[1] * self.sensitivity_y < -self.__delta_thresh[1]:
-                    self.__yview(1, "units")
+                    self.__scroll_by(0, 1)
                     self.clear_delta_accum()
             else:
-                self.__yview(int(-delta[1] * self.sensitivity_y), "units")
+                self.__scroll_by(0, int(-delta[1] * self.sensitivity_y))
 
     def _on_end(self, e: tk.Event):
         self.__velocity = self.__calc_velocity()
@@ -237,34 +295,29 @@ class ScrollGesture(Gesture):
         # consumed = ((self.__velocity[0] - adjusted[0]) * self.__scroll_sensitivity, (self.__velocity[1] - adjusted[1]) * self.__scroll_sensitivity)
         self.__velocity = (self.__velocity[0] - consumed[0], self.__velocity[1] - consumed[1])
 
-        # info(f"Applying velocity: vx={consumed[0]}, vy={consumed[1]}, remaining: vx={self.__velocity[0]}, vy={self.__velocity[1]}")
+        self.log.info(f"Applying velocity: vx={consumed[0]}, vy={consumed[1]}, remaining: vx={self.__velocity[0]}, vy={self.__velocity[1]}")
 
-        if self.__scrollbar is not None:
-            # TODO: support scrollbar?
-            pass
-            # self.__scrollbar.set
-
-        if self.__xview is not None:
+        if self.scroll_dir.is_horizontal:
             if self.use_delta_accum:
                 self._delta_accum = (self._delta_accum[0] - (consumed[0] * self.velocity_magnitude_x), self._delta_accum[1])
 
                 if self._delta_accum[0] > self.__delta_thresh[0]:
-                    self.__xview(-1, self.scroll_unit)
+                    self.__scroll_by(-1, 0)
                     self.clear_delta_accum(clear_x=True, clear_y=False)
             else:
-                self.__xview(int(-consumed[0] * self.velocity_magnitude_x), self.scroll_unit)
+                self.__scroll_by(int(-consumed[0] * self.velocity_magnitude_x), 0)
 
-        if self.__yview is not None:
+        if self.scroll_dir.is_vertical:
             if self.use_delta_accum:
                 self._delta_accum = (self._delta_accum[0], self._delta_accum[1] - (consumed[1] * self.velocity_magnitude_y))
 
                 if abs(self._delta_accum[1]) > self.__delta_thresh[1]:
                     amt = int(self._delta_accum[1] // self.__delta_thresh[1])
-                    self.__yview(amt, self.scroll_unit)
+                    self.__scroll_by(0, amt)
                     self._delta_accum = (self._delta_accum[0], self._delta_accum[1] - (amt * self.__delta_thresh[1]))
                     self.clear_delta_accum(clear_x=False, clear_y=True)
             else:
-                self.__yview(int(-consumed[1] * self.velocity_magnitude_y), self.scroll_unit)
+                self.__scroll_by(0, int(-consumed[1] * self.velocity_magnitude_y))
 
         if not self.has_velocity:
             # Stop when velocity is negligible

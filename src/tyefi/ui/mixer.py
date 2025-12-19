@@ -3,6 +3,7 @@ from tyefi.ui.__init__ import *
 from tyefi.ui.main import *
 from tyefi.ui.styling import *
 from tyefi.ui.widgets import *
+from tyefi.ui.scroll_frame import *
 import ttkbootstrap as ttk
 from ttkbootstrap.constants import *
 from tyefi.dsp.schema import *
@@ -11,14 +12,12 @@ from tyefi.ui.color import *
 import matplotlib
 matplotlib.use('TkAgg')
 
-from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
 from matplotlib.axes import Axes
-from tyefi.audio_dspy.plotting import PlotParams
-import tyefi.audio_dspy as adsp
-import scipy.signal as signal
-import librosa
-    
+import numpy as np
+import matplotlib.pyplot as plt
+from concurrent.futures import Future
 
 
 
@@ -282,11 +281,11 @@ class MixerControl(tk.Frame):
             # self.__value_var = ttk.DoubleVar(self, value=self.value, name=self.name)
             self.__value_var = None
         elif self.ctrl_type == MixerControlType.OPTIONS:
-            self.__value_var = ttk.IntVar(self, value=self.value, name=self.name)
+            self.__value_var = ttk.IntVar(self, value=self.value)
         elif self.ctrl_type == MixerControlType.BUTTON or self.ctrl_type == MixerControlType.TOGGLE:
-            self.__value_var = ttk.BooleanVar(self, value=self.value, name=self.name)
+            self.__value_var = ttk.BooleanVar(self, value=self.value)
         elif self.ctrl_type == MixerControlType.SPINBOX:
-            self.__value_var = ttk.StringVar(self, value=str(self.value), name=self.name)
+            self.__value_var = ttk.StringVar(self, value=str(self.value))
         else:
             raise ValueError(f"Unsupported control type: {self.ctrl_type}")
         
@@ -518,13 +517,11 @@ class MixerSpinbox(MixerControl):
         self.__sub_btn.pack(side=LEFT, padx=5, pady=5)
         
         # self.value_var.set(str(self.value if self.value is not None else 0))
-        self.__number_entry = ttk.Entry(self, width=5, justify=CENTER, textvariable=self.value_var)
+        self.__number_entry = ttk.Entry(self, width=4, font=("Helvetica", 24), justify=CENTER, textvariable=self.value_var)
         self.__number_entry.pack(side=LEFT, padx=5, pady=5)
 
         self.__add_btn = ttk.Button(self, image=self.__add_icon, bootstyle="toolbutton", command=self.__on_add_clicked)
         self.__add_btn.pack(side=LEFT, padx=5, pady=5)
-
-        
 
     @property
     def step(self):
@@ -856,6 +853,7 @@ class MixerChannelParams(Params):
     def __init__(self, name: str, ctrl_orient: LayoutOrientation=None, header_bg: str = None, 
                  body_bg: str = None, ctrl_spacing=0, ctrl_padding=0, dsp_ch: DspModuleChannel=None,
                  scrollable=False, ctrl_params: MixerControlParams | list[MixerControlParams] = None):
+        super().__init__()
         self.name = name
         self.ctrl_orient = ctrl_orient
         self.header_bg = header_bg
@@ -869,9 +867,9 @@ class MixerChannelParams(Params):
 
 
 class MixerChannel(TyefiWidget):
+    CH_SIZE = 240
+    
     def __init__(self, parent: "Mixer", ch_params: MixerChannelParams):
-        super().__init__(parent, name=ch_params.name, bg=ch_params.body_bg, borderwidth=1, relief=ttk.RIDGE)
-
         self.__parent = parent
         self.__name = ch_params.name
         self.__ctrl_orient = ch_params.ctrl_orient
@@ -883,17 +881,26 @@ class MixerChannel(TyefiWidget):
         self.__ctrl_padding = ch_params.ctrl_padding
         self.__ctrl_params = ch_params.ctrl_params
         self.__dsp_ch = ch_params.dsp_ch
-        self.__scrollable = ch_params.scrollable
         
         if self.ctrl_orient is None:
             self.__ctrl_orient = self.orientation
+        
+        scroll_dir = ScrollDir.NONE
+        width = MixerChannel.CH_SIZE if self.orientation == LayoutOrientation.VERTICAL else None
+        height = None if self.orientation == LayoutOrientation.VERTICAL else MixerChannel.CH_SIZE
+
+        if ch_params.scrollable:
+            if self.orientation == LayoutOrientation.VERTICAL:
+                scroll_dir = ScrollDir.VERTICAL
+            elif self.orientation == LayoutOrientation.HORIZONTAL:
+                scroll_dir = ScrollDir.HORIZONTAL
+
+        super().__init__(parent.viewPort, name=ch_params.name, bg=ch_params.body_bg, width=width, borderwidth=2, relief=ttk.RIDGE)
+        # super().__init__(parent, name=ch_params.name, bg=ch_params.body_bg, show_scrollbar=True,
+        #                  width=width, height=height, scroll_dir=scroll_dir, borderwidth=2, relief=ttk.RIDGE)
 
         self._create_header()
         
-        if self.__scrollable:
-            if self.orientation == LayoutOrientation.VERTICAL:
-                self.scene.scroll_gesture(self, yview=self.yview_scroll)
-
     @property
     def name(self):
         return self.__name
@@ -998,16 +1005,247 @@ class MixerChannel(TyefiWidget):
     
 
 
-class Mixer(ttk.Canvas):
-    def __init__(self, parent: TyefiScene, orientation: LayoutOrientation = LayoutOrientation.VERTICAL,
-                 channel_padding=10, channel_spacing=0):
+
+class EqMixerChannelParams(MixerChannelParams):
+    def __init__(self, name: str, filter_ch: DspFilterChannel, show_response=None, base_params: MixerChannelParams = None):
+        if base_params is None:
+            base_params = MixerChannelParams(name)
+            
+        base_params.dsp_ch = filter_ch
+        base_params.scrollable = True
+            
+        super().__init__(**base_params.__dict__)
+        self.filter_ch = filter_ch
+        self.show_response = show_response
+
+
+class EqMixerChannel(MixerChannel):
+    def __init__(self, parent: "Mixer", ch_params: EqMixerChannelParams):
+        self.__filter_ch: DspFilterChannel = ch_params.filter_ch
+        self.__filter = self.__filter_ch.filter.clone()
+        name = ch_params.name if ch_params.name else f"EQ {self.filter_ch.channel_index + 1}"
+        self.__show_response = ch_params.show_response if ch_params.show_response is not None else parent.ui.settings.show_eq_response
+        
+        super().__init__(parent, ch_params)
+        
+        self.ui.settings.on_setting_changed.subscribe(self, self.__on_setting_changed)
+
+    @property
+    def filter_ch(self):
+        return self.__filter_ch
+    
+    @property
+    def filter(self):
+        return self.__filter
+    
+    @property
+    def ch_type(self):
+        return MixerChannelType.EQ
+    
+    def __on_setting_changed(self, args: EventArgs):
+        if args.setting == TyefiSettings.SHOW_EQ_RESPONSE:
+            self.__show_response = args.new_value
+            self._create_header()
+            
+    def __on_filter_type_changed(self, event):
+        info(f"EQ MixerChannel[{self.name}] filter type changed to {self.__hdr_dropdown.get()}")
+
+    def _create_header(self):
+        self.__hdr_frame = ttk.Frame(self)
+        self.__hdr_frame.grid(row=0, column=0, padx=0, pady=0, sticky="ew")
+
+        self.__hdr_dropdown = ttk.Combobox(self.__hdr_frame, values=DspFilterType._member_names_, state="readonly")
+        self.__hdr_dropdown.set(self.filter_ch.filter_type.name)
+        self.__hdr_dropdown.bind("<<ComboboxSelected>>", self.__on_filter_type_changed)
+        self.__hdr_dropdown.pack(side=TOP, fill=tk.X, expand=True, pady=0, padx=0)
+        
+        if self.__show_response:
+            # self.__hdr_frame = ttk.Frame(self)
+            # self.__hdr_frame.grid(row=0, column=0, padx=0, pady=0, sticky="ew")
+            
+            # self.__hdr_label = ttk.Label(self.__hdr_frame, text=self.name, borderwidth=1, background=self.header_bg, anchor=CENTER, font=("Helvetica", 14, "bold"), bootstyle="inverse-secondary")
+
+            # if self.orientation == LayoutOrientation.VERTICAL:
+            #     self.__hdr_label.grid(row=0, column=0, padx=0, ipady=0, sticky="new")
+            #     self.grid_rowconfigure(0, weight=1)
+            #     self.grid_columnconfigure(0, weight=1)
+            # else:
+            #     self.__hdr_label.grid(row=0, column=0, padx=0, ipadx=0, sticky="nsw")
+            #     self.grid_rowconfigure(0, weight=1)
+            #     self.grid_columnconfigure(0, weight=1)
+                
+            self.__filter_response = EqFilterResponse(self.__hdr_frame, self, sample_rate=self.ui.dspschema.sample_rate)
+            self.__filter_response.pack(side=TOP, fill=tk.X, expand=True)
+            # self.__filter_response.grid(row=1, column=0, padx=0, pady=0, ipadx=0, ipady=0, sticky="nsew")
+        else:
+            self.__filter_response = None
+            # super()._create_header()
+            
+    def update_value(self, ctrl: MixerControl):
+        try:
+            updated = False
+            
+            if ctrl.dsp_param.name == "Gain":
+                updated = self.filter.update_field(FilterFields.GAIN, ctrl.value)
+            elif ctrl.dsp_param.name == "Boost1":
+                updated = self.filter.update_field(FilterFields.DB, ctrl.value)
+            elif ctrl.dsp_param.name.startswith("Frequency"):
+                updated = self.filter.update_field(FilterFields.F, ctrl.value)
+            elif ctrl.dsp_param.name == "Slope":
+                updated = self.filter.update_field(FilterFields.SLOPE, ctrl.value)
+            elif ctrl.dsp_param.name == "Q":
+                updated = self.filter.update_field(FilterFields.Q, ctrl.value)
+            else:
+                error(f"EQ MixerChannel control {ctrl.name} has unsupported DSP parameter for update: {ctrl.dsp_param.name}")
+                return False
+            
+            if not updated:
+                warn(f"EQ MixerChannel control {ctrl.name} value {ctrl.value} did not result in any filter update.")
+                return False
+            
+            response = self.mixer.dsprest.set_biquad(self.filter_ch, self.filter)
+            
+            if hasattr(response, "error") or "error" in response:
+                warn(f"Failed to update EQ MixerChannel control {ctrl.name}: {response.error}")
+                return False
+            else:
+                self.log.info(f"EQ MixerChannel control {ctrl.name} updated successfully: {response}")
+                self.__filter_response.draw_filter_response(force_redraw=True)
+                return True
+        except Exception as ex:
+            warn(f"Failed to update EQ MixerChannel control {ctrl.name}: {ex}")
+        return False
+
+        
+        
+class EqAxes(Axes):
+    def __init__(self, figure: Figure, *args, **kwargs):
+        super().__init__(figure, *args, **kwargs)
+
+        # x = np.array([20, 80, 200, 500, 1000, 3000, 8000, 20000])
+        
+        # self.set_title("EQ Response")
+        
+        # self.set_xscale("log")
+        # self.set_xlim(20, 20000)
+        # # self.set_xticks(x)
+        # self.set_xlabel("Frequency (Hz)")
+        
+        # self.set_yscale("linear")
+        # self.set_ylabel("Amplitude (dB)")
+        # self.set_ylim(-10, 10)
+        
+        # self.grid(True, which='both', linestyle='--', linewidth=0.5)
+
+
+
+
+        
+class EqFilterResponse(TyefiWidget):
+    def __init__(self, parent, channel: EqMixerChannel, sample_rate: int=None):
         super().__init__(parent)
+        self.__channel = channel
+        self.__sample_rate = sample_rate if sample_rate is not None else self.mixer.schema.sample_rate
+        self.__figure = Figure(figsize=(2.0, 1.4), dpi=100, frameon=True, layout="constrained", linewidth=10, facecolor='white', edgecolor='white')
+        
+        self.__mp_canvas = FigureCanvasTkAgg(self.__figure, master=self)
+        self.__mp_canvas.get_tk_widget().pack(side=ttk.TOP, fill=ttk.BOTH, expand=1)
+        
+        self.__bg_task: Future = None
+        self.__lines: list[plt.Line2D] = []
+        self.__polys: plt.FillBetweenPolyCollection = None
+        self.__ax: EqAxes = self.__figure.add_axes(111, axes_class=EqAxes)
+        self.__ax.margins(x=0, y=0)
+        
+        self.__color = color_rand()
+        self.__frequencies = Filter.logspace_frequencies(20, 30000, 2)
+
+        self.draw_filter_response()
+
+    @property
+    def channel(self):
+        return self.__channel
+    
+    @property
+    def mixer(self):
+        return self.channel.mixer
+
+    @property
+    def fs(self):
+        return self.__sample_rate
+
+    @property
+    def filter(self):
+        return self.channel.filter
+    
+    def __update_drawing(self, bg_task: Future):
+        if bg_task != self.__bg_task:
+            return
+        
+        self.__mp_canvas.draw_idle()
+        
+        if bg_task == self.__bg_task:
+            self.__bg_task = None
+            
+        self.mixer.resize()
+    
+    def __prepare_draw(self, force_redraw=False):
+        bg_task = self.__bg_task
+        
+        self.__ax.clear()
+        self.__ax.set_xscale("log")
+        self.__ax.set_xlim(20, 30000)
+        self.__ax.set_xticks([20, 150, 1000, 5000, 20000], labels=["20", "150", "1K", "5K", "20K"])
+        response_data = Filter.getFrequencyResponse(self.__sample_rate, [self.filter], self.__frequencies)
+        freqs = response_data['frequencies']
+        responses = response_data['response']
+        max = int(np.max(responses)) + 1
+        min = int(np.min(responses)) - 1
+        
+        if bg_task != self.__bg_task:
+            return
+        
+        self.__ax.set_yticks([min, 0, max], labels=[str(min), "0", str(max)])
+        self.__ax.set_ylim(min, max)
+        self.__ax.plot(freqs, responses)
+        self.__ax.fill_between(freqs, min, responses, facecolor=self.__color.to_rgba_hex(), alpha=0.5, interpolate=True)  # Fill below x-axis
+
+        if bg_task != self.__bg_task:
+            return
+        
+        if force_redraw:
+            self.ui.invoke(self.__update_drawing, bg_task)
+        
+    def draw_filter_response(self, force_redraw=False):
+        if self.__bg_task is not None:
+            try:
+                self.__bg_task.cancel()
+            except Exception:
+                pass
+                
+        self.__bg_task = self.ui.bg_task(self.__prepare_draw, force_redraw=force_redraw)
+
+
+
+
+class Mixer(ScrollFrame):
+    def __init__(self, parent: TyefiScene, orientation: LayoutOrientation = LayoutOrientation.VERTICAL,
+                 channel_padding=0, channel_spacing=0):
+        super().__init__(parent, 
+                         "mixer",
+                         show_scrollbar=False,
+                         scroll_dir=ScrollDir.BOTH,
+                        #  scroll_dir=ScrollDir.HORIZONTAL if orientation == LayoutOrientation.VERTICAL else ScrollDir.VERTICAL, 
+                         borderwidth=0,
+                         relief=ttk.RIDGE)
         self.__parent = parent
         self.__log = LogWriter(source=self, name=f"{parent.log.name}.mixer")
         self.__channels: dict[str, MixerChannel] = {}
         self.__orientation = orientation
         self.__channel_padding = channel_padding
         self.__channel_spacing = channel_spacing
+        
+        info(f"mixer width: {self.parent.winfo_width()}px, height: {self.parent.winfo_height()}px")
         
         self.layout_channels()
 
@@ -1131,17 +1369,29 @@ class Mixer(ttk.Canvas):
                     self.log.error(f"Failed to create control for channel {channel.name} with DSP parameter {dsp_param_name}.")
 
         ich = len(self.channels) - 1
-            
-        if self.orientation == LayoutOrientation.VERTICAL:
-            channel.grid(row=0, column=ich, padx=self.channel_spacing, pady=0,
-                         ipadx=self.channel_padding, ipady=0, sticky="nsew")
-        else:
-            channel.grid(row=ich, column=0, padx=0, pady=self.channel_spacing,
-                         ipadx=0, ipady=self.channel_padding, sticky="nsew")
+        
+        channel.pack(
+            side=tk.LEFT if self.orientation == LayoutOrientation.VERTICAL else tk.TOP,
+            anchor="nw",
+            # side=tk.LEFT if self.orientation == LayoutOrientation.VERTICAL else tk.TOP, 
+            fill=tk.BOTH,
+            # # fill=tk.Y if self.orientation == LayoutOrientation.VERTICAL else tk.X, 
+            expand=True)
+        
+        # info(f"new channel width={channel.winfo_width()}px")
+        
+        self.resize()
+        # self.resize(width=len(self.channels) * (MixerChannel.CH_SIZE + self.channel_spacing))
+        # if self.orientation == LayoutOrientation.VERTICAL:
+        #     channel.grid(row=0, column=ich, padx=self.channel_spacing, pady=0,
+        #                  ipadx=self.channel_padding, ipady=0, sticky="nsew")
+        # else:
+        #     channel.grid(row=ich, column=0, padx=0, pady=self.channel_spacing,
+        #                  ipadx=0, ipady=self.channel_padding, sticky="nsew")
 
-        # skew weight by the number of controls in the channel? or only if they are of the opposite orientation?
-        # i.e. vertical mixer with horizontal channel with multiple controls (like speaker levels)
-        self.grid_columnconfigure(ich, weight=1 + ictrl)
+        # # skew weight by the number of controls in the channel? or only if they are of the opposite orientation?
+        # # i.e. vertical mixer with horizontal channel with multiple controls (like speaker levels)
+        # self.grid_columnconfigure(ich, weight=1 + ictrl)
 
         return channel
             
@@ -1153,6 +1403,8 @@ class Mixer(ttk.Canvas):
             channel = self.add_channel(EqMixerChannel(self, ch_params), params)
         else:
             channel = self.add_channel(MixerChannel(self, ch_params), params)
+
+        # self.layout_channels()
 
         return channel
         
@@ -1167,14 +1419,23 @@ class Mixer(ttk.Canvas):
         return channels
     
     def layout_channels(self):
-        if self.orientation == LayoutOrientation.VERTICAL:
-            self.pack(side=TOP, fill=BOTH, expand=YES, padx=self.channel_spacing, pady=0,
-                      ipadx=self.channel_padding, ipady=0)
-            self.parent.scroll_gesture(self, yview=self.yview_scroll)
-        else:
-            self.pack(side=TOP, fill=BOTH, expand=YES, padx=0, pady=0,
-                      ipadx=0, ipady=0)
-            self.parent.scroll_gesture(self, xview=self.xview_scroll)
+        self.pack(
+            anchor="nw",
+            side=tk.LEFT if self.orientation == LayoutOrientation.VERTICAL else tk.TOP, 
+            fill=tk.BOTH,
+            # fill=tk.Y if self.orientation == LayoutOrientation.VERTICAL else tk.X, 
+            expand=True, 
+            padx=self.channel_spacing if self.orientation == LayoutOrientation.VERTICAL else 0, 
+            pady=self.channel_spacing if self.orientation == LayoutOrientation.HORIZONTAL else 0,
+            ipadx=self.channel_padding if self.orientation == LayoutOrientation.VERTICAL else 0, 
+            ipady=self.channel_padding if self.orientation == LayoutOrientation.HORIZONTAL else 0)
+        
+        # if self.orientation == LayoutOrientation.VERTICAL:
+        #     self.pack(side=TOP, fill=tk.Y if self.orientation == LayoutOrientation.VERTICAL else tk.X, expand=YES, padx=self.channel_spacing, pady=0,
+        #               ipadx=self.channel_padding, ipady=0)
+        # else:
+        #     self.pack(side=LEFT, fill=tk. if self.orientation == LayoutOrientation.VERTICAL else tk.X, expand=NO, padx=0, pady=0,
+        #               ipadx=0, ipady=0)
 
     def update_value(self, ctrl: MixerControl):
         # cur_val = self.getvar(ctrl.name)
@@ -1208,349 +1469,3 @@ class Mixer(ttk.Canvas):
         return False
     
     
-
-
-class EqMixerChannelParams(MixerChannelParams):
-    def __init__(self, name: str, filter_ch: DspFilterChannel, show_response=True, base_params: MixerChannelParams = None):
-        if base_params is None:
-            base_params = MixerChannelParams(name)
-            
-        base_params.dsp_ch = filter_ch
-        base_params.scrollable = True
-            
-        super().__init__(**base_params.__dict__)
-        self.filter_ch = filter_ch
-        self.show_response = show_response
-
-
-class EqMixerChannel(MixerChannel):
-    def __init__(self, parent: "Mixer", ch_params: EqMixerChannelParams):
-        self.__filter_ch: DspFilterChannel = ch_params.filter_ch
-        self.__filter = self.__filter_ch.filter.clone()
-        name = ch_params.name if ch_params.name else f"EQ {self.filter_ch.channel_index + 1}"
-        self.__show_response = ch_params.show_response
-        super().__init__(parent, ch_params)
-
-    @property
-    def filter_ch(self):
-        return self.__filter_ch
-    
-    @property
-    def filter(self):
-        return self.__filter
-    
-    @property
-    def ch_type(self):
-        return MixerChannelType.EQ
-
-    def _create_header(self):
-        if self.__show_response:
-            self.__hdr_frame = ttk.Frame(self)
-            self.__hdr_frame.grid(row=0, column=0, padx=0, pady=0, sticky="ew")
-            
-            self.__hdr_label = ttk.Label(self.__hdr_frame, text=self.name, borderwidth=1, background=self.header_bg, anchor=CENTER, font=("Helvetica", 14, "bold"), bootstyle="inverse-secondary")
-
-            if self.orientation == LayoutOrientation.VERTICAL:
-                self.__hdr_label.grid(row=0, column=0, padx=0, ipady=0, sticky="new")
-                self.grid_rowconfigure(0, weight=1)
-                self.grid_columnconfigure(0, weight=1)
-            else:
-                self.__hdr_label.grid(row=0, column=0, padx=0, ipadx=0, sticky="nsw")
-                self.grid_rowconfigure(0, weight=1)
-                self.grid_columnconfigure(0, weight=1)
-                
-            self.__filter_response = EqFilterResponse(self.__hdr_frame, self.filter, sample_rate=self.ui.dspschema.sample_rate)
-            self.__filter_response.grid(row=1, column=0, padx=0, pady=0, ipadx=0, ipady=0, sticky="nsew")
-        else:
-            super()._create_header()
-            
-    def update_value(self, ctrl: MixerControl):
-        try:
-            updated = False
-            
-            if ctrl.dsp_param.name == "Gain":
-                updated = self.filter.update_field(FilterFields.GAIN, ctrl.value)
-            elif ctrl.dsp_param.name == "Boost1":
-                updated = self.filter.update_field(FilterFields.DB, ctrl.value)
-            elif ctrl.dsp_param.name.startswith("Frequency"):
-                updated = self.filter.update_field(FilterFields.F, ctrl.value)
-            elif ctrl.dsp_param.name == "Slope":
-                updated = self.filter.update_field(FilterFields.SLOPE, ctrl.value)
-            elif ctrl.dsp_param.name == "Q":
-                updated = self.filter.update_field(FilterFields.Q, ctrl.value)
-            else:
-                error(f"EQ MixerChannel control {ctrl.name} has unsupported DSP parameter for update: {ctrl.dsp_param.name}")
-                return False
-            
-            if not updated:
-                warn(f"EQ MixerChannel control {ctrl.name} value {ctrl.value} did not result in any filter update.")
-                return False
-            
-            response = self.mixer.dsprest.set_biquad(self.filter_ch, self.filter)
-            
-            if hasattr(response, "error") or "error" in response:
-                warn(f"Failed to update EQ MixerChannel control {ctrl.name}: {response.error}")
-                return False
-            else:
-                self.log.info(f"EQ MixerChannel control {ctrl.name} updated successfully: {response}")
-                self.__filter_response.draw_filter_response(force_redraw=True)
-                return True
-        except Exception as ex:
-            warn(f"Failed to update EQ MixerChannel control {ctrl.name}: {ex}")
-        return False
-
-        
-        
-class EqAxes(Axes):
-    def __init__(self, figure: Figure, *args, **kwargs):
-        super().__init__(figure, *args, **kwargs)
-
-        # x = np.array([20, 80, 200, 500, 1000, 3000, 8000, 20000])
-        
-        # self.set_title("EQ Response")
-        
-        # self.set_xscale("log")
-        # self.set_xlim(20, 20000)
-        # # self.set_xticks(x)
-        # self.set_xlabel("Frequency (Hz)")
-        
-        # self.set_yscale("linear")
-        # self.set_ylabel("Amplitude (dB)")
-        # self.set_ylim(-10, 10)
-        
-        # self.grid(True, which='both', linestyle='--', linewidth=0.5)
-
-
-import numpy as np
-from scipy import signal
-import matplotlib.pyplot as plt
-from concurrent.futures import Future
-        
-class EqFilterResponse(TyefiWidget):
-    def __init__(self, parent, filter: Filter, sample_rate: int=48000):
-        super().__init__(parent)
-        self.__filter = filter
-        self.__sample_rate = sample_rate
-        self.__figure = Figure(figsize=(2.0, 1.4), dpi=100, frameon=True, layout="constrained", linewidth=10, facecolor='white', edgecolor='white')
-        
-        self.__mp_canvas = FigureCanvasTkAgg(self.__figure, master=self)
-        self.__mp_canvas.get_tk_widget().pack(side=ttk.TOP, fill=ttk.BOTH, expand=1)
-        
-        self.__bg_task: Future = None
-        self.__lines: list[plt.Line2D] = []
-        self.__polys: plt.FillBetweenPolyCollection = None
-        self.__ax: EqAxes = self.__figure.add_axes(111, axes_class=EqAxes)
-        self.__ax.margins(x=0, y=0)
-        
-        self.__color = color_rand()
-        self.__frequencies = Filter.logspace_frequencies(20, 30000, 2)
-
-        self.draw_filter_response()
-
-    @property
-    def fs(self):
-        return self.__sample_rate
-
-    @property
-    def filter(self):
-        return self.__filter
-    
-    def __update_drawing(self, bg_task: Future):
-        if bg_task != self.__bg_task:
-            return
-        
-        self.__mp_canvas.draw_idle()
-        
-        if bg_task == self.__bg_task:
-            self.__bg_task = None
-    
-    def __prepare_draw(self, force_redraw=False):
-        bg_task = self.__bg_task
-        
-        self.__ax.clear()
-        self.__ax.set_xscale("log")
-        self.__ax.set_xlim(20, 30000)
-        self.__ax.set_xticks([20, 150, 1000, 5000, 20000], labels=["20", "150", "1K", "5K", "20K"])
-        response_data = Filter.getFrequencyResponse(self.__sample_rate, [self.filter], self.__frequencies)
-        freqs = response_data['frequencies']
-        responses = response_data['response']
-        max = int(np.max(responses)) + 1
-        min = int(np.min(responses)) - 1
-        
-        if bg_task != self.__bg_task:
-            return
-        
-        self.__ax.set_yticks([min, 0, max], labels=[str(min), "0", str(max)])
-        self.__ax.set_ylim(min, max)
-        self.__ax.plot(freqs, responses)
-        self.__ax.fill_between(freqs, min, responses, facecolor=self.__color.to_rgba_hex(), alpha=0.5, interpolate=True)  # Fill below x-axis
-
-        if bg_task != self.__bg_task:
-            return
-        
-        if force_redraw:
-            self.ui.invoke(self.__update_drawing, bg_task)
-        
-    def draw_filter_response(self, force_redraw=False):
-        if self.__bg_task is not None:
-            try:
-                self.__bg_task.cancel()
-            except Exception:
-                pass
-                
-        self.__bg_task = self.ui.bg_task(self.__prepare_draw, force_redraw=force_redraw)
-
-class EqMixer(Mixer):
-    def __init__(self, parent: TyefiScene, filters: list[DspFilterChannel] = None):
-        super().__init__(parent, orientation=LayoutOrientation.HORIZONTAL)
-        self.__filters = filters if filters else []
-        self.__eq_channels: list[EqMixerChannel] = []
-        
-        # self.__tk_canvas = ttk.Canvas(self, borderwidth=0, highlightthickness=0)
-        # self.__tk_canvas.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
-
-        self.__figure = Figure(figsize=(10, 6), dpi=100, frameon=False, linewidth=2, facecolor='white', edgecolor='black')
-        
-
-        self.__mp_canvas = FigureCanvasTkAgg(self.__figure, master=self)
-        # self.__mp_canvas.draw()
-        self.__mp_canvas.get_tk_widget().pack(side=ttk.TOP, fill=ttk.BOTH, expand=1)
-
-        self.__ax = self.__figure.add_axes(111, axes_class=EqAxes)
-        self.__ax.margins(x=0, y=0)
-
-        # self.__eq_canvas = ttk.Canvas(self.__mp_canvas.get_tk_widget(), borderwidth=0, highlightthickness=0)
-        # self.__eq_canvas.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
-        
-        # self.__canvas.get_tk_widget().pack(side=ttk.TOP, fill=ttk.BOTH, expand=1)
-        
-        # plt.ioff()
-        
-        # self.__plots: list[Axes] = []
-        # self.__ax = self.__create_subplot()
-        
-        # self.ax = self.figure.add_subplot(111)
-        # self.ax.set_title(f"Filter Response")
-        
-        # x = np.array([20, 80, 200, 500, 1000, 3000, 8000, 20000])
-        # log_x = np.log(x)
-        # self.ax.set_xscale("log")
-        # self.ax.set_xticks(x)
-        # self.ax.set_xlabel("frequency")
-
-        # self.ax.set_yscale("linear")
-        # self.ax.set_ylim(-10, 10)
-        # self.ax.set_ylabel("amplitude")
-        
-        fs = 44100 # sample rate
-        worN = np.logspace(1, 3.3, num=1000, base=20) # frequencies to plot
-        # eq = adsp.EQ(fs)
-        # eq.add_LPF(10000, 0.707)
-        # eq.plot_eq_curve(PlotParams(ax=self.__ax, fs=fs, worN=worN, lw=2, color='blue'))
-        
-        # eq = adsp.EQ(fs)
-        # eq.add_lowshelf(200, 1.4, 2)
-        # eq.plot_eq_curve(PlotParams(ax=self.__ax, fs=fs, worN=worN, lw=2, color='red'))
-        
-        # eq = adsp.EQ(fs)
-        # eq.add_notch(880, 0.707)
-        # eq.plot_eq_curve(PlotParams(ax=self.__ax, fs=fs, worN=worN, lw=2, color='green'))
-        
-        
-        # plt.show()
-        self.__tk_canvas = self.__mp_canvas.get_tk_widget()
-        # c.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
-        # c = self.__tk_canvas
-        
-        # self.__toolbar = NavigationToolbar2Tk(self.__mp_canvas, self.ui.root, pack_toolbar=True)
-        # self.__toolbar.update()
-        
-        
-        
-        for filter in self.filters:
-            if filter.is_enabled:
-                color = color_rand()
-                eq = adsp.EQ(fs)
-                eqf = adsp.Filter(2, fs)
-                eqf.set_coefs(filter.biquad.coefficients_b(), filter.biquad.coefficients_a(True))
-                eq.add_filter(eqf)
-                lines = eq.plot_eq_curve(PlotParams(ax=self.__ax, fs=fs, worN=worN, lw=2, color=color.to_rgba_hex()))
-                
-                w, H = signal.freqz(filter.biquad.coefficients_b(), filter.biquad.coefficients_a(True), worN=worN, fs=fs)
-
-                for line in lines:
-                    ydata = line.get_ydata()
-                    x = np.logspace(20.0, 20000.0, num=len(ydata), endpoint=True)
-                    # plot = self.__ax.semilogx(w, 20 * np.log10(np.abs(H)), **params.plot_kwargs)
-                    self.__ax.fill_between(w, -60, ydata, facecolor=color.to_rgba_hex(), alpha=0.5, interpolate=True)  # Fill below x-axis
-            else:
-                # TODO: draw disabled filter so it can at least be selected and enabled
-                pass
-            
-        # self.__mp_canvas.draw()
-            
-        for filter in self.filters:
-            if filter.is_enabled:
-                coords = self.__ax.transData.transform((filter.Frequency1, filter.Gain))
-                info(f"creating eq handle at: x={coords[0]}, y={coords[1]}")
-                shape_id = self.__tk_canvas.create_oval(coords[0], coords[1], coords[0] + 50, coords[1] + 50, fill='red', outline='black')
-                self.__tk_canvas.tag_bind(shape_id, '<Button-1>', self.__on_filter_changed)
-            else:
-                # TODO: draw disabled filter so it can at least be selected and enabled
-                pass
-        
-
-        # self.ax.axvspan(0.0, 20000.0, facecolor='green', alpha=0.5)
-        # self.draw_filter_response()
-        
-        
-        # self.__tk_canvas.draw()
-
-
-    @property
-    def eq_channels(self):
-        return self.__eq_channels
-    
-    @property
-    def filters(self):
-        return self.__filters
-    
-    def __on_filter_changed(self, e):
-        info(f"filter changed: {e}")
-    
-    def create_eq_channel(self, name: str, filter: DspFilterChannel):
-        eq_channel = EqMixerChannel(self, name)
-        self.__eq_channels.append(eq_channel)
-        self.add_channel(eq_channel, [])
-        return eq_channel
-    
-    # def __create_subplot(self):
-    #     ax: EqAxes = self.figure.add_subplot(111, axes_class=EqAxes)
-        
-    #     self.__plots.append(ax)
-    #     return ax
-
-    def plot_filter(self, filter: DspFilterChannel):
-        ax = None # self.__ax if self.__ax else self.__create_subplot()
-        lines = adsp.plot_magnitude_response(
-            filter.biquad.coefficients_b(),
-            filter.biquad.coefficients_a(True),
-            params=PlotParams(ax=ax, fs=48000, lw=2, color='blue'))
-        
-        # y = np.sin(2 * np.pi * x)
-        # ydata = lines[0].get_ydata()
-        # x = np.logspace(20.0, 20000.0, num=len(ydata), endpoint=True)
-
-        # plt.fill_between(x, ydata, 0, facecolor='blue', alpha=0.5, interpolate=True)  # Fill above x-axis
-        # ax.fill_between(x, ydata, 0, facecolor='red', alpha=0.5, interpolate=True)  # Fill below x-axis
-        # ax.fill(lines)
-        # ax.set_title('Color below the x-axis')
-        # ax.axvspan(20.0, 20000.0, facecolor='green', alpha=0.5)
-        # ax.plot()
-        
-    # def draw_filter_response(self):
-        # plt.legend()
-        # plt.show()
-        # self.canvas.draw()
-        
-            

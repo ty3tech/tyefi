@@ -445,16 +445,21 @@ class TyefiEventManager:
             raise ex
         return TyefiEventManager._instance
     
-    def __init__(self, source_client: TyefiEventClient):
+    def __init__(self, source_client: TyefiEventClient, log_level: LogSeverities = LogSeverities.WARN):
         if hasattr(TyefiEventManager, "_instance"):
             raise Exception("TyefiEventManager is a singleton and cannot be instantiated multiple times.")
 
         TyefiEventManager._instance = self
+        self.__log = LogWriter(self, "TyefiEventManager", min_sev=log_level)
         self.__source_client = source_client
         self.__event_queue = Queue()
         self.__queue_size = 0
         self.__subscriptions: dict[Any, TyefiEventSubscription] = {}
-        
+    
+    @property
+    def log(self):
+        return self.__log
+    
     @property
     def queue_size(self) -> int:
         return self.__queue_size
@@ -467,10 +472,10 @@ class TyefiEventManager:
     def handle_event(self, message: "TyefiEventArgs"):
         """Handle an incoming IPC message."""
         if message.event_type == TyefiEvents.ACK:
-            info(f"Received ACK for message: {message.id}")
+            self.__log.info(f"Received ACK for message: {message.id}")
         else:
             if message.source_client == TyefiEventClient.SERVICE:
-                info(f"Received IPC message: {message.event_type.name}")
+                self.__log.info(f"Received IPC message: {message.event_type.name}")
                 
             self.__event_queue.put(message)
             self.__queue_size += 1
@@ -483,7 +488,7 @@ class TyefiEventManager:
                 self.__queue_size -= 1
                 
                 if not isinstance(event, TyefiEventArgs):
-                    warn(f"Invalid event type: {type(event)}")
+                    self.__log.warn(f"Invalid event type: {type(event)}")
                 
                 return event
         return None
@@ -501,7 +506,7 @@ class TyefiEventManager:
                 )
                 self.handle_event(tyefi_event)
             except Exception as ex:
-                error(f"Error handling subscribed event: {ex}")
+                self.__log.error(f"Error handling subscribed event: {ex}")
 
     def subscribe(self, event: IEvent, event_type: TyefiEvents, target_client: TyefiEventClient):
         """Subscribe to IPC events for a specific target client and event types."""
