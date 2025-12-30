@@ -15,7 +15,6 @@ from tyefi.dsp.schema import DspSchema
 import customtkinter as ctk
 from tyefi.dsp.profile import DspProfile
 from tyefi.ui.gestures import *
-import platform
 
 
 
@@ -29,8 +28,10 @@ class TyefiSceneState(Enum):
 
     
 class TyefiWidget(ttk.Frame):
-    def __init__(self, parent: "TyefiWidget | ttk.Widget", name: str=None, **kwargs):
+    def __init__(self, parent: "TyefiWidget | ttk.Widget", name: str=None, 
+                 log: LogWriter = None, log_level=DEF_LOG_LEVEL, **kwargs):
         self.__parent = parent
+        self.__log = log if log is not None else LogWriter(source=self, name=name, min_sev=log_level)
         
         if is_null_or_empty(name):
             name = f"widget_{id(self)}"
@@ -46,6 +47,10 @@ class TyefiWidget(ttk.Frame):
     def parent(self) -> "TyefiWidget | ttk.Widget":
         """Get the parent TyefiWidget instance."""
         return self.__parent
+    
+    @property
+    def log(self):
+        return self.__log
 
     @property
     def name(self) -> str | None:
@@ -81,134 +86,7 @@ class TyefiWidget(ttk.Frame):
         if ui is not None:
             ui.event_mgr.handle_event(eargs)
         else:
-            error("TyefiWidget.event_emit: No TyefiUI instance found, cannot emit event.")
-
-
-
-
-
-class ScrollFrame(TyefiWidget):
-    def __init__(self, parent: "TyefiWidget | ttk.Widget", name: str=None, 
-                 scroll_dir: ScrollDir = ScrollDir.VERTICAL, show_scrollbar=True, **kwargs):
-        super().__init__(parent=parent, name=name, **kwargs) # create a frame (self)
-
-        pw = parent.winfo_width()
-        prw = parent.winfo_reqwidth()
-
-        self.canvas = tk.Canvas(self, 
-                                width=kwargs.get("width", parent.winfo_width()), 
-                                height=kwargs.get("height", parent.winfo_height()), 
-                                borderwidth=0, 
-                                background="#ffffff")          #place canvas on self
-        self.viewPort = tk.Frame(self.canvas, 
-                                 width=kwargs.get("width", parent.winfo_width()), 
-                                 height=kwargs.get("height", parent.winfo_height()), 
-                                 background="#ffffff")                    #place a frame on the canvas, this frame will hold the child widgets
-
-        if show_scrollbar:
-            if scroll_dir.is_vertical:
-                self.vsb = tk.Scrollbar(self, orient="vertical", command=self.canvas.yview) #place a scrollbar on self 
-                self.canvas.configure(yscrollcommand=self.vsb.set)                          #attach scrollbar action to scroll of canvas
-                self.vsb.pack(side="right", fill="y")                                       #pack scrollbar to right of self
-            if scroll_dir.is_horizontal:
-                self.hsb = tk.Scrollbar(self, orient="horizontal", command=self.canvas.xview) #place a scrollbar on self 
-                self.canvas.configure(xscrollcommand=self.hsb.set)                          #attach scrollbar action to scroll of canvas
-                self.hsb.pack(side="bottom", fill="x")                                       #pack scrollbar to bottom of self
-            
-        self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)                     #pack canvas to left of self and expand to fil
-        self.canvas_window = self.canvas.create_window((0, 0), window=self.viewPort, anchor="nw",            #add view port frame to canvas
-                                  tags="self.viewPort")
-
-        self.viewPort.bind("<Configure>", self.onFrameConfigure)                       #bind an event whenever the size of the viewPort frame changes.
-        self.canvas.bind("<Configure>", self.onCanvasConfigure)                       #bind an event whenever the size of the canvas frame changes.
-            
-        # self.viewPort.bind('<Enter>', self.onEnter)                                 # bind wheel events when the cursor enters the control
-        # self.viewPort.bind('<Leave>', self.onLeave)                                 # unbind wheel events when the cursorl leaves the control
-
-        self.onFrameConfigure(None)     
-        #perform an initial stretch on render, otherwise the scroll region has a tiny border until the first resize
-        self.scene.scroll_gesture(
-            self.canvas, 
-            yview=self.canvas.yview_scroll if scroll_dir.is_vertical else None,
-            xview=self.canvas.xview_scroll if scroll_dir.is_horizontal else None,
-            use_delta_accum=True,
-            velocity_magnitude=0,
-            sensitivity=(1.0, 1.0),
-            delta_thresh=(5.0, 5.0))
-
-    def resize(self, width=None, height=None):
-        if width is None and height is None:
-            return
-        
-        if width is not None:
-            info(f"resizing {self}.width to {width}px...")
-            self.viewPort.config(width=width)
-            self.canvas.config(width=width)
-        if height is not None:
-            info(f"resizing {self}.height to {height}px...")
-            self.viewPort.config(height=height)
-            self.canvas.config(height=height)
-
-        self.onFrameConfigure(None)
-        info(f"{self} resized to {self.winfo_width()}x{self.winfo_height()}px.")
-
-    def onFrameConfigure(self, event):                                              
-        '''Reset the scroll region to encompass the inner frame'''
-        bbox = self.canvas.bbox("all")
-        self.canvas.configure(scrollregion=bbox)                 #whenever the size of the frame changes, alter the scroll region respectively.
-        self.onCanvasConfigure(None)
-        info(f"{self} canvas bbox set to: {bbox}")
-
-    def onCanvasConfigure(self, event):
-        '''Reset the canvas window to encompass inner frame when required'''
-        # if isinstance(event, tuple):
-        #     canvas_width = event[0]
-        # else:
-        #     canvas_width = event.width
-            
-        # if canvas_width == 1020:
-        #     info("canvas width is 1020px")
-        
-        kwargs = {}
-        reqw = self.viewPort.winfo_reqwidth()
-        reqh = self.viewPort.winfo_reqheight()
-        
-        w = self.canvas.winfo_reqwidth()
-        h = self.canvas.winfo_reqheight()
-        
-        if reqw != w:
-            kwargs["width"] = reqw
-        if reqh != h:
-            kwargs["height"] = reqh
-            
-        if len(kwargs) > 0:        
-            self.canvas.itemconfig(self.canvas_window, **kwargs)            #whenever the size of the canvas changes alter the window region respectively.
-            info(f"{self} canvas size set to: {reqw}x{reqh}px")
-
-    def onMouseWheel(self, event):                                                  # cross platform scroll wheel event
-        if platform.system() == 'Windows':
-            self.canvas.yview_scroll(int(-1* (event.delta/120)), "units")
-        elif platform.system() == 'Darwin':
-            self.canvas.yview_scroll(int(-1 * event.delta), "units")
-        else:
-            if event.num == 4:
-                self.canvas.yview_scroll( -1, "units" )
-            elif event.num == 5:
-                self.canvas.yview_scroll( 1, "units" )
-    
-    def onEnter(self, event):                                                       # bind wheel events when the cursor enters the control
-        if platform.system() == 'Linux':
-            self.canvas.bind_all("<Button-4>", self.onMouseWheel)
-            self.canvas.bind_all("<Button-5>", self.onMouseWheel)
-        else:
-            self.canvas.bind_all("<MouseWheel>", self.onMouseWheel)
-
-    def onLeave(self, event):                                                       # unbind wheel events when the cursorl leaves the control
-        if platform.system() == 'Linux':
-            self.canvas.unbind_all("<Button-4>")
-            self.canvas.unbind_all("<Button-5>")
-        else:
-            self.canvas.unbind_all("<MouseWheel>")
+            self.log.error("TyefiWidget.event_emit: No TyefiUI instance found, cannot emit event.")
 
 
 
@@ -220,10 +98,10 @@ class TyefiScene(TyefiWidget):
         DESTROYED = auto(),
         
     def __init__(self, name: str, ui: "TyefiUI", parent_scene: "TyefiSceneContainer"=None, root=None, subscribed_events: list[TyefiEvents]=None, 
-                 icon_name: str=None, icon: ttk.PhotoImage=None):
+                log: LogWriter = None, log_level=DEF_LOG_LEVEL, icon_name: str=None, icon: ttk.PhotoImage=None, **kwargs):
         self.__ui = ui
         self.__name = name
-        self.__log = LogWriter(source=self, name=f"scene_{name}")
+        self.__log = log if log is not None else LogWriter(source=self, name=f"scene_{name}", min_sev=log_level)
         self.__state = TyefiSceneState.UNREGISTERED
         self._subscribed_events: list[TyefiEvents] = subscribed_events if subscribed_events else []
         self.__icon = icon
@@ -237,7 +115,7 @@ class TyefiScene(TyefiWidget):
             else:
                 self.__icon = None
 
-        super().__init__(root if root else ui.root, name=self.__name)
+        super().__init__(root if root else ui.root, name=self.__name, log=log, log_level=log_level, **kwargs)
         
         self.ui.register_scene(self)
         
@@ -418,10 +296,20 @@ class TyefiScene(TyefiWidget):
             return "break"
 
     def add_gesture(self, gesture: Gesture):
-        self.__gestures.append(gesture)
-        # gesture.widget.bind_all("<Button-1>", lambda e: self.__begin_gesture(gesture, e))
-        # gesture.widget.bind_all("<B1-Motion>", lambda e: self.__move_gesture(gesture, e))
-        # gesture.widget.bind_all("<ButtonRelease-1>", lambda e: self.__end_gesture(gesture, e))
+        if not gesture in self.__gestures:
+            self.__gestures.append(gesture)
+            gesture.enable()
+        else:
+            self.log.warn(f"Gesture for widget {gesture.widget} is already added to scene {self.name}.")
+            
+        return gesture
+
+    def remove_gesture(self, gesture: Gesture):
+        if gesture in self.__gestures:
+            gesture.disable()
+            self.__gestures.remove(gesture)
+            return True
+        return False
 
     def scroll_gesture(self, 
                     widget: Widget, 
@@ -770,6 +658,15 @@ class TyefiTabScene(TyefiSceneContainer):
 
         return None
     
+    def update_components(self, elapsed: float):
+        super().update_components(elapsed)
+        
+        if self.selected_scene is not None:
+            self.selected_scene.update_components(elapsed)
+        else:
+            for scene in self.__tab_scenes.values():
+                scene.update_components(elapsed)
+    
 
 class TyefiController:
     def __init__(self, ui: "TyefiUI"):
@@ -829,7 +726,7 @@ class TyefiStatusBar(ctk.CTkFrame):
 
 
 
-class TyefiUI:
+class TyefiUI(TyefiEngine):
     IDLE_TASK_UPDATE_INTERVAL = 0.1
     USER_TASK_UPDATE_INTERVAL = 0.25
     TYEFI_EVENTS_UPDATE_INTERVAL = 0.05
@@ -837,6 +734,8 @@ class TyefiUI:
     TRANSPARENT = "#ff00ff"
     
     def __init__(self):
+        super().__init__()
+        
         self.__client_id = TyefiEventClient.UI
         self.__log = LogWriter(source=self, name="tyefi_ui")
         self.__event_mgr = TyefiEventManager(self.__client_id)
@@ -855,6 +754,7 @@ class TyefiUI:
         self.__tyefi_events_timer = Stopwatch(duration=self.TYEFI_EVENTS_UPDATE_INTERVAL, repeat=True)
         self.__tyefi_components_timer = Stopwatch(duration=self.TYEFI_COMPONENTS_UPDATE_INTERVAL, repeat=True)
         self.__current_ping = None
+        self.__frame = 0
         
         try:
             self.__last_volume = VolumeValues.from_pct(self.settings.initial_volume)
@@ -983,6 +883,10 @@ class TyefiUI:
         else:
             return None
         # return self.__current_scene
+        
+    @property
+    def frame(self):
+        return self.__frame
     
     def __toast_elapsed(self):
         """Callback for when a toast notification has elapsed."""
@@ -1303,6 +1207,7 @@ class TyefiUI:
             self.__tyefi_events_timer.start(now_time)
             self.__tyefi_components_timer.start(now_time)
             
+            
             if self.env.get_bool("SEND_PING", default=False):
                 self.__timed_actions.append(TimedAction(self.__send_ping, self.env.get_float("SEND_PING_INTERVAL", default=5.0), executor=self.__executor))
 
@@ -1315,6 +1220,7 @@ class TyefiUI:
 
             while self.__is_running:
                 try:
+                    self.__frame += 1
                     now_time = now()
                     elapsed = now_time - prev_frame
                     prev_frame = now_time
@@ -1326,12 +1232,10 @@ class TyefiUI:
                             if action.is_expired:
                                 self.log.info(f"Removing expired TimedAction: {action.name}")
                                 self.__timed_actions.remove(action)
-                                         
                     self.__process_events()
                     self.__root.update()
                     if self.current_scene is not None:
                         self.current_scene.update_components(elapsed)
-                                           
                     # if self.__idle_tasks_timer.update(now_time):
                     #     self.__root.update_idletasks()
                     #     if self.current_scene is not None:

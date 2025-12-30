@@ -84,10 +84,9 @@ class EqScene(TyefiScene):
             filter_ch: DspFilterChannel = ch
             filter = filter_ch.filter
             ch_name = filter_ch.name
-            enabled = filter_ch.get_field_bool("FilterEnable")
             
-            if not enabled:
-                continue
+            # if not filter_ch.is_enabled:
+            #     continue
             
             ctrl_params = []
             
@@ -125,7 +124,7 @@ class EqScene(TyefiScene):
             if filter.has_field(FilterFields.F):
                 ctrl_params.append(MixerKnobParams(
                     base_params = MixerControlParams(
-                        name=f"freq",
+                        name=f"Frequency",
                         size=150, 
                         dsp_param=filter_ch.get_field("Frequency1"),
                         value=filter_ch.get_field_float("Frequency1", 500.0),
@@ -149,7 +148,7 @@ class EqScene(TyefiScene):
                     max_value=10, 
                     step=1.0,
                     base_params = MixerControlParams(
-                        name=f"gain", 
+                        name=f"Gain", 
                         unit=MixerUnit.DB,
                         dsp_param=filter_ch.get_field("Gain"),
                         value=filter_ch.get_field_float("Gain", 0.0),
@@ -161,7 +160,7 @@ class EqScene(TyefiScene):
                     max_value=10, 
                     step=1.0,
                     base_params = MixerControlParams(
-                        name=f"boost", 
+                        name=f"Boost", 
                         unit=MixerUnit.DB,
                         dsp_param=filter_ch.get_field("Boost1"),
                         value=filter_ch.get_field_float("Boost1", 0.0),
@@ -211,10 +210,17 @@ class EqScene(TyefiScene):
                         amountformat="{:.2f}"
                     )
                 ))
+            ctrl_params.append(MixerToggleParams(
+                base_params = MixerControlParams(
+                    name="Enabled",
+                    dsp_param=filter_ch.get_field("FilterEnable"),
+                    value=filter_ch.get_field_bool("FilterEnable"),
+                    pack_params={"pady": 10},
+                )
+            ))
             
 
             self.__mixer.create_channel(EqMixerChannelParams(f"{ch_name}-{ich}", filter_ch), ctrl_params) # [
-           
             ich += 1
             
         

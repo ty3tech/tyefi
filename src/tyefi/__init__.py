@@ -21,6 +21,7 @@ import numpy as np
 SHUTDOWN_DELAY_SEC = 2
 RESET_DELAY_SEC = 2
 
+DEF_LOG_LEVEL = LogSeverities.WARN
 
 os.environ.setdefault("TYEFI_ROOT", "/home/tye/src/tyefi")
 TYEFI_ROOT = path(os.environ["TYEFI_ROOT"])
@@ -174,6 +175,20 @@ class Params:
                 return True
         return False
 
+
+
+class TyefiEngine:
+    instance: "TyefiEngine" = None
+    
+    def __init__(self):
+        if TyefiEngine.instance is not None:
+            raise Exception("TyefiEngine is a singleton and cannot be instantiated multiple times.")
+        
+        TyefiEngine.instance = self
+    
+    @property
+    def frame(self):
+        raise NotImplementedError("Subclasses must implement the 'frame' property.")
 
 
 class VolumeFormat(Enum):
@@ -445,7 +460,7 @@ class TyefiEventManager:
             raise ex
         return TyefiEventManager._instance
     
-    def __init__(self, source_client: TyefiEventClient, log_level: LogSeverities = LogSeverities.WARN):
+    def __init__(self, source_client: TyefiEventClient, log_level: LogSeverities = DEF_LOG_LEVEL):
         if hasattr(TyefiEventManager, "_instance"):
             raise Exception("TyefiEventManager is a singleton and cannot be instantiated multiple times.")
 

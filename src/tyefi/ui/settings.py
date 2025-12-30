@@ -38,7 +38,6 @@ class SettingsScene(TyefiScene):
         self.__volume_slider.set(self.__settings.initial_volume)
         self.__volume_slider.pack(side=tk.TOP, fill=tk.X, padx=10, pady=5)
 
-
         #### DSP Profile ####
         self.__dsp_profile = ttk.Frame(self)
         self.__dsp_profile.grid(row=3, column=0, sticky=tk.EW, padx=10, pady=(20, 0))
@@ -51,6 +50,14 @@ class SettingsScene(TyefiScene):
         self.__dsp_profile_combobox = ttk.Combobox(self.__dsp_profile, font=('Helvetica', 24), values=profiles, state="readonly")
         self.__dsp_profile_combobox.set(self.__settings.dsp_profile_name)
         self.__dsp_profile_combobox.pack(fill=tk.X, padx=10, pady=5)
+        
+        #### SHOW EQ RESPONSE ####
+        self.__show_eq_response = ttk.Frame(self)
+        self.__show_eq_response.grid(row=4, column=0, sticky=tk.EW, padx=10, pady=(20, 0))
+        self.__show_eq_response_check = ttk.Checkbutton(self.__show_eq_response, text="Show EQ response", 
+                                            state="selected" if self.__settings.show_eq_response else "normal",
+                                            bootstyle="square-toggle", command=lambda: self.__update_setting(TyefiSettings.SHOW_EQ_RESPONSE, self.__show_eq_response_check.instate(["selected"])))
+        self.__show_eq_response_check.pack(side=tk.TOP, anchor=tk.W)
 
 
 

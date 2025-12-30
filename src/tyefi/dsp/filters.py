@@ -17,6 +17,7 @@ class FilterFields(Enum):
     Q = "q"
     SLOPE = "slope"
     GAIN = "gain"
+    ENABLED = "enabled"
     B0 = "b0"
     B1 = "b1"
     B2 = "b2"
@@ -25,11 +26,12 @@ class FilterFields(Enum):
     A2 = "a2"
 
 class Filter:
-    def __init__(self, fs: int = None, **kwargs):
+    def __init__(self, fs: int = None, is_enabled=True, **kwargs):
         self.params = kwargs
         self.__fs = fs if fs is not None else 48000
         self.__type = kwargs.get('type', None)
         self._biquad: Biquad = None
+        self.params[FilterFields.ENABLED.value] = is_enabled
 
     def toJSON(self):
         return json.dumps(self.params)
@@ -76,15 +78,19 @@ class Filter:
         return self.__type
     
     @property
+    def is_enabled(self) -> bool:
+        return self.params.get(FilterFields.ENABLED.value, True)
+    
+    @property
     def filter_fields(self) -> list[FilterFields]:
-        return [FilterFields.FS, FilterFields.TYPE, FilterFields.BIQUAD] + self._filter_fields
+        return [FilterFields.FS, FilterFields.TYPE, FilterFields.BIQUAD, FilterFields.ENABLED] + self._filter_fields
 
     @property
     def _filter_fields(self) -> list[FilterFields]:
         return []
     
     def has_field(self, field: FilterFields) -> bool:
-        return field in self._filter_fields
+        return field in self.filter_fields
     
     def update_field(self, field: FilterFields, value):
         if self.has_field(field):
@@ -284,7 +290,7 @@ class Filter:
             raise ValueError(f"Unknown filter type: {filter_type}")
 
 class PeakingEq(Filter):
-    def __init__(self, f, db, q, fs: int = None, **kwargs):
+    def __init__(self, f, db, q, fs: int = None, is_enabled=True, **kwargs):
         kwargs['type'] = 'PeakingEq'
         super().__init__(f=f, db=db, q=q, fs=fs, **kwargs)
         self.f = f
@@ -306,16 +312,15 @@ class PeakingEq(Filter):
         return PeakingEq(f=self.f, db=self.db, q=self.q, fs=self.fs, **self._clean_params() if copy_params else {})
 
 class ParametricEq(PeakingEq):
-    def __init__(self, f, db, q, fs: int = None, **kwargs):
+    def __init__(self, f, db, q, fs: int = None, is_enabled=True, **kwargs):
         # TODO: need to update restapi code to use 'ParametricEq' type
         # right now we treat it as a PeakingEq as far as the api is concerned
         # kwargs['type'] = 'ParametricEq'
-        super().__init__(f=f, db=db, q=q, fs=fs, **kwargs)
-
+        super().__init__(f=f, db=db, q=q, fs=fs, is_enabled=is_enabled, **kwargs)
 class LowPass(Filter):
-    def __init__(self, f, db, q, fs: int = None, **kwargs):
+    def __init__(self, f, db, q, fs: int = None, is_enabled=True, **kwargs):
         kwargs['type'] = 'LowPass'
-        super().__init__(f=f, db=db, q=q, fs=fs, **kwargs)
+        super().__init__(f=f, db=db, q=q, fs=fs, is_enabled=is_enabled, **kwargs)
         self.f = f
         self.db = db
         self.q = q
@@ -334,9 +339,9 @@ class LowPass(Filter):
         return LowPass(f=self.f, db=self.db, q=self.q, fs=self.fs, **self._clean_params() if copy_params else {})
 
 class HighPass(Filter):
-    def __init__(self, f, db, q, fs: int = None, **kwargs):
+    def __init__(self, f, db, q, fs: int = None, is_enabled=True, **kwargs):
         kwargs['type'] = 'HighPass'
-        super().__init__(f=f, db=db, q=q, fs=fs, **kwargs)
+        super().__init__(f=f, db=db, q=q, fs=fs, is_enabled=is_enabled, **kwargs)
         self.f = f
         self.db = db
         self.q = q
@@ -355,9 +360,9 @@ class HighPass(Filter):
         return HighPass(f=self.f, db=self.db, q=self.q, fs=self.fs, **self._clean_params() if copy_params else {})
 
 class LowShelf(Filter):
-    def __init__(self, f, db, slope, gain, fs: int = None, **kwargs):
+    def __init__(self, f, db, slope, gain, fs: int = None, is_enabled=True, **kwargs):
         kwargs['type'] = 'LowShelf'
-        super().__init__(f=f, db=db, slope=slope, gain=gain, fs=fs, **kwargs)
+        super().__init__(f=f, db=db, slope=slope, gain=gain, fs=fs, is_enabled=is_enabled, **kwargs)
         self.f = f
         self.db = db
         self.slope = slope
@@ -378,9 +383,9 @@ class LowShelf(Filter):
         return LowShelf(f=self.f, db=self.db, slope=self.slope, gain=self.gain, fs=self.fs, **self._clean_params() if copy_params else {})
 
 class HighShelf(Filter):
-    def __init__(self, f, db, slope, gain, fs: int = None, **kwargs):
+    def __init__(self, f, db, slope, gain, fs: int = None, is_enabled=True, **kwargs):
         kwargs['type'] = 'HighShelf'
-        super().__init__(f=f, db=db, slope=slope, gain=gain, fs=fs, **kwargs)
+        super().__init__(f=f, db=db, slope=slope, gain=gain, fs=fs, is_enabled=is_enabled, **kwargs)
         self.f = f
         self.db = db
         self.slope = slope
@@ -401,9 +406,9 @@ class HighShelf(Filter):
         return HighShelf(f=self.f, db=self.db, slope=self.slope, gain=self.gain, fs=self.fs, **self._clean_params() if copy_params else {})
 
 class Volume(Filter):
-    def __init__(self, db, fs: int = None, **kwargs):
+    def __init__(self, db, fs: int = None, is_enabled=True, **kwargs):
         kwargs['type'] = 'Volume'
-        super().__init__(db=db, fs=fs, **kwargs)
+        super().__init__(db=db, fs=fs, is_enabled=is_enabled, **kwargs)
         self.db = db
         
     @property
@@ -420,9 +425,9 @@ class Volume(Filter):
         return Volume(db=self.db, fs=self.fs, **self._clean_params() if copy_params else {})
 
 class GenericBiquad(Filter):
-    def __init__(self, a0=1.0, a1=0.0, a2=0.0, b0=1.0, b1=0.0, b2=0.0, fs: int=None, **kwargs):
+    def __init__(self, a0=1.0, a1=0.0, a2=0.0, b0=1.0, b1=0.0, b2=0.0, fs: int=None, is_enabled=True, **kwargs):
         kwargs['type'] = 'GenericBiquad'
-        super().__init__(a0=a0, a1=a1, a2=a2, b0=b0, b1=b1, b2=b2, fs=fs, **kwargs)
+        super().__init__(a0=a0, a1=a1, a2=a2, b0=b0, b1=b1, b2=b2, fs=fs, is_enabled=is_enabled, **kwargs)
         self.a0 = a0
         self.a1 = a1
         self.a2 = a2
@@ -439,7 +444,7 @@ class GenericBiquad(Filter):
         fs = fs if fs is not None else self.fs
         if self._biquad is None:
             self._biquad = Biquad(self.a0, self.a1, self.a2, self.b0, self.b1, self.b2, 
-                                  description="Generic Biquad", filtertype=DspFilterType.GENERAL_HP_LP_BP_BS)
+                                description="Generic Biquad", filtertype=DspFilterType.GENERAL_HP_LP_BP_BS)
         if fs == self.fs:
             return [self.b0, self.b1, self.b2, self.a0, self.a1, self.a2]
         

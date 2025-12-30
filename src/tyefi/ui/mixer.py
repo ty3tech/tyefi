@@ -3,7 +3,6 @@ from tyefi.ui.__init__ import *
 from tyefi.ui.main import *
 from tyefi.ui.styling import *
 from tyefi.ui.widgets import *
-from tyefi.ui.scroll_frame import *
 import ttkbootstrap as ttk
 from ttkbootstrap.constants import *
 from tyefi.dsp.schema import *
@@ -142,9 +141,9 @@ class ScaleParams(Params):
 
 class MixerControlParams(Params):
     def __init__(self, ctrl_type: MixerControlType = MixerControlType.UNKNOWN, name: str = None, names: list[str]=None, dsp_param: DspModuleParam | DspParamRef = None,
-                 param_type: MixerParamType = MixerParamType.GENERIC, size: int = None, curve: MixerCurve = MixerCurve.LIN, on_change: callable = None, 
-                 bootstyle: str = DEFAULT, get_param_value: callable = None, value=None, unit: MixerUnit = MixerUnit.NONE, frame_params: dict = None, 
-                 auto_pack=False, pack_params: dict = None, use_dsp_param_value = True, ctrl_index: int = -1, log: LogWriter = None, label: str=None, show_field_label=True, **kwargs):
+                param_type: MixerParamType = MixerParamType.GENERIC, size: int = None, curve: MixerCurve = MixerCurve.LIN, on_change: callable = None, 
+                bootstyle: str = DEFAULT, get_param_value: callable = None, value=None, unit: MixerUnit = MixerUnit.NONE, frame_params: dict = None, 
+                auto_pack=False, pack_params: dict = None, use_dsp_param_value = True, ctrl_index: int = -1, log: LogWriter = None, label: str=None, show_field_label=True, **kwargs):
         self.ctrl_type = ctrl_type
         self.dsp_param = dsp_param
         self.param_type = param_type
@@ -222,7 +221,7 @@ class MixerControl(tk.Frame):
             params.frame_params = {}
         params.frame_params["name"] = self.name.lower()
         
-        super().__init__(channel, **(params.frame_params if params.frame_params else {}))
+        super().__init__(channel.body, **(params.frame_params if params.frame_params else {}))
             
         self.__ctrl = MixerControlRef(channel, self.name, self.ctrl_type, self)
         self.__log = params.log
@@ -487,9 +486,24 @@ def get_one(*args):
 
 
 
+class MixerToggleParams(MixerControlParams):
+    def __init__(self, base_params: MixerControlParams = MixerControlParams(ctrl_type=MixerControlType.TOGGLE)):
+        base_params.ctrl_type = MixerControlType.TOGGLE
+        super().__init__(**base_params.__dict__)
+
+class MixerToggle(MixerControl):
+    def __init__(self, parent: "MixerChannel", params: MixerToggleParams = MixerToggleParams()):
+        super().__init__(parent, params)
+        
+        self.__toggle_btn = ttk.Checkbutton(self, text=self.label if params.show_field_label else "", variable=self.value_var, bootstyle="success-outline-toolbutton")
+        self.__toggle_btn.pack(side=TOP, padx=5, pady=5)
+        
+        
+
+
 class MixerSpinboxParams(MixerControlParams):
     def __init__(self, base_params: MixerControlParams = MixerControlParams(ctrl_type=MixerControlType.SPINBOX), 
-                 min_value: float = 0, max_value: float = 12, step=1.0,
+                min_value: float = 0, max_value: float = 12, step=1.0,
                 meter_params: MeterParams = MeterParams()):
         base_params.ctrl_type = MixerControlType.SPINBOX
         super().__init__(**base_params.__dict__)
@@ -889,21 +903,31 @@ class MixerChannel(TyefiWidget):
         width = MixerChannel.CH_SIZE if self.orientation == LayoutOrientation.VERTICAL else None
         height = None if self.orientation == LayoutOrientation.VERTICAL else MixerChannel.CH_SIZE
 
-        if ch_params.scrollable:
-            if self.orientation == LayoutOrientation.VERTICAL:
-                scroll_dir = ScrollDir.VERTICAL
-            elif self.orientation == LayoutOrientation.HORIZONTAL:
-                scroll_dir = ScrollDir.HORIZONTAL
+        # if ch_params.scrollable:
+        #     if self.orientation == LayoutOrientation.VERTICAL:
+        #         scroll_dir = ScrollDir.VERTICAL
+        #     elif self.orientation == LayoutOrientation.HORIZONTAL:
+        #         scroll_dir = ScrollDir.HORIZONTAL
 
-        super().__init__(parent.viewPort, name=ch_params.name, bg=ch_params.body_bg, width=width, borderwidth=2, relief=ttk.RIDGE)
-        # super().__init__(parent, name=ch_params.name, bg=ch_params.body_bg, show_scrollbar=True,
-        #                  width=width, height=height, scroll_dir=scroll_dir, borderwidth=2, relief=ttk.RIDGE)
+        # ph = parent.parent.winfo_height()
+        # prh = parent.parent.winfo_reqheight()
+        # height = ph
+
+        # super().__init__(parent.body, name=ch_params.name, bg=ch_params.body_bg, show_scrollbar=False,
+        #                 width=width, height=height, scroll_dir=scroll_dir, borderwidth=2, relief=ttk.RIDGE)
+
+        
+        super().__init__(parent.body, name=ch_params.name, bg=ch_params.body_bg, width=width, borderwidth=2, relief=ttk.RIDGE)
 
         self._create_header()
         
     @property
     def name(self):
         return self.__name
+    
+    @property
+    def body(self):
+        return self
     
     @property
     def ch_type(self):
@@ -974,7 +998,7 @@ class MixerChannel(TyefiWidget):
                 self.__hdr_label.grid_configure(columnspan=ictrl + 1)
 
     def _create_header(self):
-        self.__hdr_label = ttk.Label(self, text=self.name, borderwidth=1, background=self.__header_bg, anchor=CENTER, font=("Helvetica", 14, "bold"), bootstyle="inverse-secondary")
+        self.__hdr_label = ttk.Label(self.body, text=self.name, borderwidth=1, background=self.__header_bg, anchor=CENTER, font=("Helvetica", 14, "bold"), bootstyle="inverse-secondary")
         # self.__hdr_label.pack(side=TOP, fill=X, ipady=5)
 
         if self.orientation == LayoutOrientation.VERTICAL:
@@ -1051,7 +1075,7 @@ class EqMixerChannel(MixerChannel):
         info(f"EQ MixerChannel[{self.name}] filter type changed to {self.__hdr_dropdown.get()}")
 
     def _create_header(self):
-        self.__hdr_frame = ttk.Frame(self)
+        self.__hdr_frame = ttk.Frame(self.body)
         self.__hdr_frame.grid(row=0, column=0, padx=0, pady=0, sticky="ew")
 
         self.__hdr_dropdown = ttk.Combobox(self.__hdr_frame, values=DspFilterType._member_names_, state="readonly")
@@ -1084,6 +1108,7 @@ class EqMixerChannel(MixerChannel):
     def update_value(self, ctrl: MixerControl):
         try:
             updated = False
+            updated_filter = self.filter
             
             if ctrl.dsp_param.name == "Gain":
                 updated = self.filter.update_field(FilterFields.GAIN, ctrl.value)
@@ -1095,6 +1120,11 @@ class EqMixerChannel(MixerChannel):
                 updated = self.filter.update_field(FilterFields.SLOPE, ctrl.value)
             elif ctrl.dsp_param.name == "Q":
                 updated = self.filter.update_field(FilterFields.Q, ctrl.value)
+            elif ctrl.dsp_param.name == "FilterEnable":
+                is_enabled = bool(ctrl.value)
+                updated = self.filter.update_field(FilterFields.ENABLED, is_enabled)
+                if not is_enabled:
+                    updated_filter = GenericBiquad(fs=self.filter.fs, type=self.filter.type)
             else:
                 error(f"EQ MixerChannel control {ctrl.name} has unsupported DSP parameter for update: {ctrl.dsp_param.name}")
                 return False
@@ -1103,7 +1133,7 @@ class EqMixerChannel(MixerChannel):
                 warn(f"EQ MixerChannel control {ctrl.name} value {ctrl.value} did not result in any filter update.")
                 return False
             
-            response = self.mixer.dsprest.set_biquad(self.filter_ch, self.filter)
+            response = self.mixer.dsprest.set_biquad(self.filter_ch, updated_filter)
             
             if hasattr(response, "error") or "error" in response:
                 warn(f"Failed to update EQ MixerChannel control {ctrl.name}: {response.error}")
@@ -1142,10 +1172,11 @@ class EqAxes(Axes):
 
         
 class EqFilterResponse(TyefiWidget):
-    def __init__(self, parent, channel: EqMixerChannel, sample_rate: int=None):
+    def __init__(self, parent, channel: EqMixerChannel, sample_rate: int=None, async_draw=False):
         super().__init__(parent)
         self.__channel = channel
         self.__sample_rate = sample_rate if sample_rate is not None else self.mixer.schema.sample_rate
+        self.__async_draw = async_draw
         self.__figure = Figure(figsize=(2.0, 1.4), dpi=100, frameon=True, layout="constrained", linewidth=10, facecolor='white', edgecolor='white')
         
         self.__mp_canvas = FigureCanvasTkAgg(self.__figure, master=self)
@@ -1179,18 +1210,19 @@ class EqFilterResponse(TyefiWidget):
         return self.channel.filter
     
     def __update_drawing(self, bg_task: Future):
-        if bg_task != self.__bg_task:
+        if self.__async_draw and bg_task != self.__bg_task:
             return
         
         self.__mp_canvas.draw_idle()
         
-        if bg_task == self.__bg_task:
+        if self.__async_draw and bg_task == self.__bg_task:
             self.__bg_task = None
             
         self.mixer.resize()
     
     def __prepare_draw(self, force_redraw=False):
-        bg_task = self.__bg_task
+        if self.__async_draw:
+            bg_task = self.__bg_task
         
         self.__ax.clear()
         self.__ax.set_xscale("log")
@@ -1202,7 +1234,7 @@ class EqFilterResponse(TyefiWidget):
         max = int(np.max(responses)) + 1
         min = int(np.min(responses)) - 1
         
-        if bg_task != self.__bg_task:
+        if self.__async_draw and bg_task != self.__bg_task:
             return
         
         self.__ax.set_yticks([min, 0, max], labels=[str(min), "0", str(max)])
@@ -1210,36 +1242,42 @@ class EqFilterResponse(TyefiWidget):
         self.__ax.plot(freqs, responses)
         self.__ax.fill_between(freqs, min, responses, facecolor=self.__color.to_rgba_hex(), alpha=0.5, interpolate=True)  # Fill below x-axis
 
-        if bg_task != self.__bg_task:
+        if self.__async_draw and bg_task != self.__bg_task:
             return
         
         if force_redraw:
-            self.ui.invoke(self.__update_drawing, bg_task)
+            if self.__async_draw:
+                self.ui.invoke(self.__update_drawing, bg_task)
+            else:
+                self.__update_drawing(None)
         
     def draw_filter_response(self, force_redraw=False):
-        if self.__bg_task is not None:
-            try:
-                self.__bg_task.cancel()
-            except Exception:
-                pass
+        if self.__async_draw:
+            if self.__bg_task is not None:
+                try:
+                    self.__bg_task.cancel()
+                except Exception:
+                    pass
                 
-        self.__bg_task = self.ui.bg_task(self.__prepare_draw, force_redraw=force_redraw)
+            self.__bg_task = self.ui.bg_task(self.__prepare_draw, force_redraw=force_redraw)
+        else:
+            self.__prepare_draw(force_redraw=force_redraw)
 
 
 
 
 class Mixer(ScrollFrame):
     def __init__(self, parent: TyefiScene, orientation: LayoutOrientation = LayoutOrientation.VERTICAL,
-                 channel_padding=0, channel_spacing=0):
+                channel_padding=0, channel_spacing=0):
         super().__init__(parent, 
-                         "mixer",
-                         show_scrollbar=False,
-                         scroll_dir=ScrollDir.BOTH,
-                        #  scroll_dir=ScrollDir.HORIZONTAL if orientation == LayoutOrientation.VERTICAL else ScrollDir.VERTICAL, 
-                         borderwidth=0,
-                         relief=ttk.RIDGE)
+                        "mixer",
+                        show_scrollbar=False,
+                        # scroll_dir=ScrollDir.BOTH,
+                        scroll_dir=ScrollDir.HORIZONTAL if orientation == LayoutOrientation.VERTICAL else ScrollDir.VERTICAL, 
+                        borderwidth=0,
+                        relief=ttk.RIDGE)
         self.__parent = parent
-        self.__log = LogWriter(source=self, name=f"{parent.log.name}.mixer")
+        # self.__log = LogWriter(source=self, name=f"{parent.log.name}.mixer")
         self.__channels: dict[str, MixerChannel] = {}
         self.__orientation = orientation
         self.__channel_padding = channel_padding
@@ -1281,16 +1319,16 @@ class Mixer(ScrollFrame):
     def channel_spacing(self):
         return self.__channel_spacing
 
-    @property
-    def log(self):
-        return self.__log if self.__log else self.__parent.log
+    # @property
+    # def log(self):
+    #     return self.__log if self.__log else self.__parent.log
     
-    def add_channel(self, channel: MixerChannel, params: MixerControlParams | list[MixerControlParams]):
+    def __add_channel(self, channel: MixerChannel, params: MixerControlParams | list[MixerControlParams], suppress_resize=False):
         if channel.mixer != self:
-            error(f"Channel {channel.name} does not belong to this mixer instance.")
+            self.log.error(f"Channel {channel.name} does not belong to this mixer instance.")
             return None
         elif channel.name in self.channels:
-            error(f"Channel {channel.name} is already added to this mixer.")
+            self.log.error(f"Channel {channel.name} is already added to this mixer.")
             return None
         else:
             self.channels[channel.name] = channel
@@ -1319,7 +1357,7 @@ class Mixer(ScrollFrame):
             elif ctrl_params.ctrl_type == MixerControlType.SPINBOX:
                 ctrl_sizes.append(100)
             else:
-                error(f"Unsupported MixerControlType: {ctrl_params.ctrl_type}")
+                self.log.error(f"Unsupported MixerControlType: {ctrl_params.ctrl_type}")
                 return None
             
         ictrl = 0
@@ -1347,7 +1385,7 @@ class Mixer(ScrollFrame):
                     ctrl_params = ctrl_params if isinstance(ctrl_params, MixerSliderParams) else MixerSliderParams(base_params=ctrl_params)
                     ctrl = MixerSlider(channel, ctrl_params)
                 elif ctrl_params.ctrl_type == MixerControlType.TOGGLE:
-                    pass
+                    ctrl = MixerToggle(channel, ctrl_params)
                 elif ctrl_params.ctrl_type == MixerControlType.OPTIONS:
                     ctrl_params = ctrl_params if isinstance(ctrl_params, MixerOptionsParams) else MixerOptionsParams(base_params=ctrl_params)
                     ctrl = MixerOptions(channel, ctrl_params)
@@ -1357,7 +1395,7 @@ class Mixer(ScrollFrame):
                     ctrl_params = ctrl_params if isinstance(ctrl_params, MixerSpinboxParams) else MixerSpinboxParams(base_params=ctrl_params)
                     ctrl = MixerSpinbox(channel, ctrl_params)
                 else:
-                    error(f"Unsupported MixerControlType: {ctrl_params.ctrl_type} for parameter {dsp_param_name}")
+                    self.log.error(f"Unsupported MixerControlType: {ctrl_params.ctrl_type} for parameter {dsp_param_name}")
 
                 if ctrl is not None:
                     self.setvar(ctrl.name, str(ctrl.value))
@@ -1380,7 +1418,8 @@ class Mixer(ScrollFrame):
         
         # info(f"new channel width={channel.winfo_width()}px")
         
-        self.resize()
+        if not suppress_resize:
+            self.resize()
         # self.resize(width=len(self.channels) * (MixerChannel.CH_SIZE + self.channel_spacing))
         # if self.orientation == LayoutOrientation.VERTICAL:
         #     channel.grid(row=0, column=ich, padx=self.channel_spacing, pady=0,
@@ -1395,26 +1434,29 @@ class Mixer(ScrollFrame):
 
         return channel
             
-    def create_channel(self, ch_params: MixerChannelParams, params: MixerControlParams | list[MixerControlParams]):
+    def create_channel(self, ch_params: MixerChannelParams, params: MixerControlParams | list[MixerControlParams], suppress_resize=False):
         if ch_params.name is None:
             ch_params.name = f"channel{len(self.__channels) + 1}"
 
         if isinstance(ch_params, EqMixerChannelParams):
-            channel = self.add_channel(EqMixerChannel(self, ch_params), params)
+            channel = self.__add_channel(EqMixerChannel(self, ch_params), params)
         else:
-            channel = self.add_channel(MixerChannel(self, ch_params), params)
+            channel = self.__add_channel(MixerChannel(self, ch_params), params)
 
         # self.layout_channels()
 
         return channel
         
-    def create_channels(self, ch_params: list[MixerChannelParams]):
+    def create_channels(self, ch_params: list[MixerChannelParams], suppress_resize=False):
         """Add multiple channels to the mixer."""
         channels: list[MixerChannel] = []
         for ch_param in ch_params:
-            channel = self.create_channel(ch_param, ch_param.ctrl_params)
+            channel = self.create_channel(ch_param, ch_param.ctrl_params, suppress_resize=True)
             if channel:
                 channels.append(channel)
+        
+        if not suppress_resize:
+            self.resize()
         
         return channels
     
@@ -1451,7 +1493,7 @@ class Mixer(ScrollFrame):
                                             sender=self, value=value, dsp_param=ctrl.dsp_param, source_ctrl=ctrl))
                 return True
             else:
-                warn(f"Failed to write DSP value {ctrl.value} to {ctrl.name}: {ex}")
+                self.log.warn(f"Failed to write DSP value {ctrl.value} to {ctrl.name}: {ex}")
                 
             return False
                 
@@ -1465,7 +1507,7 @@ class Mixer(ScrollFrame):
             #                                sender=self, value=value, dsp_param=param, source_ctrl=ctrl))
             return True
         except Exception as ex:
-            warn(f"Failed to write DSP value {ctrl.value} to {ctrl.name}: {ex}")
+            self.log.warn(f"Failed to write DSP value {ctrl.value} to {ctrl.name}: {ex}")
         return False
     
     

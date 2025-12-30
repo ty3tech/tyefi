@@ -582,13 +582,13 @@ class DspFilterChannel(DspModuleChannel):
         if self.__filter_type == DspFilterType.UNKNOWN:
             raise ValueError(f"Filter type is unknown for channel {self.name}. Cannot apply biquad.")
         elif self.filter_type == DspFilterType.PARAMETRIC:
-            self.__filter = ParametricEq(self.frequency1, self.db, self.q, **self.fields)
+            self.__filter = ParametricEq(self.frequency1, self.db, self.q, is_enabled=self.is_enabled, **self.fields)
         elif self.filter_type == DspFilterType.SHELVING:
             self.__shelf_type = DspShelvingFilterType(self.get_field_int("ShelvingType"))
             if self.shelf_type == DspShelvingFilterType.LOW_SHELF:
-                self.__filter = LowShelf(self.frequency1, self.db, self.slope, self.gain, **self.fields)
+                self.__filter = LowShelf(self.frequency1, self.db, self.slope, self.gain, is_enabled=self.is_enabled, **self.fields)
             elif self.shelf_type == DspShelvingFilterType.HIGH_SHELF:
-                self.__filter = HighShelf(self.frequency1, self.db, self.slope, self.gain, **self.fields)
+                self.__filter = HighShelf(self.frequency1, self.db, self.slope, self.gain, is_enabled=self.is_enabled, **self.fields)
             else:
                 error(f"Unsupported shelving type {self.shelf_type} for channel {self.name}. Cannot apply biquad.")
                 return
@@ -605,22 +605,22 @@ class DspFilterChannel(DspModuleChannel):
         elif self.filter_type == DspFilterType.ALL_PASS:
             pass
         elif self.filter_type == DspFilterType.PEAKING:
-            self.__filter = PeakingEq(self.frequency1, self.db, self.q, **self.fields)
+            self.__filter = PeakingEq(self.frequency1, self.db, self.q, is_enabled=self.is_enabled, **self.fields)
         elif self.filter_type == DspFilterType.NOTCH:
             pass
         elif self.filter_type == DspFilterType.CHEBYSHEV:
             self.__shelf_type = DspShelvingFilterType(self.fields.get("ChebyshevType"))
         elif self.filter_type == DspFilterType.VOLUME:
-            self.__filter = Volume(self.db, **self.fields)
+            self.__filter = Volume(self.db, is_enabled=self.is_enabled, **self.fields)
         else:
             error(f"Unsupported filter type {self.filter_type} for channel {self.name}. Cannot apply biquad.")
             return
         
         if self.filter_type == DspFilterType.GENERAL_HP_LP_BP_BS or self.filter_type == DspFilterType.BUTTERWORTH_BESSEL:
             if self.gen_type == DspGeneralFilterType.LOWPASS:
-                self.__filter = LowPass(self.frequency1, self.db, self.q, **self.fields)
+                self.__filter = LowPass(self.frequency1, self.db, self.q, is_enabled=self.is_enabled, **self.fields)
             elif self.gen_type == DspGeneralFilterType.HIGHPASS:
-                self.__filter = HighPass(self.frequency1, self.db, self.q, **self.fields)
+                self.__filter = HighPass(self.frequency1, self.db, self.q, is_enabled=self.is_enabled, **self.fields)
 
         self.__filter_name = DspFilterType.get_name(self.filter_type, self.gen_type, self.shelf_type)
         
@@ -660,8 +660,8 @@ class DspFilterChannel(DspModuleChannel):
         
         if self.__filter is None:
             self.__filter = GenericBiquad(self.__biquad.a0, self.__biquad.a1, self.__biquad.a2, 
-                                          self.__biquad.b0, self.__biquad.b1, self.__biquad.b2, 
-                                          fs=self.schema.sample_rate, **self.fields)
+                                        self.__biquad.b0, self.__biquad.b1, self.__biquad.b2, 
+                                        fs=self.schema.sample_rate, is_enabled=self.is_enabled, **self.fields)
 
         
     def apply_params(self, params: list[DspModuleParam]):

@@ -33,8 +33,8 @@ class ScrollDir(Enum):
 class LayoutOrientation(Enum):
     VERTICAL = "vertical"
     HORIZONTAL = "horizontal"
-
-
+    
+    
 class TyefiSettings:
     INITIAL_VOLUME = "initial_volume"
     REMEMBER_VOLUME = "remember_volume"
