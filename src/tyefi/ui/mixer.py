@@ -1050,6 +1050,10 @@ class EqMixerChannel(MixerChannel):
         name = ch_params.name if ch_params.name else f"EQ {self.filter_ch.channel_index + 1}"
         self.__show_response = ch_params.show_response if ch_params.show_response is not None else parent.ui.settings.show_eq_response
         
+        self.__hdr_frame: ttk.Frame = None
+        self.__hdr_dropdown: ttk.Combobox = None
+        self.__filter_response: EqFilterResponse = None
+        
         super().__init__(parent, ch_params)
         
         self.ui.settings.on_setting_changed.subscribe(self, self.__on_setting_changed)
@@ -1075,13 +1079,20 @@ class EqMixerChannel(MixerChannel):
         info(f"EQ MixerChannel[{self.name}] filter type changed to {self.__hdr_dropdown.get()}")
 
     def _create_header(self):
-        self.__hdr_frame = ttk.Frame(self.body)
-        self.__hdr_frame.grid(row=0, column=0, padx=0, pady=0, sticky="ew")
+        if self.__hdr_frame is None:
+            self.__hdr_frame = ttk.Frame(self.body)
+            self.__hdr_frame.grid(row=0, column=0, padx=0, pady=0, sticky="ew")
 
-        self.__hdr_dropdown = ttk.Combobox(self.__hdr_frame, values=DspFilterType._member_names_, state="readonly")
-        self.__hdr_dropdown.set(self.filter_ch.filter_type.name)
-        self.__hdr_dropdown.bind("<<ComboboxSelected>>", self.__on_filter_type_changed)
-        self.__hdr_dropdown.pack(side=TOP, fill=tk.X, expand=True, pady=0, padx=0)
+        if self.__hdr_dropdown is None:
+            self.__hdr_dropdown = ttk.Combobox(self.__hdr_frame, values=DspFilterType._member_names_, state="readonly")
+            self.__hdr_dropdown.set(self.filter_ch.filter_type.name)
+            self.__hdr_dropdown.bind("<<ComboboxSelected>>", self.__on_filter_type_changed)
+            self.__hdr_dropdown.pack(side=TOP, fill=tk.X, expand=True, pady=0, padx=0)
+        
+        if self.__filter_response is not None:
+            self.__filter_response.pack_forget()
+            self.__filter_response.destroy()
+            self.__filter_response = None
         
         if self.__show_response:
             # self.__hdr_frame = ttk.Frame(self)
@@ -1101,9 +1112,6 @@ class EqMixerChannel(MixerChannel):
             self.__filter_response = EqFilterResponse(self.__hdr_frame, self, sample_rate=self.ui.dspschema.sample_rate)
             self.__filter_response.pack(side=TOP, fill=tk.X, expand=True)
             # self.__filter_response.grid(row=1, column=0, padx=0, pady=0, ipadx=0, ipady=0, sticky="nsew")
-        else:
-            self.__filter_response = None
-            # super()._create_header()
             
     def update_value(self, ctrl: MixerControl):
         try:

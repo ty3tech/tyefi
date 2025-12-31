@@ -73,7 +73,11 @@ class LogsScene(TyefiScene):
         self.__tree_scroll = ttk.Scrollbar(self.__tree, orient=tk.VERTICAL, command=self.__tree.yview)
         self.__tree_scroll.pack(side=tk.RIGHT, fill=tk.Y)
 
-        self.scroll_gesture(self.__tree, yview=self.__tree.yview_scroll, scrollbar=self.__tree_scroll, use_delta_accum=True, delta_thresh=(10.0, 10.0))
+        self.add_gesture(ScrollGesture(
+            self.__tree, 
+            yview=self.__tree.yview_scroll, 
+            use_delta_accum=True, 
+            delta_thresh=(10.0, 10.0)))
 
         if len(self.__logs) > 0:
             for entry in self.__logs: 

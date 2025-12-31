@@ -31,7 +31,7 @@ class BackButton(ttk.Button):
 
 class ScrollFrame(TyefiWidget):
     def __init__(self, parent: "TyefiWidget | ttk.Widget", name: str=None, 
-                scroll_dir: ScrollDir = ScrollDir.VERTICAL, show_scrollbar=False, scroll_increment=2,
+                scroll_dir: ScrollDir = ScrollDir.VERTICAL, show_scrollbar=False, scroll_increment=1,
                 log: LogWriter = None, log_level=DEF_LOG_LEVEL, **kwargs):
         super().__init__(parent=parent, name=name, log=log, log_level=log_level, **kwargs) # create a frame (self)
 
@@ -74,8 +74,12 @@ class ScrollFrame(TyefiWidget):
         #perform an initial stretch on render, otherwise the scroll region has a tiny border until the first resize
         self.__gesture = ScrollGesture(
             self.canvas, 
-            yview=self.canvas.yview_scroll if scroll_dir.is_vertical else None,
-            xview=self.canvas.xview_scroll if scroll_dir.is_horizontal else None,
+            yview_scroll=self.canvas.yview_scroll if scroll_dir.is_vertical else None,
+            xview_scroll=self.canvas.xview_scroll if scroll_dir.is_horizontal else None,
+            bbox = self.__viewport_bbox,
+            get_width=self.viewport.winfo_reqwidth,
+            get_height=self.viewport.winfo_reqheight,
+            scroll_dir=scroll_dir,
             use_delta_accum=False,
             # velocity_magnitude=(1.0, 1.0),
             sensitivity=(1.0, 1.0),
@@ -86,6 +90,9 @@ class ScrollFrame(TyefiWidget):
     @property
     def body(self):
         return self.viewport
+    
+    def __viewport_bbox(self):
+        return (self.viewport.winfo_rootx(), self.viewport.winfo_rooty(), self.viewport.winfo_reqwidth(), self.viewport.winfo_reqheight())
 
     def resize(self, width=None, height=None):
         if width is None and height is None:

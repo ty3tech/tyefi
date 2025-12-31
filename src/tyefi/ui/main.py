@@ -259,11 +259,15 @@ class TyefiScene(TyefiWidget):
     def _on_activated(self):
         """Called when the scene is activated."""
         self.log.info(f"Scene {self.name} activated.")
+        for gesture in self.__gestures:
+            gesture.enable()
         self.__events.emit(TyefiScene.Events.ACTIVATED, source=self)
 
     def _on_deactivated(self):
         """Called when the scene is deactivated."""
         self.log.info(f"Scene {self.name} deactivated.")
+        for gesture in self.__gestures:
+            gesture.disable()
         self.__events.emit(TyefiScene.Events.DEACTIVATED, source=self)
 
     def _on_destroyed(self):
@@ -271,30 +275,6 @@ class TyefiScene(TyefiWidget):
         self.log.info(f"Scene {self.name} destroyed.")
         self.__events.emit(TyefiScene.Events.DESTROYED, source=self)
         
-    def __begin_gesture(self, gesture: Gesture, e: tk.Event):
-        if gesture is not None:
-            gesture.begin(e)
-            self.log.info(f"Gesture[{gesture.widget}] begin: x={e.x}, y={e.y}, xroot={e.x_root}, yroot={e.y_root}")
-            return "break"
-
-    def __move_gesture(self, gesture: Gesture, e: tk.Event):
-        if gesture is not None:
-            delta = gesture.move(e)
-            self.log.info(f"Gesture[{gesture.widget}] update: x={e.x}, y={e.y}, xroot={e.x_root}, yroot={e.y_root}, delta_x={delta[0]}, delta_y={delta[1]}")
-            # if gesture.delta_accum[1] > 5:
-            #     self.__tree.yview_scroll(-1, "units")
-            #     gesture.clear_delta_accum()
-            # elif gesture.delta_accum[1] < -5:
-            #     self.__tree.yview_scroll(1, "units")
-            #     gesture.clear_delta_accum()
-            return "break"
-
-    def __end_gesture(self, gesture: Gesture, e: tk.Event):
-        if gesture is not None:
-            gesture.end(e)
-            self.log.info(f"Gesture[{gesture.widget}] end: x={e.x}, y={e.y}, xroot={e.x_root}, yroot={e.y_root}")
-            return "break"
-
     def add_gesture(self, gesture: Gesture):
         if not gesture in self.__gestures:
             self.__gestures.append(gesture)
@@ -322,7 +302,7 @@ class TyefiScene(TyefiWidget):
                     use_delta_accum=False, 
                     delta_thresh=(1.0, 1.0), 
                     scroll_unit="units"):
-        self.add_gesture(ScrollGesture(widget, scroll_dir=scroll_dir, yview=yview, xview=xview, 
+        self.add_gesture(ScrollGesture(widget, scroll_dir=scroll_dir, yview_scroll=yview, xview_scroll=xview, 
                                         sensitivity=sensitivity, velocity_decay=velocity_decay, 
                                         velocity_magnitude=velocity_magnitude, use_delta_accum=use_delta_accum, 
                                         delta_thresh=delta_thresh, scroll_unit=scroll_unit))
@@ -331,9 +311,9 @@ class TyefiScene(TyefiWidget):
 
 class TyefiSceneContainer(TyefiScene):
     def __init__(self, name: str, ui: "TyefiUI", parent_scene: TyefiScene=None, root=None, subscribed_events: list[TyefiEvents]=None, 
-                 icon_name: str=None, icon: ttk.PhotoImage=None):
+                icon_name: str=None, icon: ttk.PhotoImage=None):
         super().__init__(name, ui, parent_scene=parent_scene, root=root, subscribed_events=subscribed_events, 
-                         icon_name=icon_name, icon=icon)
+                        icon_name=icon_name, icon=icon)
 
     @property
     def child_scenes(self) -> dict[str, TyefiScene]:
