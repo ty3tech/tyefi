@@ -1,7 +1,7 @@
 /*
  * File:           C:\src\tyefi\dsp\projects\output\tyefi_IC_1_REG.h
  *
- * Created:        Tuesday, December 2, 2025 1:35:29 PM
+ * Created:        Friday, January 2, 2026 2:52:39 PM
  * Description:    tyefi:IC 1 control register definitions.
  *
  * This software is distributed in the hope that it will be useful,
@@ -14,7 +14,7 @@
  * are intended for resale to audio product end users. This software
  * may not be distributed whole or in any part to third parties.
  *
- * Copyright ©2025 Analog Devices, Inc. All rights reserved.
+ * Copyright ©2026 Analog Devices, Inc. All rights reserved.
  */
 #ifndef __TYEFI_IC_1_REG_H__
 #define __TYEFI_IC_1_REG_H__
