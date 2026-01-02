@@ -227,7 +227,7 @@
             <Algorithm name="SWRegReadOutS300Alg1" friendlyname="SW Interface Output " cell="Interface Write1 " location="{X=-137, Y=146.4445} " Growth="0 " GrowthB="0">
                 <Link pin="I_C131_A0_P1_in" dir="in" link="Link73" />
             </Algorithm>
-            <Algorithm name="EQS300MultiS7" friendlyname="Multi-Channel - Single Precision " cell="master_eq.spdif2_eq_6 " location="{X=306, Y=190} " Growth="16 " GrowthB="2">
+            <Algorithm name="EQS300MultiS7" friendlyname="Multi-Channel - Single Precision " cell="master_eq.master_eq " location="{X=306, Y=190} " Growth="16 " GrowthB="2">
                 <Link pin="I_C401_A0_P1_in" dir="in" link="Link98" />
                 <Link pin="I_C401_A0_P3_in" dir="in" link="Link99" />
                 <Link pin="O_C401_A0_P2_out" dir="out" link="Link84" />
@@ -271,7 +271,7 @@
                 <Link pin="I_C942_A0_P2_in" dir="in" link="Link4" />
                 <Link pin="O_C942_A0_P3_out" dir="out" link="Link86" />
             </Algorithm>
-            <Algorithm name="EQS300MultiS6" friendlyname="Multi-Channel - Single Precision " cell="room_compensation.spdif2_eq_5 " location="{X=88, Y=259} " Growth="16 " GrowthB="2">
+            <Algorithm name="EQS300MultiS6" friendlyname="Multi-Channel - Single Precision " cell="room_compensation.room_comp_eq " location="{X=88, Y=259} " Growth="16 " GrowthB="2">
                 <Link pin="I_C378_A0_P1_in" dir="in" link="Link86" />
                 <Link pin="I_C378_A0_P3_in" dir="in" link="Link87" />
                 <Link pin="O_C378_A0_P2_out" dir="out" link="Link78" />
@@ -363,7 +363,7 @@
                 <Link pin="I_C274_A0_P1_in" dir="in" link="Link105" />
                 <Link pin="O_C274_A0_P2_out" dir="out" link="Link28" />
             </Algorithm>
-            <Algorithm name="EQS300MultiS2" friendlyname="Multi-Channel - Single Precision " cell="spdif_eq.spdif2_eq_2 " location="{X=1092, Y=111} " Growth="16 " GrowthB="1">
+            <Algorithm name="EQS300MultiS2" friendlyname="Multi-Channel - Single Precision " cell="spdif_eq.spdif1_eq " location="{X=1092, Y=111} " Growth="16 " GrowthB="1">
                 <Link pin="I_C16_A0_P1_in" dir="in" link="Link0" />
                 <Link pin="O_C16_A0_P2_out" dir="out" link="Link77" />
             </Algorithm>
@@ -371,13 +371,13 @@
                 <Link pin="I_C77_A0_P1_in" dir="in" link="Link1" />
                 <Link pin="O_C77_A0_P2_out" dir="out" link="Link75" />
             </Algorithm>
-            <Algorithm name="EQS300MultiS3" friendlyname="Multi-Channel - Single Precision " cell="speaker_eq.spdif2_eq_3 " location="{X=1088, Y=206} " Growth="16 " GrowthB="2">
+            <Algorithm name="EQS300MultiS3" friendlyname="Multi-Channel - Single Precision " cell="speaker_eq.speaker12_eq " location="{X=1088, Y=206} " Growth="16 " GrowthB="2">
                 <Link pin="I_C258_A0_P1_in" dir="in" link="Link25" />
                 <Link pin="I_C258_A0_P3_in" dir="in" link="Link26" />
                 <Link pin="O_C258_A0_P2_out" dir="out" link="Link106" />
                 <Link pin="O_C258_A0_P4_out" dir="out" link="Link107" />
             </Algorithm>
-            <Algorithm name="EQS300MultiS5" friendlyname="Multi-Channel - Single Precision " cell="speaker_eq.spdif2_eq_4 " location="{X=1087, Y=313} " Growth="16 " GrowthB="2">
+            <Algorithm name="EQS300MultiS5" friendlyname="Multi-Channel - Single Precision " cell="speaker_eq.speaker34_eq " location="{X=1087, Y=313} " Growth="16 " GrowthB="2">
                 <Link pin="I_C325_A0_P1_in" dir="in" link="Link27" />
                 <Link pin="I_C325_A0_P3_in" dir="in" link="Link28" />
                 <Link pin="O_C325_A0_P2_out" dir="out" link="Link108" />

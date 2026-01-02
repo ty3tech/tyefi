@@ -1476,7 +1476,7 @@
             </Algorithm>
         </Module>
         <Module>
-            <CellName>spdif_eq.spdif2_eq_2</CellName>
+            <CellName>spdif_eq.spdif1_eq</CellName>
             <Algorithm>
                 <AlgoName>ALG0</AlgoName>
                 <DetailedName>EQS300MultiS2</DetailedName>
@@ -2677,7 +2677,7 @@
             </Algorithm>
         </Module>
         <Module>
-            <CellName>room_compensation.spdif2_eq_5</CellName>
+            <CellName>room_compensation.room_comp_eq</CellName>
             <Algorithm>
                 <AlgoName>ALG0</AlgoName>
                 <DetailedName>EQS300MultiS6</DetailedName>
@@ -3325,7 +3325,7 @@
             </Algorithm>
         </Module>
         <Module>
-            <CellName>master_eq.spdif2_eq_6</CellName>
+            <CellName>master_eq.master_eq</CellName>
             <Algorithm>
                 <AlgoName>ALG0</AlgoName>
                 <DetailedName>EQS300MultiS7</DetailedName>
@@ -4116,7 +4116,7 @@
             </Algorithm>
         </Module>
         <Module>
-            <CellName>speaker_eq.spdif2_eq_3</CellName>
+            <CellName>speaker_eq.speaker12_eq</CellName>
             <Algorithm>
                 <AlgoName>ALG0</AlgoName>
                 <DetailedName>EQS300MultiS3</DetailedName>
@@ -4764,7 +4764,7 @@
             </Algorithm>
         </Module>
         <Module>
-            <CellName>speaker_eq.spdif2_eq_4</CellName>
+            <CellName>speaker_eq.speaker34_eq</CellName>
             <Algorithm>
                 <AlgoName>ALG0</AlgoName>
                 <DetailedName>EQS300MultiS5</DetailedName>
