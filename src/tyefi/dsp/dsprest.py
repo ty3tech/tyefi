@@ -55,6 +55,7 @@ class WriteResponse:
         self.values = response.get("values")
         self.status = response.get("status")
         self.success = self.status == "success" if self.status else False
+        self.error = response.get("error", None)
 
     def __repr__(self):
         return f"WriteMemoryResponse(address={self.address}, values={self.values}, status='{self.status}')"
@@ -400,6 +401,10 @@ class DspRest:
             return None
         
         response = self.post("dspprofile", data={"file": profile_file.absolute})
+        return response
+
+    def get_checksum(self):
+        response = self.get("checksum")
         return response
 
     def get_filters(self, use_current_profile=True, target_checksum: str=None):

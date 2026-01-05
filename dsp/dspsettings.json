@@ -1,0 +1,21 @@
+{
+  "F41F2942D5B5BF1A5AA18B1C72900EB7203E1D62": {
+    "filters": {
+      "0x197_0": {
+        "address": "0x197",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 4093,
+          "db": 7.0,
+          "q": 1.0
+        },
+        "timestamp": 1767615093.2215006,
+        "bypassed": false
+      }
+    },
+    "memory": {}
+  }
+}

@@ -77,13 +77,6 @@ class MixerUnit(Enum):
             return MixerUnit.NONE
 
 
-
-class DspParamRef:
-    def __init__(self, module_name: str, param_name: str, max_results = None):
-        self.module_name = module_name
-        self.param_name = param_name
-        self.max_results = max_results
-
         
 class MeterParams(Params):
     def __init__(self,
@@ -119,7 +112,7 @@ class ScaleParams(Params):
     def __init__(self,
             bootstyle=None, class_: str = None, command: str | Callable = None,
             cursor = None, from_: float = 0, length = None, name: str = None,
-            orient: Literal['horizontal', 'vertical'] = "vertical", state: str = None,
+            orient: LayoutOrientation = None, state: str = None,
             style: str = None, takefocus=None, to: float = 1, value: float = 0,
             variable: ttk.IntVar | ttk.DoubleVar = None, **kwargs):
         super().__init__(**kwargs)
@@ -143,7 +136,8 @@ class MixerControlParams(Params):
     def __init__(self, ctrl_type: MixerControlType = MixerControlType.UNKNOWN, name: str = None, names: list[str]=None, dsp_param: DspModuleParam | DspParamRef = None,
                 param_type: MixerParamType = MixerParamType.GENERIC, size: int = None, curve: MixerCurve = MixerCurve.LIN, on_change: callable = None, 
                 bootstyle: str = DEFAULT, get_param_value: callable = None, value=None, unit: MixerUnit = MixerUnit.NONE, frame_params: dict = None, 
-                auto_pack=False, pack_params: dict = None, use_dsp_param_value = True, ctrl_index: int = -1, log: LogWriter = None, label: str=None, show_field_label=True, **kwargs):
+                auto_pack=False, pack_params: dict = None, use_dsp_param_value = True, ctrl_index: int = -1, log: LogWriter = None, label: str=None, 
+                show_field_label=True, is_visible: bool | Callable[[], bool]=True, **kwargs):
         self.ctrl_type = ctrl_type
         self.dsp_param = dsp_param
         self.param_type = param_type
@@ -164,6 +158,7 @@ class MixerControlParams(Params):
         self.log = log
         self.label = label
         self.show_field_label = show_field_label
+        self.is_visible = is_visible
         self.kwargs = kwargs
 
         if kwargs is not None and len(kwargs) > 0:
@@ -200,6 +195,14 @@ class MixerControl(tk.Frame):
         self.__unit = params.unit
         self.__auto_pack = params.auto_pack
         self.__label = params.label if params.label else params.name
+        if isinstance(params.is_visible, bool):
+            self.__is_visible = params.is_visible
+            self.__is_visible_callback = None
+        else:
+            self.__is_visible_callback = params.is_visible
+            self.__is_visible = self.__is_visible_callback()
+            
+        self.__on_visible_changed = Event("on_visible_changed")
 
         if self.ctrl_index is not None:
             if params.names is not None and len(params.names) > self.ctrl_index:
@@ -226,11 +229,11 @@ class MixerControl(tk.Frame):
         self.__ctrl = MixerControlRef(channel, self.name, self.ctrl_type, self)
         self.__log = params.log
 
-        if self.auto_pack:
-            if self.orientation == LayoutOrientation.VERTICAL:
-                self.pack(side=LEFT, fill=Y, padx=0, pady=0, **(params.pack_params if params.pack_params else {}))
-            else:
-                self.pack(side=TOP, fill=X, padx=0, pady=0, **(params.pack_params if params.pack_params else {}))
+        # if self.is_visible and self.auto_pack:
+        #     if self.orientation == LayoutOrientation.VERTICAL:
+        #         self.pack(side=LEFT, fill=Y, padx=0, pady=0, **(params.pack_params if params.pack_params else {}))
+        #     else:
+        #         self.pack(side=TOP, fill=X, padx=0, pady=0, **(params.pack_params if params.pack_params else {}))
 
         if params.get_param_value:
             self._value = params.get_param_value(use_dsp_param_value=params.use_dsp_param_value)
@@ -243,8 +246,13 @@ class MixerControl(tk.Frame):
             if dsp_param is not None:
                 self.__dsp_param = dsp_param
             else:
-                warn(f"Failed to find DSP parameter {self.dsp_param.module_name}.{self.dsp_param.param_name}, defaulting to 0.")   
+                self.log.warn(f"Failed to find DSP parameter {self.dsp_param.module_name}.{self.dsp_param.param_name}, defaulting to 0.")   
                 self.__dsp_param = None 
+                
+        if self.dsp_param is not None:
+            # restore any saved params from the active dsp profile
+            if self.dsp_profile.update_dsp_param(self.dsp_param):
+                self.log.info(f"MixerControl[{self.name}]: Restored DSP param {self.dsp_param.name} value={self.dsp_param.value} from profile {self.dsp_profile.name}")
         
         if self._value is None and self.dsp_param is not None:
             if params.use_dsp_param_value:
@@ -254,7 +262,7 @@ class MixerControl(tk.Frame):
                 if value is not None:
                     self._value = value
                 else:
-                    warn(f"Failed to read initial value for {self.dsp_param.name}, defaulting to 0.")
+                    self.log.warn(f"Failed to read initial value for {self.dsp_param.name}, defaulting to 0.")
                     self._value = 0
 
         if self._value is None:
@@ -268,9 +276,9 @@ class MixerControl(tk.Frame):
                 self._value = bool(self._value)
 
             if self.dsp_param is not None:
-                info(f"MixerControl[{self.name}]: DSP_PARAM[{self.dsp_param.name}]={self._value}")
+                self.log.info(f"MixerControl[{self.name}]: DSP_PARAM[{self.dsp_param.name}]={self._value}")
             else:
-                info(f"MixerControl[{self.name}]={self._value}")
+                self.log.info(f"MixerControl[{self.name}]={self._value}")
                 
         if self.ctrl_type == MixerControlType.KNOB:
             # Knob uses the amountusedvar from the Meter widget for its value_var
@@ -350,6 +358,36 @@ class MixerControl(tk.Frame):
     def log(self):
         return self.__log if self.__log else self.parent.log
     
+    def __change_visibility(self, is_visible: bool):
+        """Change the visibility of the control."""
+        if is_visible == self.__is_visible:
+            return
+        self.__is_visible = is_visible
+        if self.on_visible_changed.has_subscribers:
+            self.on_visible_changed.emit(source=self, old_value=not self.__is_visible, new_value=self.__is_visible)
+        else:
+            if is_visible:
+                self.pack()
+            else:
+                self.pack_forget()
+    
+    @property
+    def is_visible(self):
+        if self.__is_visible_callback is not None:
+            return self.__is_visible_callback()
+        else:
+            return self.__is_visible
+    @is_visible.setter
+    def is_visible(self, value: bool):
+        if isinstance(self.__is_visible, bool):
+            self.__change_visibility(value)
+        else:
+            raise ValueError("Cannot set is_visible when it is a callable.")
+            
+    @property
+    def on_visible_changed(self):
+        return self.__on_visible_changed
+    
     @property
     def dsp_param(self):
         return self.__dsp_param
@@ -389,7 +427,7 @@ class MixerControl(tk.Frame):
         elif self.unit == MixerUnit.NONE:
             return f"{self.value:.2f}"
         else:
-            warn(f"MixerSlider {self.name}: Unsupported unit {self.unit} for value text formatting.")
+            self.log.warn(f"MixerSlider {self.name}: Unsupported unit {self.unit} for value text formatting.")
             return f"{self.value:.2f}"
     
     @property
@@ -407,6 +445,10 @@ class MixerControl(tk.Frame):
     @property
     def dsprest(self):
         return self.ui.dsprest
+    
+    @property
+    def dsp_profile(self):
+        return self.ui.dsp_profile
     
     @property
     def unit(self):
@@ -428,11 +470,11 @@ class MixerControl(tk.Frame):
             new_value = self._get_value_var()
             
             if new_value is None:
-                warn(f"Option[{self.name}] new value is None, skipping update.")
+                self.log.warn(f"Option[{self.name}] new value is None, skipping update.")
                 return True
             
             if new_value == self.value:
-                info(f"Option[{self.name}] value {new_value} unchanged, skipping update.")
+                self.log.info(f"Option[{self.name}] value {new_value} unchanged, skipping update.")
                 return True
         
             self._value = new_value
@@ -440,16 +482,26 @@ class MixerControl(tk.Frame):
         self.log.info(f"Option[{self.name}] changed to {self.value}.")
 
         result = False
-        if self.on_change_handler:
+        if self.on_change_handler is not None and self.on_change_handler != self.__on_value_changed:
             result = self.on_change_handler(self)
             
         if not result:
             try:
                 if self.on_change_handler:
-                    info(f"MixerControl [{self.name}] update not handled by on_change_handler, writing to DSP.")
-                self.mixer.update_value(self)
+                    self.log.info(f"MixerControl [{self.name}] update not handled by on_change_handler, writing to DSP.")
+                if self.mixer.update_value(self):
+                    self.log.info(f"MixerControl [{self.name}] updated DSP successfully.")
+                    
+                    if self.__is_visible_callback is not None:
+                        # re-evaluate visibility
+                        old_visibility = self.__is_visible
+                        
+                        if old_visibility != self.is_visible:
+                            self.__change_visibility(self.is_visible)
+                else:
+                    self.log.warn(f"MixerControl [{self.name}] failed to update DSP.")
             except Exception as ex:
-                warn(f"Failed to write DSP value {new_value} to {self.dsp_param.name}: {ex}")
+                self.log.warn(f"Failed to write DSP value {new_value} to {self.dsp_param.name}: {ex}")
     
     def get_dsp_param_value(self, use_dsp_param_value=False, read_from_dsp=False):
         value = None
@@ -471,7 +523,9 @@ class MixerControl(tk.Frame):
                 value = 1.0 if value else 0.0
         
         return value
+    
 
+    
 
 def get_one(*args):
     """Get the first non-None argument."""
@@ -555,13 +609,13 @@ class MixerSpinbox(MixerControl):
             val = float(val_str)
             return val
         except Exception as ex:
-            warn(f"Failed to parse Spinbox value '{val_str}' as float: {ex}")
+            self.log.warn(f"Failed to parse Spinbox value '{val_str}' as float: {ex}")
             return None
         
     def __modify_value(self, amount: float):
         current_value = self._get_value_var()
         if current_value is None:
-            warn(f"Spinbox[{self.name}] current value is invalid, cannot modify.")
+            self.log.warn(f"Spinbox[{self.name}] current value is invalid, cannot modify.")
             return
         
         new_value = current_value + amount
@@ -679,7 +733,7 @@ class MixerOptions(MixerControl):
 
 class MixerSliderParams(MixerControlParams):
     def __init__(self, base_params: MixerControlParams = MixerControlParams(ctrl_type=MixerControlType.SLIDER, size="MixerSlider.DEFAULT_SIZE"), 
-                 increase_dir_up=True, show_header_label=True, header_text: str=None, scale_params: ScaleParams = ScaleParams()):
+                increase_dir_up=True, show_header_label=True, header_text: str=None, scale_params: ScaleParams = ScaleParams()):
         base_params.ctrl_type = MixerControlType.SLIDER
         super().__init__(**base_params.__dict__)
         self.increase_dir_up = increase_dir_up
@@ -754,7 +808,7 @@ class MixerSlider(MixerControl):
         # scale_params.set("bootstyle", bootstyle)
         # scale_params.rem("bootstyle")
         scale_params.set("length", self.size)
-        scale_params.set("orient", tk.VERTICAL if self.orientation == LayoutOrientation.VERTICAL else tk.HORIZONTAL)
+        scale_params.set("orient", self.orientation)
         # scale_params.set("from_", 0.0)
         # scale_params.set("to", 1.0)
         scale_params.set("to", 1.0 if self.__increase_dir_up else 0)
@@ -765,8 +819,7 @@ class MixerSlider(MixerControl):
 
         self.__scale = TyefiScale(master=self, **scale_params.__dict__)
         self.__scale.set(init_value)
-        self.__scale.pack(side=ttk.TOP)
-        
+        self.__scale.pack(side=ttk.TOP, **(params.pack_params if params.pack_params else {}))
         
         self.__val_label = ttk.Label(master=self, text=self.value_text)
         self.__val_label.pack(side=ttk.TOP, pady=10)
@@ -780,7 +833,7 @@ class MixerSlider(MixerControl):
         
     def __on_scale_click(self, *args, **kwargs):
         if MixerSlider.ACTIVE_SLIDER is not None:
-            warn(f"Slider[{self.name}] click event but ACTIVE_SLIDER is {MixerSlider.ACTIVE_SLIDER.name}")
+            self.log.warn(f"Slider[{self.name}] click event but ACTIVE_SLIDER is {MixerSlider.ACTIVE_SLIDER.name}")
         
         MixerSlider.ACTIVE_SLIDER = self
         self.log.info(f"Slider[{self.name}] clicked")
@@ -789,7 +842,7 @@ class MixerSlider(MixerControl):
         if MixerSlider.ACTIVE_SLIDER == self:
             MixerSlider.ACTIVE_SLIDER = None
         else:
-            warn(f"Slider[{self.name}] release event but ACTIVE_SLIDER is {MixerSlider.ACTIVE_SLIDER.name if MixerSlider.ACTIVE_SLIDER else 'None'}")
+            self.log.warn(f"Slider[{self.name}] release event but ACTIVE_SLIDER is {MixerSlider.ACTIVE_SLIDER.name if MixerSlider.ACTIVE_SLIDER else 'None'}")
         self.log.info(f"Slider[{self.name}] released")
 
     def _on_value_changed(self, *args, **kwargs):
@@ -798,7 +851,7 @@ class MixerSlider(MixerControl):
             new_value = 1.0 - slider.__scale.get() if slider.increase_dir_up else slider.__scale.get()
 
             if new_value == slider.value:
-                info(f"Slider[{slider.name}] value {new_value} unchanged, skipping update.")
+                self.log.info(f"Slider[{slider.name}] value {new_value} unchanged, skipping update.")
                 return True
             
             slider._value = new_value
@@ -812,7 +865,7 @@ class MixerSlider(MixerControl):
             
             # return True
         else:
-            warn("no MixerSlider.ACTIVE_SLIDER set during on_change event")
+            self.log.warn("no MixerSlider.ACTIVE_SLIDER set during on_change event")
     
     def get_style_name(self):
         return "mixer_slider"
@@ -857,16 +910,24 @@ class MixerControlRef:
         elif isinstance(self.__ctrl_inst, MixerOptions):
             return self.__ctrl_inst.value
         else:
-            error(f"Unsupported control instance type: {type(self.__ctrl_inst)}")
+            self.parent.log.error(f"Unsupported control instance type: {type(self.__ctrl_inst)}")
             return None
 
 
 
 
+class MixerLayoutModes(Enum):
+    GRID = 0,
+    PACK = 1,
+    DEFAULT = 0,
+
+
+
 class MixerChannelParams(Params):
     def __init__(self, name: str, ctrl_orient: LayoutOrientation=None, header_bg: str = None, 
-                 body_bg: str = None, ctrl_spacing=0, ctrl_padding=0, dsp_ch: DspModuleChannel=None,
-                 scrollable=False, ctrl_params: MixerControlParams | list[MixerControlParams] = None):
+                body_bg: str = None, ctrl_spacing=0, ctrl_padding=0, dsp_ch: DspModuleChannel=None,
+                scrollable=False, layout_mode=MixerLayoutModes.DEFAULT, size: int = None,
+                ctrl_params: MixerControlParams | list[MixerControlParams] = None):
         super().__init__()
         self.name = name
         self.ctrl_orient = ctrl_orient
@@ -877,6 +938,8 @@ class MixerChannelParams(Params):
         self.dsp_ch = dsp_ch
         self.scrollable = scrollable
         self.ctrl_params = ctrl_params
+        self.layout_mode = layout_mode
+        self.size = size
 
 
 
@@ -895,13 +958,14 @@ class MixerChannel(TyefiWidget):
         self.__ctrl_padding = ch_params.ctrl_padding
         self.__ctrl_params = ch_params.ctrl_params
         self.__dsp_ch = ch_params.dsp_ch
+        self.__layout_mode = ch_params.layout_mode
         
         if self.ctrl_orient is None:
             self.__ctrl_orient = self.orientation
         
         scroll_dir = ScrollDir.NONE
-        width = MixerChannel.CH_SIZE if self.orientation == LayoutOrientation.VERTICAL else None
-        height = None if self.orientation == LayoutOrientation.VERTICAL else MixerChannel.CH_SIZE
+        width = ch_params.size if ch_params.size is not None else (MixerChannel.CH_SIZE if self.orientation == LayoutOrientation.VERTICAL else None)
+        height = None if self.orientation == LayoutOrientation.VERTICAL else ch_params.size if ch_params.size is not None else MixerChannel.CH_SIZE
 
         # if ch_params.scrollable:
         #     if self.orientation == LayoutOrientation.VERTICAL:
@@ -915,10 +979,9 @@ class MixerChannel(TyefiWidget):
 
         # super().__init__(parent.body, name=ch_params.name, bg=ch_params.body_bg, show_scrollbar=False,
         #                 width=width, height=height, scroll_dir=scroll_dir, borderwidth=2, relief=ttk.RIDGE)
-
         
-        super().__init__(parent.body, name=ch_params.name, bg=ch_params.body_bg, width=width, borderwidth=2, relief=ttk.RIDGE)
-
+        super().__init__(parent.body, name=ch_params.name, bg=ch_params.body_bg, 
+                        width=width, height=height, borderwidth=2, relief=ttk.RIDGE)
         self._create_header()
         
     @property
@@ -944,6 +1007,10 @@ class MixerChannel(TyefiWidget):
     @property
     def schema(self):
         return self.mixer.dspschema
+    
+    @property
+    def dsp_profile(self):
+        return self.ui.dsp_profile
     
     @property
     def dsprest(self):
@@ -981,10 +1048,14 @@ class MixerChannel(TyefiWidget):
     def controls(self):
         return self.__ctrls
     
-    def add_control(self, ctrl: MixerControl):
+    @property
+    def layout_mode(self):
+        return self.__layout_mode
+    
+    def add_control(self, ctrl: MixerControl, params: MixerControlParams):
         self.__ctrls.append(ctrl)
         
-        if not ctrl.auto_pack:
+        if self.layout_mode == MixerLayoutModes.GRID:
             if self.ctrl_orient == LayoutOrientation.VERTICAL:
                 ictrl = len(self.__ctrls) # +1 for the header label row (starting at ix 1)
                 ctrl.grid(row=ictrl, column=0, pady=self.ctrl_spacing, padx=0,
@@ -996,19 +1067,46 @@ class MixerChannel(TyefiWidget):
                             ipady=self.ctrl_padding, sticky="nsew")
                 self.grid_columnconfigure(ictrl, weight=1)
                 self.__hdr_label.grid_configure(columnspan=ictrl + 1)
+        elif self.layout_mode == MixerLayoutModes.PACK:
+            if self.orientation == LayoutOrientation.VERTICAL:
+                ctrl.pack(side=LEFT, fill=Y, padx=0, pady=0, **(params.pack_params if params.pack_params else {}))
+            else:
+                ctrl.pack(side=TOP, fill=X, padx=0, pady=0, **(params.pack_params if params.pack_params else {}))
+        else:
+            self.log.error(f"MixerChannel[{self.name}] unknown layout mode {self.layout_mode} during finish_init visibility check.")                
 
     def _create_header(self):
         self.__hdr_label = ttk.Label(self.body, text=self.name, borderwidth=1, background=self.__header_bg, anchor=CENTER, font=("Helvetica", 14, "bold"), bootstyle="inverse-secondary")
         # self.__hdr_label.pack(side=TOP, fill=X, ipady=5)
 
-        if self.orientation == LayoutOrientation.VERTICAL:
-            self.__hdr_label.grid(row=0, column=0, padx=0, ipady=5, sticky="new")
-            self.grid_rowconfigure(0, weight=1)
-            self.grid_columnconfigure(0, weight=1)
+        if self.layout_mode == MixerLayoutModes.GRID:
+            if self.orientation == LayoutOrientation.VERTICAL:
+                self.__hdr_label.grid(row=0, column=0, padx=0, ipady=5, sticky="new")
+                self.grid_rowconfigure(0, weight=1)
+                self.grid_columnconfigure(0, weight=1)
+            else:
+                self.__hdr_label.grid(row=0, column=0, padx=0, ipadx=5, sticky="nsw")
+                self.grid_rowconfigure(0, weight=1)
+                self.grid_columnconfigure(0, weight=1)
+        elif self.layout_mode == MixerLayoutModes.PACK:
+            if self.orientation == LayoutOrientation.VERTICAL:
+                self.__hdr_label.pack(side=TOP, fill=X, ipady=5)
+            else:
+                self.__hdr_label.pack(side=LEFT, fill=Y, ipadx=5)
         else:
-            self.__hdr_label.grid(row=0, column=0, padx=0, ipadx=5, sticky="nsw")
-            self.grid_rowconfigure(0, weight=1)
-            self.grid_columnconfigure(0, weight=1)
+            self.log.error(f"MixerChannel[{self.name}] unknown layout mode {self.layout_mode} during header creation.")
+            
+    def finish_init(self):
+        # remove any controls that are not visible only after placing them in the layout
+        # where they would normally go, so that the layout is correct when they are made visible again
+        for ctrl in self.__ctrls:
+            if not ctrl.is_visible:
+                if self.layout_mode == MixerLayoutModes.GRID:
+                    ctrl.grid_remove()
+                elif self.layout_mode == MixerLayoutModes.PACK:
+                    ctrl.pack_forget()
+                else:
+                    self.log.error(f"MixerChannel[{self.name}] unknown layout mode {self.layout_mode} during finish_init visibility check.")                
     
     def update_value(self, ctrl: MixerControl):
         value = None
@@ -1017,14 +1115,16 @@ class MixerChannel(TyefiWidget):
             param = ctrl.dsp_param
             value = ctrl.get_dsp_param_value()
             
-            info(f"[{ctrl.name}] update triggered, writing new value: {value} to DSP.")
-            self.dsprest.write_memory(param.address, value)
+            self.log.info(f"[{ctrl.name}] update triggered, writing new value: {value} to DSP.")
+            # self.dsprest.write_memory(param.address, value)
+            self.dsp_profile.set_param(param.full_name, value)
+            self.dsp_profile.update_dsp_param(param)
             self.setvar(ctrl.name, value)
-            self.event_emit(TyefiEventArgs(TyefiEventClient.UI, TyefiEvents.DSP_PARAM_CHANGED, 
-                                           sender=self, value=value, dsp_param=param, source_ctrl=ctrl))
+            # self.event_emit(TyefiEventArgs(TyefiEventClient.UI, TyefiEvents.DSP_PARAM_CHANGED, 
+            #                                 sender=self, value=value, dsp_param=param, source_ctrl=ctrl))
             return True
         except Exception as ex:
-            warn(f"Failed to write DSP value {ctrl.value} to {ctrl.name}: {ex}")
+            self.log.warn(f"Failed to write DSP value {ctrl.value} to {ctrl.name}: {ex}")
         return False
     
 
@@ -1051,7 +1151,8 @@ class EqMixerChannel(MixerChannel):
         self.__show_response = ch_params.show_response if ch_params.show_response is not None else parent.ui.settings.show_eq_response
         
         self.__hdr_frame: ttk.Frame = None
-        self.__hdr_dropdown: ttk.Combobox = None
+        self.__type_dropdown: ttk.Combobox = None
+        self.__subtype_dropdown: ttk.Combobox = None
         self.__filter_response: EqFilterResponse = None
         
         super().__init__(parent, ch_params)
@@ -1071,47 +1172,52 @@ class EqMixerChannel(MixerChannel):
         return MixerChannelType.EQ
     
     def __on_setting_changed(self, args: EventArgs):
-        if args.setting == TyefiSettings.SHOW_EQ_RESPONSE:
+        if args.setting == TyefiUISettings.SHOW_EQ_RESPONSE:
             self.__show_response = args.new_value
             self._create_header()
             
     def __on_filter_type_changed(self, event):
-        info(f"EQ MixerChannel[{self.name}] filter type changed to {self.__hdr_dropdown.get()}")
+        self.log.info(f"EQ MixerChannel[{self.name}] filter type changed to {self.__type_dropdown.get()}")
+        
+    def __on_filter_subtype_changed(self, event):
+        self.log.info(f"EQ MixerChannel[{self.name}] filter subtype changed to {self.__subtype_dropdown.get()}")
 
     def _create_header(self):
         if self.__hdr_frame is None:
             self.__hdr_frame = ttk.Frame(self.body)
-            self.__hdr_frame.grid(row=0, column=0, padx=0, pady=0, sticky="ew")
+            if self.layout_mode == MixerLayoutModes.GRID:
+                self.__hdr_frame.grid(row=0, column=0, padx=0, pady=0, sticky="ew")
+            elif self.layout_mode == MixerLayoutModes.PACK:
+                self.__hdr_frame.pack(side=TOP, fill=X, padx=0, pady=0)
+            else:
+                self.log.error(f"MixerChannel[{self.name}] unknown layout mode {self.layout_mode} during header creation.")
 
-        if self.__hdr_dropdown is None:
-            self.__hdr_dropdown = ttk.Combobox(self.__hdr_frame, values=DspFilterType._member_names_, state="readonly")
-            self.__hdr_dropdown.set(self.filter_ch.filter_type.name)
-            self.__hdr_dropdown.bind("<<ComboboxSelected>>", self.__on_filter_type_changed)
-            self.__hdr_dropdown.pack(side=TOP, fill=tk.X, expand=True, pady=0, padx=0)
+        if self.__type_dropdown is None:
+            self.__type_dropdown = ttk.Combobox(self.__hdr_frame, values=DspFilterType._member_names_, state="readonly")
+            self.__type_dropdown.set(self.filter_ch.filter_type.name)
+            self.__type_dropdown.bind("<<ComboboxSelected>>", self.__on_filter_type_changed)
+            self.__type_dropdown.pack(side=TOP, fill=tk.X, expand=True, pady=0, padx=0)
+            
+        if self.__subtype_dropdown is None and self.filter_ch.has_subtype:
+            self.__subtype_dropdown = ttk.Combobox(self.__hdr_frame, values=self.filter_ch.get_subtype_options(), state="readonly")
+            self.__subtype_dropdown.set(self.filter_ch.subtype.name)
+            self.__subtype_dropdown.bind("<<ComboboxSelected>>", self.__on_filter_subtype_changed)
+            self.__subtype_dropdown.pack(side=TOP, fill=tk.X, expand=True, pady=0, padx=0)
+        elif self.__subtype_dropdown is not None and not self.filter_ch.has_subtype:
+            self.__subtype_dropdown.pack_forget()
+            self.__subtype_dropdown.destroy()
+            self.__subtype_dropdown = None
         
         if self.__filter_response is not None:
+            # we may be here because the show_eq_response setting changed, so clean up
+            # any existing response widget
             self.__filter_response.pack_forget()
             self.__filter_response.destroy()
             self.__filter_response = None
         
         if self.__show_response:
-            # self.__hdr_frame = ttk.Frame(self)
-            # self.__hdr_frame.grid(row=0, column=0, padx=0, pady=0, sticky="ew")
-            
-            # self.__hdr_label = ttk.Label(self.__hdr_frame, text=self.name, borderwidth=1, background=self.header_bg, anchor=CENTER, font=("Helvetica", 14, "bold"), bootstyle="inverse-secondary")
-
-            # if self.orientation == LayoutOrientation.VERTICAL:
-            #     self.__hdr_label.grid(row=0, column=0, padx=0, ipady=0, sticky="new")
-            #     self.grid_rowconfigure(0, weight=1)
-            #     self.grid_columnconfigure(0, weight=1)
-            # else:
-            #     self.__hdr_label.grid(row=0, column=0, padx=0, ipadx=0, sticky="nsw")
-            #     self.grid_rowconfigure(0, weight=1)
-            #     self.grid_columnconfigure(0, weight=1)
-                
             self.__filter_response = EqFilterResponse(self.__hdr_frame, self, sample_rate=self.ui.dspschema.sample_rate)
             self.__filter_response.pack(side=TOP, fill=tk.X, expand=True)
-            # self.__filter_response.grid(row=1, column=0, padx=0, pady=0, ipadx=0, ipady=0, sticky="nsew")
             
     def update_value(self, ctrl: MixerControl):
         try:
@@ -1123,7 +1229,7 @@ class EqMixerChannel(MixerChannel):
             elif ctrl.dsp_param.name == "Boost1":
                 updated = self.filter.update_field(FilterFields.DB, ctrl.value)
             elif ctrl.dsp_param.name.startswith("Frequency"):
-                updated = self.filter.update_field(FilterFields.F, ctrl.value)
+                updated = self.filter.update_field(FilterFields.F1, ctrl.value)
             elif ctrl.dsp_param.name == "Slope":
                 updated = self.filter.update_field(FilterFields.SLOPE, ctrl.value)
             elif ctrl.dsp_param.name == "Q":
@@ -1134,24 +1240,28 @@ class EqMixerChannel(MixerChannel):
                 if not is_enabled:
                     updated_filter = GenericBiquad(fs=self.filter.fs, type=self.filter.type)
             else:
-                error(f"EQ MixerChannel control {ctrl.name} has unsupported DSP parameter for update: {ctrl.dsp_param.name}")
+                self.log.error(f"EQ MixerChannel control {ctrl.name} has unsupported DSP parameter for update: {ctrl.dsp_param.name}")
                 return False
             
             if not updated:
-                warn(f"EQ MixerChannel control {ctrl.name} value {ctrl.value} did not result in any filter update.")
+                self.log.warn(f"EQ MixerChannel control {ctrl.name} value {ctrl.value} did not result in any filter update.")
                 return False
             
             response = self.mixer.dsprest.set_biquad(self.filter_ch, updated_filter)
             
             if hasattr(response, "error") or "error" in response:
-                warn(f"Failed to update EQ MixerChannel control {ctrl.name}: {response.error}")
+                self.log.warn(f"Failed to update EQ MixerChannel control {ctrl.name}: {response.error}")
                 return False
             else:
                 self.log.info(f"EQ MixerChannel control {ctrl.name} updated successfully: {response}")
-                self.__filter_response.draw_filter_response(force_redraw=True)
+
+                self.dsp_profile.set_param(self.filter_ch.full_name, self.filter.to_dict(copy_biquad=True))
+                
+                if self.__filter_response is not None:
+                    self.__filter_response.draw_filter_response(force_redraw=True)
                 return True
         except Exception as ex:
-            warn(f"Failed to update EQ MixerChannel control {ctrl.name}: {ex}")
+            self.log.warn(f"Failed to update EQ MixerChannel control {ctrl.name}: {ex}")
         return False
 
         
@@ -1177,8 +1287,6 @@ class EqAxes(Axes):
 
 
 
-
-        
 class EqFilterResponse(TyefiWidget):
     def __init__(self, parent, channel: EqMixerChannel, sample_rate: int=None, async_draw=False):
         super().__init__(parent)
@@ -1285,13 +1393,12 @@ class Mixer(ScrollFrame):
                         borderwidth=0,
                         relief=ttk.RIDGE)
         self.__parent = parent
-        # self.__log = LogWriter(source=self, name=f"{parent.log.name}.mixer")
         self.__channels: dict[str, MixerChannel] = {}
         self.__orientation = orientation
         self.__channel_padding = channel_padding
         self.__channel_spacing = channel_spacing
         
-        info(f"mixer width: {self.parent.winfo_width()}px, height: {self.parent.winfo_height()}px")
+        self.log.info(f"mixer width: {self.parent.winfo_width()}px, height: {self.parent.winfo_height()}px")
         
         self.layout_channels()
 
@@ -1306,6 +1413,10 @@ class Mixer(ScrollFrame):
     @property
     def schema(self):
         return self.ui.dspschema
+    
+    @property
+    def dsp_profile(self):
+        return self.ui.dsp_profile
     
     @property
     def dsprest(self):
@@ -1330,6 +1441,13 @@ class Mixer(ScrollFrame):
     # @property
     # def log(self):
     #     return self.__log if self.__log else self.__parent.log
+    def __on_control_visibility_changed(self, args: EventArgs):
+        self.log.info(f"Mixer detected visibility change in control {args.source.name}, resizing mixer.")
+        self.resize()
+    
+    def add_control(self, ctrl: MixerControl):
+        super().add_control(ctrl)
+        ctrl.on_visible_changed.subscribe(self, self.__on_control_visibility_changed)
     
     def __add_channel(self, channel: MixerChannel, params: MixerControlParams | list[MixerControlParams], suppress_resize=False):
         if channel.mixer != self:
@@ -1369,6 +1487,15 @@ class Mixer(ScrollFrame):
                 return None
             
         ictrl = 0
+        
+        channel.pack(
+            side=tk.LEFT if self.orientation == LayoutOrientation.VERTICAL else tk.TOP,
+            anchor="nw",
+            # side=tk.LEFT if self.orientation == LayoutOrientation.VERTICAL else tk.TOP, 
+            fill=tk.BOTH,
+            # # fill=tk.Y if self.orientation == LayoutOrientation.VERTICAL else tk.X, 
+            expand=True)
+        channel.pack_propagate(False)
 
         for ctrl_params in params:
             dsp_params = ctrl_params.extract_dsp_params(self.schema)
@@ -1407,7 +1534,7 @@ class Mixer(ScrollFrame):
 
                 if ctrl is not None:
                     self.setvar(ctrl.name, str(ctrl.value))
-                    channel.add_control(ctrl)
+                    channel.add_control(ctrl, ctrl_params)
                     ictrl += 1
                     if ich_index is not None:
                         ich_index += 1
@@ -1416,13 +1543,7 @@ class Mixer(ScrollFrame):
 
         ich = len(self.channels) - 1
         
-        channel.pack(
-            side=tk.LEFT if self.orientation == LayoutOrientation.VERTICAL else tk.TOP,
-            anchor="nw",
-            # side=tk.LEFT if self.orientation == LayoutOrientation.VERTICAL else tk.TOP, 
-            fill=tk.BOTH,
-            # # fill=tk.Y if self.orientation == LayoutOrientation.VERTICAL else tk.X, 
-            expand=True)
+        
         
         # info(f"new channel width={channel.winfo_width()}px")
         
@@ -1497,8 +1618,8 @@ class Mixer(ScrollFrame):
         try:
             if ctrl.parent.update_value(ctrl):
                 self.setvar(ctrl.name, value)
-                self.event_emit(TyefiEventArgs(TyefiEventClient.UI, TyefiEvents.DSP_PARAM_CHANGED, 
-                                            sender=self, value=value, dsp_param=ctrl.dsp_param, source_ctrl=ctrl))
+                # self.event_emit(TyefiEventArgs(TyefiEventClient.UI, TyefiEvents.DSP_PARAM_CHANGED, 
+                #                             sender=self, value=value, dsp_param=ctrl.dsp_param, source_ctrl=ctrl))
                 return True
             else:
                 self.log.warn(f"Failed to write DSP value {ctrl.value} to {ctrl.name}: {ex}")

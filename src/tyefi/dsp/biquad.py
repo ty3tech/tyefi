@@ -91,6 +91,37 @@ class Biquad():
             "b1": self.b1,
             "b2": self.b2,
         }
+        
+    def to_dict(self):
+        return {
+            "a0": self.a0,
+            "a1": self.a1,
+            "a2": self.a2,
+            "b0": self.b0,
+            "b1": self.b1,
+            "b2": self.b2,
+            "description": self.description,
+            "filtertype": self.filtertype,
+            "f0": self.f0,
+            "q": self.q,
+            "db": self.db,
+        }
+        
+    @classmethod
+    def from_dict(cls, data: dict):
+        return Biquad(
+            data.get("a0", 1),
+            data.get("a1", 0),
+            data.get("a2", 0),
+            data.get("b0", 1),
+            data.get("b1", 0),
+            data.get("b2", 0),
+            data.get("description", "Biquad from dict"),
+            data.get("filtertype", None),
+            data.get("f0", None),
+            data.get("q", None),
+            data.get("db", None),
+        )
 
     def is_empty(self):
         return (self.a0 == 1 and self.a1 == 0 and self.a2 == 0 and

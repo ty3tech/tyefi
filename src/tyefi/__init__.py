@@ -15,6 +15,7 @@ from enum import Enum, Flag, IntFlag, auto
 from queue import Queue
 import time
 import math
+import json
 import numpy as np
 
 
@@ -36,13 +37,15 @@ TYEFI_PY = TYEFI_VENV["bin/python3"]
 DSPTOOLKIT = TYEFI_VENV["bin/dsptoolkit"]
 TYEFI_DSP_SCHEMA_FILE = TYEFI_ROOT["dsp/projects/output/tyefi.xml"]
 TYEFI_BIN = TYEFI_ROOT["bin"]
-TYEFI_SETTINGS_FILE = TYEFI_BIN["settings.json"]
-TYEFI_DSP_PROFILES_DIR = TYEFI_ROOT["dsp/profiles"]
+TYEFI_DSP_PROFILES_DIR = TYEFI_BIN["profiles"]
+TYEFI_UI_SETTINGS_FILE = TYEFI_BIN["ui_settings.json"]
+TYEFI_DSP_SCHEMA_DIR = TYEFI_ROOT["dsp/profiles"]
 TYEFI_LOG_FILE = TYEFI_BIN["tyefi.log"]
 
 
-if not TYEFI_DSP_PROFILES_DIR.exists:
-    TYEFI_DSP_PROFILES_DIR.mkdir(parents=True, exist_ok=True)
+for dir in [TYEFI_DSP_SCHEMA_DIR, TYEFI_DSP_PROFILES_DIR]:
+    if not dir.exists:
+        dir.mkdir(parents=True, exist_ok=True)
 
 # DSPTOOLKIT = path("/home/tye/src/tyefi/lib/hifiberry-dsp/bin/dsptoolkit")
 
@@ -559,3 +562,107 @@ class TyefiEventArgs(EventArgs):
         
     def __str__(self):
         return f"TyefiEventArgs(source={self.source_client.name}, target={self.target_client.name}, event_type={self.event_type}, timestamp={self.timestamp}, sender={self.sender}, args={self.args}, kwargs={self.kwargs})"
+
+
+class TyefiSetting:
+    def __init__(self, settings: "TyefiSettings", name, getter, setter, readonly=None):
+        self.__settings = settings
+        self.__name = name
+        self.__getter = getter
+        self.__setter = setter
+        self.__readonly = readonly if readonly is not None else setter is None
+
+    @property
+    def name(self):
+        return self.__name
+
+    @property
+    def value(self):
+        return self.__getter()
+
+    @value.setter
+    def value(self, val):
+        if self.__readonly:
+            raise Exception(f"TyefiSetting: setting '{self.__name}' is read-only")
+        self.__setter(val)
+
+    @property
+    def settings(self):
+        return self.__settings
+
+
+class TyefiSettings:
+    @staticmethod
+    def load(cls, auto_save=False, event_mgr: TyefiEventManager = None) -> "TyefiSettings":
+        file_path = path(file_path)
+
+        if file_path.exists:
+            with open(file_path.absolute, "r") as f:
+                data = json.load(f)
+                settings = cls(file_path, data=data, auto_save=auto_save, event_mgr=event_mgr)
+                return settings
+        else:
+            return cls(auto_save=auto_save, event_mgr=event_mgr)
+
+    def __init__(self, file_path: PathNode, client: TyefiEventClient, data=None, auto_save=False, event_mgr: TyefiEventManager = None):
+        self.__file_path = file_path
+        self.__client = client
+        self.__settings: dict[str, Any] = {}
+        self.__auto_save = auto_save
+        self.__events = event_mgr
+        self.__on_setting_changed: Event = Event("on_setting_changed")
+
+        self.__settings = self._init_settings()
+
+        if data:
+            self.__settings.update(data)
+
+    @property
+    def on_setting_changed(self) -> Event:
+        return self.__on_setting_changed
+
+    def _init_settings(self) -> dict:
+        raise NotImplementedError("TyefiSettings subclasses must implement _init_settings")
+
+    def has_setting(self, key: str) -> bool:
+        return key in self.__settings
+
+    def get_setting(self, key: str, readonly=False) -> TyefiSetting | None:
+        if self.has_setting(key):
+            getter = lambda: self.__settings[key]
+            setter = lambda val: self.set_value(key, val)
+            return TyefiSetting(self, key, getter, setter, readonly=readonly)
+        return None
+
+    def get_value(self, key: str) -> Any:
+        if self.has_setting(key):
+            return self.__settings[key]
+        return None
+
+    def set_value(self, key: str, value: Any):
+        if not self.has_setting(key):
+            error(f"TyefiSettings: attempted to set unknown setting '{key}'")
+            return
+
+        old_value = self.get_value(key)
+
+        if old_value == value:
+            return
+
+        self.__settings[key] = value
+
+        if self.__events is not None:
+            self.__events.handle_event(
+                TyefiEventArgs(self.__client, TyefiEvents.SETTINGS_CHANGED, sender=self, setting=key,
+                                old_value=old_value, new_value=value))
+
+        self.on_setting_changed.emit(source=self, setting=key, old_value=old_value, new_value=value)
+
+        if self.__auto_save:
+            self.save()
+
+    def save(self):
+        self.__file_path.write_text(json.dumps(self.__settings, indent=4))
+
+        if self.__events is not None:
+            self.__events.handle_event(TyefiEventArgs(self.__client, TyefiEvents.SETTINGS_SAVED, sender=self))

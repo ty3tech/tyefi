@@ -25,7 +25,6 @@ class Gesture:
         self.__end_time = 0
         self._delta_accum = (0, 0)
         self.__log = log if log is not None else LogWriter(self, name=f"{self.__class__.__name__}[{self.widget}]", min_sev=log_level)
-        self.__move_frame = 0
         if isinstance(sensitivity, float):
             self.__sensitivity = (sensitivity, sensitivity)
         elif isinstance(sensitivity, tuple) and len(sensitivity) == 2:
@@ -103,9 +102,21 @@ class Gesture:
     def log(self):
         return self.__log
     
+    def reset(self):
+        self.__start_x = 0
+        self.__start_y = 0
+        self.__current_x = 0
+        self.__current_y = 0
+        self.__is_gesturing = False
+        self.__is_moving = False
+        self.__start_time = 0
+        self.__end_time = 0
+        self._delta_accum = (0, 0)
+    
     def enable(self, enabled: bool=True):
         if enabled:
             if not self.is_enabled:
+                self.reset()
                 self.widget.bind_all("<Button-1>", self.begin, add=False)
                 self.widget.bind_all("<B1-Motion>", self.move, add=False)
                 self.widget.bind_all("<ButtonRelease-1>", self.end, add=False)
@@ -119,6 +130,7 @@ class Gesture:
                 self.widget.unbind_all("<Button-1>")
                 self.widget.unbind_all("<B1-Motion>")
                 self.widget.unbind_all("<ButtonRelease-1>")
+                self.reset()
                 self.__is_enabled = False
         else:
             self.enable()
@@ -168,25 +180,10 @@ class Gesture:
             # prevent re-entrancy
             return "break"
         
-        # if self.__move_frame == TyefiEngine.instance.frame:
-        #     # prevent multiple moves in the same frame
-        #     self.log.info(f"detected multiple move events on frame {self.__move_frame}, ignoring...")
-        #     return "break"
-        
         try:
             self.__pause_move()
             
             delta = ((e.x_root - self.__current_x) * self.sensitivity_x, (e.y_root - self.__current_y) * self.sensitivity_y)
-
-            # TODO: this happens (at least in the ScrollFrame) when the canvas/viewport jumps, the movement amount
-            # seems to be added to the delta, resulting in a large jump. For now, just ignore large deltas but need
-            # to find a better solution.
-            # if abs(delta[0]) > 10:
-            #     self.log.warn(f"Large delta_x detected: {delta[0]}. Ignoring.")
-            #     delta = (0, delta[1])
-            # if abs(delta[1]) > 10:
-            #     self.log.warn(f"Large delta_y detected: {delta[1]}. Ignoring.")
-            #     delta = (delta[0], 0)
 
             self.log.info(f"Gesture[{self.widget}] move frame {TyefiEngine.instance.frame}: x={e.x}, y={e.y}, xroot={e.x_root}, yroot={e.y_root}, x_travel={self.travel_x}, y_travel={self.travel_y}, delta_x={delta[0]}, delta_y={delta[1]}")
             
@@ -194,7 +191,6 @@ class Gesture:
             self.__current_y = e.y_root
             
             if delta[0] != 0 or delta[1] != 0:
-                self.__move_frame = TyefiEngine.instance.frame
                 self._delta_accum = (self._delta_accum[0] + delta[0], self._delta_accum[1] + delta[1])
                 self._on_move(e, delta)
         finally:
@@ -268,7 +264,7 @@ class ScrollGesture(Gesture):
         self.__yview_moveto = yview_moveto
         self.__get_width = get_width if get_width is not None else widget.winfo_reqwidth
         self.__get_height = get_height if get_height is not None else widget.winfo_reqheight
-        self.__bbox = bbox if bbox is not None else (lambda: widget.bbox() if hasattr(widget, "bbox") else (0, 0, widget.winfo_reqwidth(), widget.winfo_reqheight()))
+        self.__bbox = bbox if bbox is not None else (lambda: (0, 0, widget.winfo_reqwidth(), widget.winfo_reqheight()))
         self.__velocity_decay = velocity_decay
         self.__velocity = (0, 0)
         self.__use_delta_accum = use_delta_accum
@@ -368,14 +364,12 @@ class ScrollGesture(Gesture):
         if self.elapsed_time == 0:
             return (0, 0)
         if self.scroll_dir.is_horizontal:
-            dx = self.travel_x # self.current_x - self.start_x
-            vx = dx / self.elapsed_time
+            vx = self.travel_x / self.elapsed_time
         else:
             vx = 0
 
         if self.scroll_dir.is_vertical:
-            dy = self.travel_y # self.current_y - self.start_y
-            vy = dy / self.elapsed_time
+            vy = self.travel_y / self.elapsed_time
         else:
             vy = 0
             
@@ -409,26 +403,12 @@ class ScrollGesture(Gesture):
         if delta[0] != 0:
             if self.scroll_dir.is_horizontal and self.__xview_moveto is not None:
                 # if we have a moveto method, use it instead of scroll
-                bbox = self.__bbox()
-                width = bbox[2]# - self.widget.winfo_width()
+                width = self.__bbox()[2] if self.__bbox else self.__get_width() if self.__get_width else self.widget.winfo_width()
                 xstart = self.__start_bbox[0]
                 xdist = self.travel_x
                 xpos = xstart + xdist
                 moveto = min(max(xpos / -width, 0), 1)
-                wtravel = bbox[0] - xstart
-                    
-                # self.log.info(
-                #             f"ScrollGesture xmove: \n" +
-                #             f"                            mouse_start_x={self.start_x},\n" +
-                #             f"                            mouse_x={self.current_x},\n" +
-                #             f"                            xtravel={self.travel_x},\n" +
-                #             f"                            widget_start_x={self.__start_bbox[0]}, \n" +
-                #             f"                            widget_x={bbox[0]},\n" +
-                #             f"                            wtravel={wtravel},\n" +
-                #             f"                            xdist={xdist},\n" +
-                #             f"                            xpos={xpos},\n" +
-                #             f"                            width={width},\n" +
-                #             f"                            moveto={moveto}")
+
                 self.__xview_moveto(moveto)
             elif self.scroll_dir.is_horizontal and self.__xview_scroll is not None:
                 if self.use_delta_accum:
@@ -444,9 +424,13 @@ class ScrollGesture(Gesture):
         if delta[1] != 0:
             if self.scroll_dir.is_vertical and self.__yview_moveto is not None:
                 # if we have a moveto method, use it instead of scroll
-                bbox = self.__bbox()
-                height = bbox[3]
-                self.__yview_moveto(self.current_y / height)
+                height = self.__bbox()[3] if self.__bbox else self.__get_height() if self.__get_height else self.widget.winfo_height()
+                ystart = self.__start_bbox[1]
+                ydist = self.travel_y
+                ypos = ystart + ydist
+                moveto = min(max(ypos / -height, 0), 1)
+                
+                self.__yview_moveto(moveto)
             elif self.scroll_dir.is_vertical and self.__yview_scroll is not None:
                 if self.use_delta_accum:
                     if self.delta_accum[1] * self.sensitivity_y > self.__delta_thresh[1]:
@@ -463,10 +447,9 @@ class ScrollGesture(Gesture):
     
     def consume_velocity(self, elapsed: float) -> tuple[float, float]:
         consumed = (self.__velocity[0] * self.__velocity_decay * elapsed, self.__velocity[1] * self.__velocity_decay * elapsed)
-        # consumed = ((self.__velocity[0] - adjusted[0]) * self.__scroll_sensitivity, (self.__velocity[1] - adjusted[1]) * self.__scroll_sensitivity)
         self.__velocity = (self.__velocity[0] - consumed[0], self.__velocity[1] - consumed[1])
 
-        # self.log.info(f"Applying velocity: vx={consumed[0]}, vy={consumed[1]}, remaining: vx={self.__velocity[0]}, vy={self.__velocity[1]}")
+        self.log.info(f"Applying velocity: vx={consumed[0]}, vy={consumed[1]}, remaining: vx={self.__velocity[0]}, vy={self.__velocity[1]}")
 
         if self.scroll_dir.is_horizontal:
             if self.use_delta_accum:
@@ -477,9 +460,6 @@ class ScrollGesture(Gesture):
                     self.__scroll_by(amt, 0)
                     self._delta_accum = (self._delta_accum[0] - (amt * self.__delta_thresh[0]), self._delta_accum[1])
                     self.clear_delta_accum(clear_x=True, clear_y=False)
-                # if self._delta_accum[0] > self.__delta_thresh[0]:
-                #     self.__scroll_by(-1, 0)
-                #     self.clear_delta_accum(clear_x=True, clear_y=False)
             else:
                 self.__scroll_by(-consumed[0] * self.velocity_magnitude_x, 0)
 

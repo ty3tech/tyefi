@@ -7,10 +7,8 @@ from tyefi.dsp.schema import *
 
 
 class EqScene(TyefiScene):
-    EQ_TARGET_MASTER_LEFT = "master_eq.master_eq_left"
-    EQ_TARGET_MASTER_RIGHT = "master_eq.master_eq_right"
-    EQ_TARGET_ROOM_COMP_LEFT = "room_compensation.room_comp_left"
-    EQ_TARGET_ROOM_COMP_RIGHT = "room_compensation.room_comp_right"
+    EQ_TARGET_MASTER = "master_eq.master_eq"
+    EQ_TARGET_ROOM_COMP = "room_compensation.room_comp"
     EQ_TARGET_SPEAKER12_EQ = "speaker_eq.speaker12_eq"
     EQ_TARGET_SPEAKER34_EQ = "speaker_eq.speaker34_eq"
     EQ_TARGET_SPDIF1_EQ = "spdif_eq.spdif1_eq"
@@ -85,8 +83,10 @@ class EqScene(TyefiScene):
             filter = filter_ch.filter
             ch_name = filter_ch.name
             
-            # if not filter_ch.is_enabled:
-            #     continue
+            if not filter_ch.is_enabled and self.ui.settings.hide_disabled_eq:
+                continue
+            
+            self.ui.dsp_profile.update_dsp_param(filter_ch)
             
             ctrl_params = []
             
@@ -121,7 +121,7 @@ class EqScene(TyefiScene):
             else:
                 raise ValueError(f"Unsupported filter type: {filter_ch.filter_type}")
 
-            if filter.has_field(FilterFields.F):
+            if filter.has_field(FilterFields.F1):
                 ctrl_params.append(MixerKnobParams(
                     base_params = MixerControlParams(
                         name=f"Frequency",

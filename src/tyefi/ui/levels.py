@@ -1,8 +1,6 @@
 from tyefi.ui.__init__ import *
 from tyefi.ui.mixer import *
 from tyefi.ui.main import *
-from tkinter import Canvas
-import ttkbootstrap as ttk
 from tyefi.dsp.schema import *
 
 
@@ -21,25 +19,52 @@ class LevelsScene(TyefiScene):
         #         ("spdif1_level", "target"),
         #         ("spdif2_level", "target")]
         
+        padx = 40
+        
         self.__mixer.create_channel(MixerChannelParams("LIMIT", header_bg="#2f5024", body_bg="#406c31"), 
                                         MixerSliderParams(show_header_label=False, base_params=
-                                            MixerControlParams(name="LIMIT", curve=MixerCurve.AMP, dsp_param=DspParamRef("master_limits", "target"), param_type=MixerParamType.LIMITER)))
+                                            MixerControlParams(
+                                                name="LIMIT", 
+                                                pack_params={ "padx": padx },
+                                                curve=MixerCurve.AMP, 
+                                                dsp_param=DspParamRef("master_limits", "target"), 
+                                                param_type=MixerParamType.LIMITER)))
 
         self.__mixer.create_channel(MixerChannelParams("MASTER", header_bg="#661f1f", body_bg="#883232"), 
                                         MixerSliderParams(show_header_label=False, base_params=
-                                            MixerControlParams(name="MASTER", curve=MixerCurve.AMP, dsp_param=DspParamRef("master_level", "target"), param_type=MixerParamType.VOLUME)))
+                                            MixerControlParams(
+                                                name="MASTER", 
+                                                pack_params={ "padx": padx },
+                                                curve=MixerCurve.AMP, 
+                                                dsp_param=DspParamRef("master_level", "target"), 
+                                                param_type=MixerParamType.VOLUME)))
 
         self.__mixer.create_channel(MixerChannelParams("SPEAKERS", ctrl_orient=LayoutOrientation.HORIZONTAL, header_bg="#60430f", body_bg="#926617"), 
                                         MixerSliderParams(show_header_label=True, base_params=
-                                            MixerControlParams(name="SPEAKERS", names=["FL", "FR", "RL", "RR"], curve=MixerCurve.AMP, dsp_param=DspParamRef("speaker_levels", "target"), param_type=MixerParamType.VOLUME)))
+                                            MixerControlParams(
+                                                name="SPEAKERS", 
+                                                pack_params={ "padx": padx },
+                                                names=["FL", "FR", "RL", "RR"], 
+                                                curve=MixerCurve.AMP, 
+                                                dsp_param=DspParamRef("speaker_levels", "target"), 
+                                                param_type=MixerParamType.VOLUME)))
 
         self.__mixer.create_channel(MixerChannelParams("SUB", header_bg="#601792", body_bg="#7d1ebd"), 
                                         MixerSliderParams(show_header_label=False, base_params=
-                                            MixerControlParams(name="SUB", curve=MixerCurve.AMP, dsp_param=DspParamRef("spdif1_level", "target"), param_type=MixerParamType.VOLUME)))
-
+                                            MixerControlParams(
+                                                name="SUB", 
+                                                pack_params={ "padx": padx },
+                                                curve=MixerCurve.AMP, 
+                                                dsp_param=DspParamRef("spdif1_level", "target"), 
+                                                param_type=MixerParamType.VOLUME)))
         self.__mixer.create_channel(MixerChannelParams("MIDS", header_bg="#11615e", body_bg="#1b9995"), 
                                         MixerSliderParams(show_header_label=False, base_params=
-                                            MixerControlParams(name="MIDS", curve=MixerCurve.AMP, dsp_param=DspParamRef("spdif2_level", "target"), param_type=MixerParamType.VOLUME)))
+                                            MixerControlParams(
+                                                name="MIDS", 
+                                                pack_params={ "padx": padx },
+                                                curve=MixerCurve.AMP, 
+                                                dsp_param=DspParamRef("spdif2_level", "target"), 
+                                                param_type=MixerParamType.VOLUME)))
 
         # self.__mixer.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
         self.__mixer.layout_channels()

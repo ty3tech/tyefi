@@ -57,6 +57,13 @@ class DspSchemaNode:
 
 
 
+class DspParamRef:
+    def __init__(self, module_name: str, param_name: str, max_results = None):
+        self.module_name = module_name
+        self.param_name = param_name
+        self.max_results = max_results
+
+
 class DspValueNode(DspSchemaNode):
     def __init__(self, parent: DspSchemaNode, name: str, value):
         super().__init__(parent, name)
@@ -279,6 +286,41 @@ class DspModuleParam(DspValueNode):
 
         if field.value is not None:
             setattr(self, field.name, field.value)
+            
+    def set_value(self, value: float | int | bool):
+        self._value = value
+
+    def set_field_value(self, field: str | DspModuleField, value: float | int | bool):
+        if isinstance(field, str):
+            if self.__field is not None and self.__field.name == field:
+                self.__field.set_value(value)
+                setattr(self, field, value)
+            else:
+                error(f"Field '{field}' not found in parameter '{self.name}'. Cannot set value.")
+        elif isinstance(field, DspModuleField):
+            if self.__field is not None and self.__field.name == field.name:
+                self.__field.set_value(value)
+                setattr(self, field.name, value)
+            else:
+                error(f"Field '{field.name}' not found in parameter '{self.name}'. Cannot set value.")
+        else:
+            error(f"Invalid field type '{type(field)}' for setting value in parameter '{self.name}'.")
+
+    def set_field_prop(self, field: str | DspModuleField, prop: str, value: float | int | bool):
+        if isinstance(field, str):
+            if self.__field is not None and self.__field.name == field:
+                self.__field.set_prop(prop, value)
+                setattr(self, prop, value)
+            else:
+                error(f"Field '{field}' not found in parameter '{self.name}'. Cannot set prop.")
+        elif isinstance(field, DspModuleField):
+            if self.__field is not None and self.__field.name == field.name:
+                self.__field.set_prop(prop, value)
+                setattr(self, prop, value)
+            else:
+                error(f"Field '{field.name}' not found in parameter '{self.name}'. Cannot set prop.")
+        else:
+            error(f"Invalid field type '{type(field)}' for setting prop in parameter '{self.name}'.")
 
     def __eq__(self, value):
         if isinstance(value, DspModuleParam):
@@ -425,6 +467,45 @@ class DspModuleChannel(DspSchemaNode):
     def __repr__(self):
         return f"DspModuleChannel(name={self.name}, index={self.index}, fields={self.fields})"
         
+        
+
+class DspFilterChannelField(Enum):
+    FREQUENCY1 = "Frequency1"
+    FREQUENCY2 = "Frequency2"
+    GAIN = "Gain"
+    Q = "Q"
+    SLOPE = "Slope"
+    BOOST1 = "Boost1"
+    BOOST2 = "Boost2"
+    BOOST3 = "Boost3"
+    FILTER_ENABLE = "FilterEnable"
+    GENERAL_TYPE = "GeneralType"
+    SHELVING_TYPE = "ShelvingType"
+    
+    __MAPPING = None
+    
+    @staticmethod
+    def __create_mapping():
+        DspFilterChannelField.__MAPPING = {
+            FilterFields.F1: DspFilterChannelField.FREQUENCY1,
+            # FilterFields.FREQUENCY2: DspFilterChannelField.FREQUENCY2,
+            FilterFields.GAIN: DspFilterChannelField.GAIN,
+            FilterFields.Q: DspFilterChannelField.Q,
+            FilterFields.SLOPE: DspFilterChannelField.SLOPE,
+            FilterFields.DB: DspFilterChannelField.BOOST1,
+            # FilterFields.BOOST2: DspFilterChannelField.BOOST2,
+            # FilterFields.BOOST3: DspFilterChannelField.BOOST3,
+            FilterFields.ENABLED: DspFilterChannelField.FILTER_ENABLE,
+            # FilterFields.GENERAL_TYPE: DspFilterChannelField.GENERAL_TYPE,
+        }
+    
+    @staticmethod
+    def from_filter_field(filter_field: FilterFields):
+        if DspFilterChannelField.__MAPPING is None:
+            DspFilterChannelField.__create_mapping()
+
+        return DspFilterChannelField.__MAPPING.get(filter_field, None)
+
 
 class DspFilterChannel(DspModuleChannel):
     def __init__(self, parent: "DspModuleAlgo", index: int, name: str = None, ch_str: str = None):
@@ -512,6 +593,30 @@ class DspFilterChannel(DspModuleChannel):
                 return enabled
             else:
                 return not self.biquad.is_empty()
+            
+    @property
+    def has_subtype(self):
+        return self.filter_type in [
+            DspFilterType.SHELVING, 
+            DspFilterType.GENERAL_HP_LP_BP_BS, 
+            DspFilterType.BUTTERWORTH_BESSEL]
+        
+    @property
+    def subtype(self):
+        if self.filter_type == DspFilterType.SHELVING:
+            return self.shelf_type
+        elif self.filter_type in [DspFilterType.GENERAL_HP_LP_BP_BS, DspFilterType.BUTTERWORTH_BESSEL]:
+            return self.gen_type
+        else:
+            return None
+        
+    def get_subtype_options(self):
+        if self.filter_type == DspFilterType.SHELVING:
+            return list([DspShelvingFilterType.HIGH_SHELF.name, DspShelvingFilterType.LOW_SHELF.name])
+        elif self.filter_type in [DspFilterType.GENERAL_HP_LP_BP_BS, DspFilterType.BUTTERWORTH_BESSEL]:
+            return list([DspGeneralFilterType.HIGHPASS.name, DspGeneralFilterType.LOWPASS.name, DspGeneralFilterType.BANDPASS.name, DspGeneralFilterType.BANDSTOP.name])
+        else:
+            return []
             
     def _apply_field(self, field: DspModuleField):
         if field.name == "GeneralType":
@@ -666,6 +771,21 @@ class DspFilterChannel(DspModuleChannel):
         
     def apply_params(self, params: list[DspModuleParam]):
         return self.apply_biquad(params)
+    
+    def set_value(self, value: dict):
+        for key in self.__filter.filter_fields:
+            if key.value in value:
+                schema_field = DspFilterChannelField.from_filter_field(key)
+                if schema_field is not None:
+                    field = self.get_field(schema_field.value)
+                    if field is not None:
+                        field.set_value(value[key.value])
+                    else:
+                        warn(f"Filter field {schema_field.value} not found in channel {self.name}. Skipping.")
+                else:
+                    warn(f"Unknown filter field {key} in value dict for channel {self.name}. Skipping.")
+                    
+        self.__filter.from_dict(value, invalidate_biquad=FilterFields.BIQUAD.value not in value)
     
     def __repr__(self):
         return f"DspFilterChannel(name={self.name}, filter_type={self.filter_type}, filter_name={self.filter_name}, biquad={self.biquad})"

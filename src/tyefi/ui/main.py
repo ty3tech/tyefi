@@ -27,7 +27,7 @@ class TyefiSceneState(Enum):
     DESTROYED = 5
 
     
-class TyefiWidget(ttk.Frame):
+class TyefiWidget(tk.Frame):
     def __init__(self, parent: "TyefiWidget | ttk.Widget", name: str=None, 
                  log: LogWriter = None, log_level=DEF_LOG_LEVEL, **kwargs):
         self.__parent = parent
@@ -672,6 +672,8 @@ class TyefiStatusBar(ctk.CTkFrame):
     def __init__(self, root: "TyefiUI", **kwargs):
         super().__init__(root.root, width=TyefiStatusBar.WIDTH, height=TyefiStatusBar.HEIGHT, corner_radius=15, fg_color=TyefiStatusBar.BG_COLOR, bg_color="transparent", border_color="#04c7b6", border_width=3)
         
+        self.__root = root
+        
         img_size = 32
         img_space_x = 6
         img_space_y = 4
@@ -689,6 +691,8 @@ class TyefiStatusBar(ctk.CTkFrame):
         self.__save_image = self.__canvas.create_image(img_size + img_space_x, img_space_y, image=self.__saved_icon, anchor="nw")
         self.__canvas.pack(side=tk.LEFT, fill=tk.BOTH, padx=10, pady=2, expand=True)
         
+        self.__canvas.tag_bind(self.__save_image, "<Button-1>", self.__on_save_icon_clicked)
+        
     def update_ping(self, status: PingStatus):
         if status == PingStatus.RECEIVED:
             self.__canvas.itemconfigure(self.__ping_image, image=self.__ping_received_icon)
@@ -698,11 +702,14 @@ class TyefiStatusBar(ctk.CTkFrame):
             self.__canvas.itemconfigure(self.__ping_image, image=self.__ping_failed_icon)
     
     def invalidate_saved_profile(self):
-            self.__canvas.itemconfigure(self.__save_image, image=self.__unsaved_icon)
+        self.__canvas.itemconfigure(self.__save_image, image=self.__unsaved_icon)
             
     def validate_saved_profile(self):
-            self.__canvas.itemconfigure(self.__save_image, image=self.__saved_icon)
-        
+        self.__canvas.itemconfigure(self.__save_image, image=self.__saved_icon)
+    
+    def __on_save_icon_clicked(self, e):
+        if self.__root.dsp_profile is not None:
+            self.__root.dsp_profile.save_to_file()
 
 
 
@@ -721,11 +728,14 @@ class TyefiUI(TyefiEngine):
         self.__event_mgr = TyefiEventManager(self.__client_id)
         self.__ipc = TyefiIpc(self.__client_id, event_mgr=self.__event_mgr)
         self.__is_running = False
-        self.__settings = TyefiSettings.load(auto_save=True, event_mgr=self.__event_mgr)
+        self.__settings = TyefiUISettings.load(auto_save=True, event_mgr=self.__event_mgr)
         self.__timed_actions: list[TimedAction] = []
         self.__dsprest = DspRest()
         self.__dspschema = self.__dsprest.get_dsp_schema()
-        self.__dsp_profile = DspProfile()
+        self.__dsp_profile = DspProfile(self.__dspschema, self.__dsprest, self.__event_mgr, 
+                                        self.__settings.get_setting(TyefiUISettings.AUTO_SAVE_PROFILES),
+                                        name="default", description="Default DSP Profile", 
+                                        file_path=TYEFI_DSP_PROFILES_DIR["default.json"])
         self.__executor = ThreadPoolExecutor(max_workers=4)
         self.__nav_stack = []
         self.__toast_count = 0
@@ -806,7 +816,7 @@ class TyefiUI(TyefiEngine):
         return self.__event_mgr
     
     @property
-    def settings(self) -> TyefiSettings:
+    def settings(self) -> TyefiUISettings:
         """Get the TyefiSettings instance associated with this UI."""
         return self.__settings
     
@@ -833,6 +843,10 @@ class TyefiUI(TyefiEngine):
     def dsprest(self) -> DspRest:
         """Get the DspRest instance associated with this UI."""
         return self.__dsprest
+
+    @property
+    def dsp_profile(self):
+        return self.__dsp_profile
 
     @property
     def last_volume(self) -> VolumeValues:
@@ -1115,13 +1129,15 @@ class TyefiUI(TyefiEngine):
                     self.settings.muted = mute
                 elif event.event_type == TyefiEvents.DSP_PARAM_CHANGED:
                     self.__status_bar.invalidate_saved_profile()
+                elif event.event_type == TyefiEvents.DSP_PROFILE_SAVED:
+                    self.__status_bar.validate_saved_profile()
                 elif event.event_type == TyefiEvents.SETTINGS_CHANGED:
                     setting = event.get_or_fail("setting")
                     old_value = event.get("old_value")
                     new_value = event.get("new_value")
                     self.log.info(f"Settings changed event received for setting: {setting}, old_value: {old_value}, new_value: {new_value}")
 
-                    if setting == TyefiSettings.REMEMBER_VOLUME and self.settings.remember_volume:
+                    if setting == TyefiUISettings.REMEMBER_VOLUME and self.settings.remember_volume:
                         self.volume = self.__last_volume
                 elif event.event_type == TyefiEvents.SETTINGS_SAVED:
                     self.log.info("settings saved")

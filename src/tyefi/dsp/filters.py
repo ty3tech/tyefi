@@ -12,12 +12,12 @@ class FilterFields(Enum):
     FS = "fs"
     TYPE = "type"
     BIQUAD = "biquad"
-    F = "f"
+    F1 = "f"
     DB = "db"
     Q = "q"
     SLOPE = "slope"
     GAIN = "gain"
-    ENABLED = "enabled"
+    ENABLED = "is_enabled"
     B0 = "b0"
     B1 = "b1"
     B2 = "b2"
@@ -58,28 +58,56 @@ class Filter:
         for key in self.filter_fields:
             if key == FilterFields.BIQUAD:
                 if copy_biquad:
-                    result.update(self.biquad.coefficients_dict())
+                    result[FilterFields.BIQUAD.value] = self.biquad.coefficients_dict()
             else:
                 result[key.value] = getattr(self, key.value, None)
         return result
 
+    def from_dict(self, data: dict, invalidate_biquad: bool = True):
+        for key in self.filter_fields:
+            if key.value in data:
+                setattr(self, key.value, data[key.value])
+        if invalidate_biquad:
+            self._biquad = None  # Invalidate biquad to force recalculation
+
     @property
     def fs(self):
         return self.__fs
+    @fs.setter
+    def fs(self, value: int):
+        self.__fs = value
+        self.params[FilterFields.FS.value] = value
+        self._biquad = None  # Invalidate biquad to force recalculation
     
     @property
     def biquad(self):
         if self._biquad is None:
             self.biquadCoefficients(self.fs)
         return self._biquad
+    @biquad.setter
+    def biquad(self, value: Biquad | dict):
+        if isinstance(value, Biquad):
+            self._biquad = value
+        elif isinstance(value, dict):
+            self._biquad = Biquad.from_dict(value)
+        else:
+            raise ValueError("biquad must be a Biquad object or a dict")
+        self.params[FilterFields.BIQUAD.value] = self._biquad.coefficients_dict()
 
     @property
     def type(self):
         return self.__type
+    @type.setter
+    def type(self, value: str):
+        self.__type = value
+        self.params[FilterFields.TYPE.value] = value
     
     @property
     def is_enabled(self) -> bool:
         return self.params.get(FilterFields.ENABLED.value, True)
+    @is_enabled.setter
+    def is_enabled(self, value: bool):
+        self.params[FilterFields.ENABLED.value] = value
     
     @property
     def filter_fields(self) -> list[FilterFields]:
@@ -299,7 +327,7 @@ class PeakingEq(Filter):
         
     @property
     def _filter_fields(self) -> list[FilterFields]:
-        return [FilterFields.F, FilterFields.DB, FilterFields.Q]
+        return [FilterFields.F1, FilterFields.DB, FilterFields.Q]
         
     def biquadCoefficients(self, fs: int=None):
         # Create Biquad object for the filter if not already created
@@ -327,7 +355,7 @@ class LowPass(Filter):
     
     @property
     def _filter_fields(self) -> list[FilterFields]:
-        return [FilterFields.F, FilterFields.DB, FilterFields.Q]
+        return [FilterFields.F1, FilterFields.DB, FilterFields.Q]
         
     def biquadCoefficients(self, fs: int=None):
         fs = fs if fs is not None else self.fs
@@ -348,7 +376,7 @@ class HighPass(Filter):
         
     @property
     def _filter_fields(self) -> list[FilterFields]:
-        return [FilterFields.F, FilterFields.DB, FilterFields.Q]
+        return [FilterFields.F1, FilterFields.DB, FilterFields.Q]
         
     def biquadCoefficients(self, fs: int=None):
         fs = fs if fs is not None else self.fs
@@ -370,7 +398,7 @@ class LowShelf(Filter):
         
     @property
     def _filter_fields(self) -> list[FilterFields]:
-        return [FilterFields.F, FilterFields.DB, FilterFields.SLOPE, FilterFields.GAIN]
+        return [FilterFields.F1, FilterFields.DB, FilterFields.SLOPE, FilterFields.GAIN]
         
     def biquadCoefficients(self, fs: int=None):
         fs = fs if fs is not None else self.fs
@@ -393,7 +421,7 @@ class HighShelf(Filter):
     
     @property
     def _filter_fields(self) -> list[FilterFields]:
-        return [FilterFields.F, FilterFields.DB, FilterFields.SLOPE, FilterFields.GAIN]
+        return [FilterFields.F1, FilterFields.DB, FilterFields.SLOPE, FilterFields.GAIN]
         
     def biquadCoefficients(self, fs: int=None):
         fs = fs if fs is not None else self.fs

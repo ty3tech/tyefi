@@ -27,6 +27,13 @@
 			"piolib_python.h": "c",
 			"functional": "c"
 		},
+		"python.analysis.exclude": [
+			"pico"
+		],
+		"python.analysis.include": [
+			"src/tyefi",
+			".venv/lib/python3.11/site-packages/ttkbootstrap"
+		],
 	},
 	"launch": {
 		"version": "0.2.0",

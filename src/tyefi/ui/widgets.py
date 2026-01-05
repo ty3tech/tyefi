@@ -80,11 +80,7 @@ class ScrollFrame(TyefiWidget):
             get_width=self.viewport.winfo_reqwidth,
             get_height=self.viewport.winfo_reqheight,
             scroll_dir=scroll_dir,
-            use_delta_accum=False,
-            # velocity_magnitude=(1.0, 1.0),
-            sensitivity=(1.0, 1.0),
-            # delta_thresh=(5.0, 5.0),
-            log_level=LogSeverities.DEBUG)
+            use_delta_accum=False)
         self.scene.add_gesture(self.__gesture)
         
     @property

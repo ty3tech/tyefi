@@ -44,6 +44,11 @@ class DspScene(TyefiScene):
         self.__profile_btn = ttk.Button(self.__left_frame, image=self.__profile_icon, text="CHANGE", 
                                         compound=ttk.LEFT, bootstyle=SECONDARY, command=self.__change_profile)
         self.__profile_btn.pack(side=tk.TOP, anchor=tk.W, fill="x", padx=10, pady=10)
+        
+        self.__checksum_icon = fa("check-double", fill="#ffffff", scale_to_height=BUTTON_ICON_SIZE)
+        self.__checksum_btn = ttk.Button(self.__left_frame, image=self.__checksum_icon, text="CHECKSUM", 
+                                        compound=ttk.LEFT, bootstyle=SECONDARY, command=self.__get_checksum)
+        self.__checksum_btn.pack(side=tk.TOP, anchor=tk.W, fill="x", padx=10, pady=10)
 
         self.__filter_icon = fa("filter", fill="#ffffff", scale_to_height=BUTTON_ICON_SIZE)
         self.__get_filters_btn = ttk.Button(self.__left_frame, image=self.__filter_icon, text="FILTERS", 
@@ -107,9 +112,12 @@ class DspScene(TyefiScene):
         else:
             self.__write("Service restart command executed successfully.")
 
+    def __get_checksum(self):
+        self.__stop_polling_journal()
+        self.__write_rest_response(self.ui.dsprest.get_checksum())
     
     def __change_profile(self):
-        selected_profile = filedialog.askopenfilename(filetypes=[("XML Files", "*.xml")], initialdir=TYEFI_DSP_PROFILES_DIR.absolute, title="Select DSP Profile")
+        selected_profile = filedialog.askopenfilename(filetypes=[("XML Files", "*.xml")], initialdir=TYEFI_DSP_SCHEMA_DIR.absolute, title="Select DSP Profile")
         
         if not is_null_or_empty(selected_profile):
             file = path(selected_profile)
