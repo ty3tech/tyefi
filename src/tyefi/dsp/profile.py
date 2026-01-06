@@ -14,7 +14,7 @@ class DspProfile:
         self.__auto_save = auto_save
         self.__log = log if log is not None else LogWriter("DspProfile", log_level)
         self.__description = description
-        self.__params: dict[str, float] = {}
+        self.__params: dict[str, float | int | bool | str | list | dict] = {}
         self.__file_path = path(file_path) if file_path is not None else None
         self.__events = event_mgr
         
@@ -115,6 +115,25 @@ class DspProfile:
     
     def get_param(self, key: str, default=None):
         return self.__params.get(key, default)
+    
+    def apply_to_dsp(self) -> bool:
+        success = True
+        for key, value in self.__params.items():
+            dsp_node = self.schema.find_node(key)
+            if dsp_node is None:
+                self.log.warn(f"DspProfile: apply_profile_to_dsp: DSP node not found for key: {key}")
+                continue
+            if isinstance(dsp_node, DspModuleParam) or isinstance(dsp_node, DspFilterChannel):
+                # TODO: success here can change from True to False if any update fails/succeeds, so it may not be
+                # accurate as a result of the total operation... need to improve this logic or return a type that
+                # can indicate partial success. there are other places in the codebase like this as well.
+                success = self.update_dsp_param(dsp_node)
+                if not success:
+                    self.log.warn(f"DspProfile: apply_profile_to_dsp: Failed to update DSP param for key: {key}")
+            else:
+                self.log.warn(f"DspProfile: apply_profile_to_dsp: Unsupported DSP node type for key: {key}")
+        return success
+    
 
     def update_dsp_param(self, dsp_param: DspModuleParam | DspParamRef | DspFilterChannel) -> bool:
         if dsp_param is None:

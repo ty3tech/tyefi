@@ -84,9 +84,11 @@ class EqScene(TyefiScene):
             ch_name = filter_ch.name
             
             if not filter_ch.is_enabled and self.ui.settings.hide_disabled_eq:
-                continue
+                is_visible = False
+            else:
+                is_visible = True
             
-            self.ui.dsp_profile.update_dsp_param(filter_ch)
+            # self.ui.dsp_profile.update_dsp_param(filter_ch)
             
             ctrl_params = []
             
@@ -219,9 +221,20 @@ class EqScene(TyefiScene):
                 )
             ))
             
-
-            self.__mixer.create_channel(EqMixerChannelParams(f"{ch_name}-{ich}", filter_ch), ctrl_params) # [
-            ich += 1
+            if is_visible:
+                info(f"{ch_name}-{ich} visible")
             
+
+            self.__mixer.create_channel(EqMixerChannelParams(
+                                            f"{ch_name}-{ich}", 
+                                            filter_ch,
+                                            base_params=MixerChannelParams(
+                                                is_visible=lambda ch: ch.filter_ch.is_enabled or ch.mixer.ui.settings.hide_disabled_eq == False) 
+                                            ), 
+                                        ctrl_params,
+                                        suppress_refresh=True)
+            ich += 1
+
+        self.__mixer.refresh()
         
         

@@ -793,6 +793,8 @@ class TyefiUI(TyefiEngine):
         self.__status_bar = TyefiStatusBar(self)
         self.__status_bar.place(anchor="ne", x=1020, y=4, bordermode="outside") #, height=30, width=80)
         
+        self.__dsp_profile.apply_to_dsp()
+        
     @property
     def root(self):
         return self.__root

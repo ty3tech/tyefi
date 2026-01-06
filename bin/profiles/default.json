@@ -2,22 +2,22 @@
     "name": "default",
     "description": "Default DSP Profile",
     "params": {
-        "tyefi.xml.IC 1.speaker_eq.speaker12_eq.ALG0.Channel0": {
+        "tyefi.IC 1.speaker_eq.speaker12_eq.ALG0.Channel0": {
             "fs": 48000,
             "type": "HighPass",
             "biquad": {
-                "a0": 1.2552526996462832,
-                "a1": -1.719749094831147,
-                "a2": 0.7447473003537168,
-                "b0": 0.9299372737077867,
-                "b1": -1.8598745474155733,
-                "b2": 0.9299372737077867
+                "a0": 1.3865882553218036,
+                "a1": -1.268381777524379,
+                "a2": 0.6134117446781964,
+                "b0": 0.8170954443810947,
+                "b1": -1.6341908887621894,
+                "b2": 0.8170954443810947
             },
             "is_enabled": true,
-            "f": 4093,
-            "db": 7.0,
+            "f": 6752.0,
+            "db": 6.0,
             "q": 1.0
         },
-        "tyefi.xml.IC 1.master_limits.ALG0.target": 0.2064644275134821
+        "tyefi.IC 1.master_limits.ALG0.target": 0.2064644275134821
     }
 }

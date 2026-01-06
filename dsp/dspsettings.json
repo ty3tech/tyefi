@@ -8,11 +8,11 @@
           "fs": 48000,
           "type": "HighPass",
           "is_enabled": true,
-          "f": 4093,
-          "db": 7.0,
+          "f": 6752.0,
+          "db": 6.0,
           "q": 1.0
         },
-        "timestamp": 1767615093.2215006,
+        "timestamp": 1767726222.9531295,
         "bypassed": false
       }
     },

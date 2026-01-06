@@ -409,6 +409,18 @@ class Biquad():
         else:
             logging.error("can't parse %s filter", definition)
             return None
+    
+    def __eq__(self, other):
+        if not isinstance(other, Biquad):
+            return False
+        # only compare filtertype if both are set, otherwise just compare coefficients
+        return ((self.filtertype is None or other.filtertype is None or self.filtertype == other.filtertype) and
+                self.a0 == other.a0 and
+                self.a1 == other.a1 and
+                self.a2 == other.a2 and
+                self.b0 == other.b0 and
+                self.b1 == other.b1 and
+                self.b2 == other.b2)
 
 
 if __name__ == "__main__":

@@ -28,7 +28,8 @@ class LevelsScene(TyefiScene):
                                                 pack_params={ "padx": padx },
                                                 curve=MixerCurve.AMP, 
                                                 dsp_param=DspParamRef("master_limits", "target"), 
-                                                param_type=MixerParamType.LIMITER)))
+                                                param_type=MixerParamType.LIMITER)),
+                                        suppress_refresh=True)
 
         self.__mixer.create_channel(MixerChannelParams("MASTER", header_bg="#661f1f", body_bg="#883232"), 
                                         MixerSliderParams(show_header_label=False, base_params=
@@ -37,7 +38,8 @@ class LevelsScene(TyefiScene):
                                                 pack_params={ "padx": padx },
                                                 curve=MixerCurve.AMP, 
                                                 dsp_param=DspParamRef("master_level", "target"), 
-                                                param_type=MixerParamType.VOLUME)))
+                                                param_type=MixerParamType.VOLUME)),
+                                        suppress_refresh=True)
 
         self.__mixer.create_channel(MixerChannelParams("SPEAKERS", ctrl_orient=LayoutOrientation.HORIZONTAL, header_bg="#60430f", body_bg="#926617"), 
                                         MixerSliderParams(show_header_label=True, base_params=
@@ -47,7 +49,8 @@ class LevelsScene(TyefiScene):
                                                 names=["FL", "FR", "RL", "RR"], 
                                                 curve=MixerCurve.AMP, 
                                                 dsp_param=DspParamRef("speaker_levels", "target"), 
-                                                param_type=MixerParamType.VOLUME)))
+                                                param_type=MixerParamType.VOLUME)),
+                                        suppress_refresh=True)
 
         self.__mixer.create_channel(MixerChannelParams("SUB", header_bg="#601792", body_bg="#7d1ebd"), 
                                         MixerSliderParams(show_header_label=False, base_params=
@@ -56,7 +59,8 @@ class LevelsScene(TyefiScene):
                                                 pack_params={ "padx": padx },
                                                 curve=MixerCurve.AMP, 
                                                 dsp_param=DspParamRef("spdif1_level", "target"), 
-                                                param_type=MixerParamType.VOLUME)))
+                                                param_type=MixerParamType.VOLUME)),
+                                        suppress_refresh=True)
         self.__mixer.create_channel(MixerChannelParams("MIDS", header_bg="#11615e", body_bg="#1b9995"), 
                                         MixerSliderParams(show_header_label=False, base_params=
                                             MixerControlParams(
@@ -64,10 +68,11 @@ class LevelsScene(TyefiScene):
                                                 pack_params={ "padx": padx },
                                                 curve=MixerCurve.AMP, 
                                                 dsp_param=DspParamRef("spdif2_level", "target"), 
-                                                param_type=MixerParamType.VOLUME)))
+                                                param_type=MixerParamType.VOLUME)),
+                                        suppress_refresh=True)
 
         # self.__mixer.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
-        self.__mixer.layout_channels()
+        self.__mixer.refresh()
         
         # added = self.__mixer.add_bands(level_params, BandType.VOLUME)
         

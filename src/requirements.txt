@@ -2,22 +2,22 @@
 
 xmltodict
 spidev 
-pyalsaaudio 
+# pyalsaaudio 
 # audio_dspy
 requests
 click
 beget
 dotenv
-python-mpd2
+# python-mpd2
 imutils
-scikit-build
-scipy
+# scikit-build
+# scipy
 # piolib
 ttkthemes
 ttkbootstrap
 customtkinter
 tksvg
 tkfontawesome
-librosa
+# librosa
 # fontawesome_free
 

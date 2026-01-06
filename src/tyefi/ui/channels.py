@@ -37,28 +37,34 @@ class ChannelsScene(TyefiScene):
         
         self.__mixer.create_channel(MixerChannelParams("SPEAKER 1"), 
                                         MixerOptionsParams(options=options, base_params=
-                                            MixerControlParams(name="SPEAKER 1", dsp_param=DspParamRef("speaker_channel.speaker1_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)))
+                                            MixerControlParams(name="SPEAKER 1", dsp_param=DspParamRef("speaker_channel.speaker1_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)),
+                                        suppress_refresh=True)
                                                 
         self.__mixer.create_channel(MixerChannelParams("SPEAKER 2"), 
                                         MixerOptionsParams(options=options, base_params=
-                                            MixerControlParams(name="SPEAKER 2", dsp_param=DspParamRef("speaker_channel.speaker2_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)))
-
+                                            MixerControlParams(name="SPEAKER 2", dsp_param=DspParamRef("speaker_channel.speaker2_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)),
+                                        suppress_refresh=True)
+        
         self.__mixer.create_channel(MixerChannelParams("SPEAKER 3"), 
                                         MixerOptionsParams(options=options, base_params=
-                                            MixerControlParams(name="SPEAKER 3", dsp_param=DspParamRef("speaker_channel.speaker3_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)))
+                                            MixerControlParams(name="SPEAKER 3", dsp_param=DspParamRef("speaker_channel.speaker3_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)),
+                                        suppress_refresh=True)
 
         self.__mixer.create_channel(MixerChannelParams("SPEAKER 4"), 
                                         MixerOptionsParams(options=options, base_params=
-                                            MixerControlParams(name="SPEAKER 4", dsp_param=DspParamRef("speaker_channel.speaker4_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)))
+                                            MixerControlParams(name="SPEAKER 4", dsp_param=DspParamRef("speaker_channel.speaker4_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)),
+                                        suppress_refresh=True)
 
         self.__mixer.create_channel(MixerChannelParams("SUB"), 
                                         MixerOptionsParams(options=options, base_params=
-                                            MixerControlParams(name="SUB", dsp_param=DspParamRef("spdif_channel.spdif1_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)))
+                                            MixerControlParams(name="SUB", dsp_param=DspParamRef("spdif_channel.spdif1_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)),
+                                        suppress_refresh=True)
 
         self.__mixer.create_channel(MixerChannelParams("MIDS"), 
                                         MixerOptionsParams(options=options, base_params=
-                                            MixerControlParams(name="MIDS", dsp_param=DspParamRef("spdif_channel.spdif2_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)))
+                                            MixerControlParams(name="MIDS", dsp_param=DspParamRef("spdif_channel.spdif2_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)),
+                                        suppress_refresh=True)
 
-        self.__mixer.layout_channels()
+        self.__mixer.refresh()
         
         self.log.info(f"Successfully added channel selectors to the mixer.")
