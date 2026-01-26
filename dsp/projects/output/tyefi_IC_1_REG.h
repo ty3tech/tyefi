@@ -1,7 +1,7 @@
 /*
  * File:           C:\src\tyefi\dsp\projects\output\tyefi_IC_1_REG.h
  *
- * Created:        Sunday, January 25, 2026 11:09:09 AM
+ * Created:        Monday, January 26, 2026 12:04:26 PM
  * Description:    tyefi:IC 1 control register definitions.
  *
  * This software is distributed in the hope that it will be useful,
@@ -2643,7 +2643,7 @@
 /* SDATA_OUT1_PIN  - Registers (IC 1) */
 #define REG_SDATA_OUT1_PIN_IC_1_ADDR              0xF795
 #define REG_SDATA_OUT1_PIN_IC_1_BYTE              2
-#define REG_SDATA_OUT1_PIN_IC_1_VALUE             0x1C
+#define REG_SDATA_OUT1_PIN_IC_1_VALUE             0x1D
 
 /* SDATA_OUT2_PIN  - Registers (IC 1) */
 #define REG_SDATA_OUT2_PIN_IC_1_ADDR              0xF796
@@ -2703,12 +2703,12 @@
 /* MP6_PIN  - Registers (IC 1) */
 #define REG_MP6_PIN_IC_1_ADDR                     0xF7A1
 #define REG_MP6_PIN_IC_1_BYTE                     2
-#define REG_MP6_PIN_IC_1_VALUE                    0x8
+#define REG_MP6_PIN_IC_1_VALUE                    0x18
 
 /* MP7_PIN  - Registers (IC 1) */
 #define REG_MP7_PIN_IC_1_ADDR                     0xF7A2
 #define REG_MP7_PIN_IC_1_BYTE                     2
-#define REG_MP7_PIN_IC_1_VALUE                    0x8
+#define REG_MP7_PIN_IC_1_VALUE                    0x18
 
 /* CLKOUT_PIN  - Registers (IC 1) */
 #define REG_CLKOUT_PIN_IC_1_ADDR                  0xF7A3
@@ -7685,7 +7685,7 @@
 #define R523_SDATA_OUT0_PIN_SDATA_OUT_PULL_IC_1_SHIFT 4
 
 /* SDATA_OUT1_PIN (IC 1) */
-#define R524_SDATA_OUT1_PIN_SDATA_OUT_DRIVE_IC_1  0x0    /* 00b	[1:0] */
+#define R524_SDATA_OUT1_PIN_SDATA_OUT_DRIVE_IC_1  0x1    /* 01b	[1:0] */
 #define R524_SDATA_OUT1_PIN_SDATA_OUT_SLEW_IC_1   0x3    /* 11b	[3:2] */
 #define R524_SDATA_OUT1_PIN_SDATA_OUT_PULL_IC_1   0x1    /* 1b	[4] */
 #define R524_SDATA_OUT1_PIN_SDATA_OUT_DRIVE_IC_1_MASK 0x3
@@ -7819,7 +7819,7 @@
 /* MP6_PIN (IC 1) */
 #define R536_MP6_PIN_MP6_DRIVE_IC_1               0x0    /* 00b	[1:0] */
 #define R536_MP6_PIN_MP6_SLEW_IC_1                0x2    /* 10b	[3:2] */
-#define R536_MP6_PIN_MP6_PULL_IC_1                0x0    /* 0b	[4] */
+#define R536_MP6_PIN_MP6_PULL_IC_1                0x1    /* 1b	[4] */
 #define R536_MP6_PIN_MP6_DRIVE_IC_1_MASK          0x3
 #define R536_MP6_PIN_MP6_DRIVE_IC_1_SHIFT         0
 #define R536_MP6_PIN_MP6_SLEW_IC_1_MASK           0xC
@@ -7830,7 +7830,7 @@
 /* MP7_PIN (IC 1) */
 #define R537_MP7_PIN_MP7_DRIVE_IC_1               0x0    /* 00b	[1:0] */
 #define R537_MP7_PIN_MP7_SLEW_IC_1                0x2    /* 10b	[3:2] */
-#define R537_MP7_PIN_MP7_PULL_IC_1                0x0    /* 0b	[4] */
+#define R537_MP7_PIN_MP7_PULL_IC_1                0x1    /* 1b	[4] */
 #define R537_MP7_PIN_MP7_DRIVE_IC_1_MASK          0x3
 #define R537_MP7_PIN_MP7_DRIVE_IC_1_SHIFT         0
 #define R537_MP7_PIN_MP7_SLEW_IC_1_MASK           0xC
