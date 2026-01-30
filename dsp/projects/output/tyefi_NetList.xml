@@ -67,13 +67,13 @@
                 <Link pin="O_C1620_A0_P1_out" dir="out" link="Link59" />
             </Algorithm>
             <Algorithm name="SWIntInS300Alg1" friendlyname="SW Interface Input " cell="Interface Read1 " location="{X=-876, Y=65.11156} " Growth="0 " GrowthB="0 " FS="48000">
-                <Link pin="O_C122_A0_P1_out" dir="out" link="Link73" />
+                <Link pin="O_C122_A0_P1_out" dir="out" link="Link68" />
             </Algorithm>
             <Algorithm name="GPIAlg3001" friendlyname="General Purpose Input " cell="GPI1 " location="{X=-746, Y=-81.99957} " Growth="0 " GrowthB="0 " FS="48000">
-                <Link pin="O_C160_A0_P1_out" dir="out" link="Link66" />
+                <Link pin="O_C160_A0_P1_out" dir="out" link="Link63" />
             </Algorithm>
             <Algorithm name="GPIAlg3002" friendlyname="General Purpose Input " cell="GPI2 " location="{X=-793, Y=-16.88847} " Growth="0 " GrowthB="0 " FS="48000">
-                <Link pin="O_C170_A0_P1_out" dir="out" link="Link67" />
+                <Link pin="O_C170_A0_P1_out" dir="out" link="Link64" />
             </Algorithm>
             <Algorithm name="LogicAlgBitSigma3002" friendlyname="LOGICbit " cell="input_detect.Logic5 " location="{X=193, Y=221} " Growth="0 " GrowthB="0">
                 <Link pin="I_C205_A0_P1_in" dir="in" link="Link13" />
@@ -86,27 +86,27 @@
             </Algorithm>
             <Algorithm name="BitShiftADAU145XAlg3" friendlyname="BitShift " cell="Shift1_3 " location="{X=313, Y=396} " Growth="1 " GrowthB="0">
                 <Link pin="I_C69_A0_P1_in" dir="in" link="Link59" />
-                <Link pin="O_C69_A0_P2_out" dir="out" link="Link65" />
+                <Link pin="O_C69_A0_P2_out" dir="out" link="Link74" />
             </Algorithm>
             <Algorithm name="BitShiftADAU145XAlg2" friendlyname="BitShift " cell="Shift1_2 " location="{X=311, Y=309} " Growth="1 " GrowthB="0">
                 <Link pin="I_C63_A0_P1_in" dir="in" link="Link60" />
-                <Link pin="O_C63_A0_P2_out" dir="out" link="Link64" />
+                <Link pin="O_C63_A0_P2_out" dir="out" link="Link73" />
             </Algorithm>
             <Algorithm name="BitShiftADAU145XAlg1" friendlyname="BitShift " cell="Shift1 " location="{X=309, Y=119} " Growth="1 " GrowthB="0">
                 <Link pin="I_C49_A0_P1_in" dir="in" link="Link62" />
-                <Link pin="O_C49_A0_P2_out" dir="out" link="Link63" />
+                <Link pin="O_C49_A0_P2_out" dir="out" link="Link72" />
             </Algorithm>
             <Algorithm name="ReadBackAlgNewSigma3003" friendlyname="Data/Register Readback " cell="ReadBack1_3 " location="{X=-580, Y=-115} " Growth="0 " GrowthB="0">
-                <Link pin="I_C72_A0_P1_in" dir="in" link="Link66" />
-                <Link pin="O_C72_A0_P2_out" dir="out" link="Link75" />
+                <Link pin="I_C72_A0_P1_in" dir="in" link="Link63" />
+                <Link pin="O_C72_A0_P2_out" dir="out" link="Link70" />
             </Algorithm>
             <Algorithm name="ReadBackAlgNewSigma3004" friendlyname="Data/Register Readback " cell="ReadBack1_4 " location="{X=-661, Y=-26} " Growth="0 " GrowthB="0">
-                <Link pin="I_C191_A0_P1_in" dir="in" link="Link67" />
-                <Link pin="O_C191_A0_P2_out" dir="out" link="Link76" />
+                <Link pin="I_C191_A0_P1_in" dir="in" link="Link64" />
+                <Link pin="O_C191_A0_P2_out" dir="out" link="Link71" />
             </Algorithm>
-            <Algorithm name="ReadBackAlgNewSigma3002" friendlyname="Data/Register Readback " cell="ReadBack1_2 " location="{X=-678, Y=88} " Growth="0 " GrowthB="0">
-                <Link pin="I_C9_A0_P1_in" dir="in" link="Link73" />
-                <Link pin="O_C9_A0_P2_out" dir="out" link="Link74" />
+            <Algorithm name="ReadBackAlgNewSigma3002" friendlyname="Data/Register Readback " cell="ReadBack1_2 " location="{X=-675, Y=85} " Growth="0 " GrowthB="0">
+                <Link pin="I_C9_A0_P1_in" dir="in" link="Link68" />
+                <Link pin="O_C9_A0_P2_out" dir="out" link="Link69" />
             </Algorithm>
             <Algorithm name="Sigma300SubAlg2" friendlyname="Subtraction " cell="master_balance.Sub2 " location="{X=391, Y=301} " Growth="2 " GrowthB="0">
                 <Link pin="I_C871_A0_P2_in" dir="in" link="Link3" />
@@ -135,13 +135,13 @@
                 <Link pin="O_C366_A0_P2_out" dir="out" link="Link51" />
                 <Link pin="O_C366_A0_P4_out" dir="out" link="Link52" />
             </Algorithm>
-            <Algorithm name="ZeroCompareAlgSigma3004" friendlyname="ZeroCompare " cell="ZeroComp3 " location="{X=-521, Y=45.33342} " Growth="1 " GrowthB="0">
-                <Link pin="I_C279_A0_P1_in" dir="in" link="Link75" />
-                <Link pin="O_C279_A0_P2_out" dir="out" link="Link69" />
+            <Algorithm name="ZeroCompareAlgSigma3004" friendlyname="ZeroCompare " cell="ZeroComp3 " location="{X=-514, Y=26.33342} " Growth="1 " GrowthB="0">
+                <Link pin="I_C279_A0_P1_in" dir="in" link="Link70" />
+                <Link pin="O_C279_A0_P2_out" dir="out" link="Link76" />
             </Algorithm>
-            <Algorithm name="ZeroCompareAlgSigma3006" friendlyname="ZeroCompare " cell="ZeroComp3_3 " location="{X=-526, Y=110.4449} " Growth="1 " GrowthB="0">
-                <Link pin="I_C308_A0_P1_in" dir="in" link="Link76" />
-                <Link pin="O_C308_A0_P2_out" dir="out" link="Link70" />
+            <Algorithm name="ZeroCompareAlgSigma3006" friendlyname="ZeroCompare " cell="ZeroComp3_3 " location="{X=-526, Y=109.4449} " Growth="1 " GrowthB="0">
+                <Link pin="I_C308_A0_P1_in" dir="in" link="Link71" />
+                <Link pin="O_C308_A0_P2_out" dir="out" link="Link75" />
             </Algorithm>
             <Algorithm name="SigmaADAU145xCondAlg21" friendlyname="Condition " cell="master_balance.CompareBalanceL " location="{X=496, Y=381} " Growth="0 " GrowthB="0">
                 <Link pin="I_C848_A0_P1_in" dir="in" link="Link86" />
@@ -200,7 +200,7 @@
                 <Link pin="I_C1103_A0_P1_in" dir="in" link="Link92" />
                 <Link pin="I_C1103_A0_P2_in" dir="in" link="Link43" />
                 <Link pin="I_C1103_A0_P4_in" dir="in" link="Link44" />
-                <Link pin="O_C1103_A0_P3_out" dir="out" link="Link68" />
+                <Link pin="O_C1103_A0_P3_out" dir="out" link="Link65" />
                 <Link pin="O_C1103_A0_P5_out" dir="out" link="Link61" />
             </Algorithm>
             <Algorithm name="ZeroCompareAlgSigma3001" friendlyname="ZeroCompare " cell="hardware_mute.ZeroComp1 " location="{X=26, Y=75} " Growth="1 " GrowthB="0">
@@ -208,7 +208,7 @@
                 <Link pin="O_C787_A0_P2_out" dir="out" link="Link6" />
             </Algorithm>
             <Algorithm name="HWGainADAU145XAlg6" friendlyname="Gain (HW slew) " cell="master_level " location="{X=-785, Y=142.1043} " Growth="2 " GrowthB="0">
-                <Link pin="I_C54_A0_P1_in" dir="in" link="Link68" />
+                <Link pin="I_C54_A0_P1_in" dir="in" link="Link65" />
                 <Link pin="I_C54_A0_P3_in" dir="in" link="Link61" />
                 <Link pin="O_C54_A0_P2_out" dir="out" link="Link33" />
                 <Link pin="O_C54_A0_P4_out" dir="out" link="Link34" />
@@ -219,25 +219,25 @@
                 <Link pin="O_C790_A0_P3_out" dir="out" link="Link93" />
             </Algorithm>
             <Algorithm name="RotaryVolAlgS3001" friendlyname="RotaryVol " cell="master_level_rot " location="{X=-409, Y=142.6667} " Growth="2 " GrowthB="0">
-                <Link pin="I_C62_A0_P1_in" dir="in" link="Link69" />
-                <Link pin="I_C62_A0_P2_in" dir="in" link="Link70" />
-                <Link pin="I_C62_A0_P3_in" dir="in" link="Link74" />
+                <Link pin="I_C62_A0_P1_in" dir="in" link="Link76" />
+                <Link pin="I_C62_A0_P2_in" dir="in" link="Link75" />
+                <Link pin="I_C62_A0_P3_in" dir="in" link="Link69" />
                 <Link pin="I_C62_A0_P4_in" dir="in" link="Link33" />
                 <Link pin="I_C62_A0_P7_in" dir="in" link="Link34" />
-                <Link pin="O_C62_A0_P5_out" dir="out" link="Link71" />
+                <Link pin="O_C62_A0_P5_out" dir="out" link="Link66" />
                 <Link pin="O_C62_A0_P6_out" dir="out" link="Link101" />
                 <Link pin="O_C62_A0_P8_out" dir="out" link="Link102" />
             </Algorithm>
             <Algorithm name="ReadBackAlgNewSigma3001" friendlyname="Data/Register Readback " cell="ReadBack1 " location="{X=-298, Y=73} " Growth="0 " GrowthB="0">
-                <Link pin="I_C182_A0_P1_in" dir="in" link="Link71" />
-                <Link pin="O_C182_A0_P2_out" dir="out" link="Link72" />
+                <Link pin="I_C182_A0_P1_in" dir="in" link="Link66" />
+                <Link pin="O_C182_A0_P2_out" dir="out" link="Link67" />
             </Algorithm>
             <Algorithm name="ZeroCompareAlgSigma3002" friendlyname="ZeroCompare " cell="hardware_mute.ZeroComp1_2 " location="{X=395, Y=167} " Growth="1 " GrowthB="0">
                 <Link pin="I_C51_A0_P1_in" dir="in" link="Link93" />
                 <Link pin="O_C51_A0_P2_out" dir="out" link="Link94" />
             </Algorithm>
             <Algorithm name="SWRegReadOutS300Alg1" friendlyname="SW Interface Output " cell="Interface Write1 " location="{X=-137, Y=146.4445} " Growth="0 " GrowthB="0">
-                <Link pin="I_C131_A0_P1_in" dir="in" link="Link72" />
+                <Link pin="I_C131_A0_P1_in" dir="in" link="Link67" />
             </Algorithm>
             <Algorithm name="EQS300MultiS7" friendlyname="Multi-Channel - Single Precision " cell="master_eq.master_eq " location="{X=306, Y=190} " Growth="16 " GrowthB="2">
                 <Link pin="I_C401_A0_P1_in" dir="in" link="Link101" />
@@ -396,21 +396,21 @@
                 <Link pin="O_C325_A0_P4_out" dir="out" link="Link112" />
             </Algorithm>
             <Algorithm name="ExternalGainAlgSlew145X3" friendlyname="Gain (HW slew) " cell="speakers34_pot_slew " location="{X=453, Y=130.2195} " Growth="2 " GrowthB="0">
-                <Link pin="I_C1603_A0_P1_in" dir="in" link="Link63" />
+                <Link pin="I_C1603_A0_P1_in" dir="in" link="Link72" />
                 <Link pin="I_C1603_A0_P2_in" dir="in" link="Link109" />
                 <Link pin="I_C1603_A0_P4_in" dir="in" link="Link110" />
                 <Link pin="O_C1603_A0_P3_out" dir="out" link="Link56" />
                 <Link pin="O_C1603_A0_P5_out" dir="out" link="Link55" />
             </Algorithm>
             <Algorithm name="ExternalGainAlgSlew145X4" friendlyname="Gain (HW slew) " cell="speakers12_pot_slew " location="{X=455, Y=282.6586} " Growth="2 " GrowthB="0">
-                <Link pin="I_C1622_A0_P1_in" dir="in" link="Link64" />
+                <Link pin="I_C1622_A0_P1_in" dir="in" link="Link73" />
                 <Link pin="I_C1622_A0_P2_in" dir="in" link="Link111" />
                 <Link pin="I_C1622_A0_P4_in" dir="in" link="Link112" />
                 <Link pin="O_C1622_A0_P3_out" dir="out" link="Link57" />
                 <Link pin="O_C1622_A0_P5_out" dir="out" link="Link58" />
             </Algorithm>
             <Algorithm name="ExternalGainAlgSlew145X2" friendlyname="Gain (HW slew) " cell="spdif_pot_slew " location="{X=432, Y=463.6846} " Growth="2 " GrowthB="0">
-                <Link pin="I_C1195_A0_P1_in" dir="in" link="Link65" />
+                <Link pin="I_C1195_A0_P1_in" dir="in" link="Link74" />
                 <Link pin="I_C1195_A0_P2_in" dir="in" link="Link80" />
                 <Link pin="I_C1195_A0_P4_in" dir="in" link="Link78" />
                 <Link pin="O_C1195_A0_P3_out" dir="out" link="Link48" />

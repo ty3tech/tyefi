@@ -233,14 +233,14 @@
             <Address>62742</Address>
             <AddrIncr>0</AddrIncr>
             <Size>2</Size>
-            <Data>0x00, 0x01, </Data>
+            <Data>0x00, 0x41, </Data>
         </Register>
         <Register>
             <Name>IC 1.MP7_MODE</Name>
             <Address>62743</Address>
             <AddrIncr>0</AddrIncr>
             <Size>2</Size>
-            <Data>0x00, 0x01, </Data>
+            <Data>0x00, 0x41, </Data>
         </Register>
         <Register>
             <Name>IC 1.MP8_MODE</Name>
@@ -303,7 +303,7 @@
             <Address>63381</Address>
             <AddrIncr>0</AddrIncr>
             <Size>2</Size>
-            <Data>0x00, 0x1D, </Data>
+            <Data>0x00, 0x1F, </Data>
         </Register>
         <Register>
             <Name>IC 1.SDATA_OUT2_PIN</Name>
@@ -317,7 +317,7 @@
             <Address>63383</Address>
             <AddrIncr>0</AddrIncr>
             <Size>2</Size>
-            <Data>0x00, 0x18, </Data>
+            <Data>0x00, 0x1B, </Data>
         </Register>
         <Register>
             <Name>IC 1.SPDIF_TX_PIN</Name>
@@ -374,6 +374,20 @@
             <AddrIncr>0</AddrIncr>
             <Size>2</Size>
             <Data>0x00, 0x0F, </Data>
+        </Register>
+        <Register>
+            <Name>IC 1.MP6_PIN</Name>
+            <Address>63393</Address>
+            <AddrIncr>0</AddrIncr>
+            <Size>2</Size>
+            <Data>0x00, 0x08, </Data>
+        </Register>
+        <Register>
+            <Name>IC 1.MP7_PIN</Name>
+            <Address>63394</Address>
+            <AddrIncr>0</AddrIncr>
+            <Size>2</Size>
+            <Data>0x00, 0x08, </Data>
         </Register>
         <Register>
             <Name>IC 1.CLKOUT_PIN</Name>
@@ -5733,7 +5747,7 @@
             <Algorithm>
                 <AlgoName>ALG0</AlgoName>
                 <DetailedName>DelaySigma300Alg5</DetailedName>
-                <Description>Growable Delay( 1 ) : DelaySamples`max[ 2000 ],DelayValue[ 0 ],Memory[ 0 ],Unit[ 0 ];</Description>
+                <Description>Growable Delay( 1 ) : DelaySamples`max[ 2000 ],DelayValue[ 0 ],Memory[ 0 ],Unit[ 1 ];</Description>
                 <ModuleParameter>
                     <Name>DelaySigma300Alg5delay</Name>
                     <Type>FixedPoint</Type>

@@ -1,6 +1,6 @@
 <?xml version="1.0" standalone="no"?>
 <ROM IC="ADAU1451" IC_Address="1" Address_byte_length="2">
-  <dateTime>2026-01-26T11:04:20.8265634Z</dateTime>
+  <dateTime>2026-01-30T11:41:58.7764337Z</dateTime>
   <version>4.7.0.1831</version>
   <page modetype="Mode 0">
     <action instr="writeXbytes" len="4" addr="63632" AddrIncr="0" ParamName="IC 1.SOFT_RESET" DspName="IC 1">00 00</action>
@@ -30,8 +30,8 @@
     <action instr="writeXbytes" len="4" addr="62355" AddrIncr="0" ParamName="IC 1.FTDM_OUT19" DspName="IC 1">00 FF</action>
     <action instr="writeXbytes" len="4" addr="62370" AddrIncr="0" ParamName="IC 1.FTDM_OUT34" DspName="IC 1">00 FF</action>
     <action instr="writeXbytes" len="4" addr="62385" AddrIncr="0" ParamName="IC 1.FTDM_OUT49" DspName="IC 1">00 FF</action>
-    <action instr="writeXbytes" len="4" addr="62742" AddrIncr="0" ParamName="IC 1.MP6_MODE" DspName="IC 1">00 01</action>
-    <action instr="writeXbytes" len="4" addr="62743" AddrIncr="0" ParamName="IC 1.MP7_MODE" DspName="IC 1">00 01</action>
+    <action instr="writeXbytes" len="4" addr="62742" AddrIncr="0" ParamName="IC 1.MP6_MODE" DspName="IC 1">00 41</action>
+    <action instr="writeXbytes" len="4" addr="62743" AddrIncr="0" ParamName="IC 1.MP7_MODE" DspName="IC 1">00 41</action>
     <action instr="writeXbytes" len="4" addr="62744" AddrIncr="0" ParamName="IC 1.MP8_MODE" DspName="IC 1">00 0C</action>
     <action instr="writeXbytes" len="4" addr="62745" AddrIncr="0" ParamName="IC 1.MP9_MODE" DspName="IC 1">07 71</action>
     <action instr="writeXbytes" len="4" addr="62749" AddrIncr="0" ParamName="IC 1.MP13_MODE" DspName="IC 1">00 07</action>
@@ -40,9 +40,9 @@
     <action instr="writeXbytes" len="4" addr="63360" AddrIncr="0" ParamName="IC 1.BCLK_IN0_PIN" DspName="IC 1">00 1F</action>
     <action instr="writeXbytes" len="4" addr="63375" AddrIncr="0" ParamName="IC 1.LRCLK_OUT3_PIN" DspName="IC 1">00 1F</action>
     <action instr="writeXbytes" len="4" addr="63380" AddrIncr="0" ParamName="IC 1.SDATA_OUT0_PIN" DspName="IC 1">00 18</action>
-    <action instr="writeXbytes" len="4" addr="63381" AddrIncr="0" ParamName="IC 1.SDATA_OUT1_PIN" DspName="IC 1">00 1D</action>
+    <action instr="writeXbytes" len="4" addr="63381" AddrIncr="0" ParamName="IC 1.SDATA_OUT1_PIN" DspName="IC 1">00 1F</action>
     <action instr="writeXbytes" len="4" addr="63382" AddrIncr="0" ParamName="IC 1.SDATA_OUT2_PIN" DspName="IC 1">00 18</action>
-    <action instr="writeXbytes" len="4" addr="63383" AddrIncr="0" ParamName="IC 1.SDATA_OUT3_PIN" DspName="IC 1">00 18</action>
+    <action instr="writeXbytes" len="4" addr="63383" AddrIncr="0" ParamName="IC 1.SDATA_OUT3_PIN" DspName="IC 1">00 1B</action>
     <action instr="writeXbytes" len="4" addr="63384" AddrIncr="0" ParamName="IC 1.SPDIF_TX_PIN" DspName="IC 1">00 18</action>
     <action instr="writeXbytes" len="4" addr="63385" AddrIncr="0" ParamName="IC 1.SCLK_SCL_PIN" DspName="IC 1">00 0A</action>
     <action instr="writeXbytes" len="4" addr="63387" AddrIncr="0" ParamName="IC 1.SS_PIN" DspName="IC 1">00 08</action>
@@ -51,6 +51,8 @@
     <action instr="writeXbytes" len="4" addr="63390" AddrIncr="0" ParamName="IC 1.MISO_SDA_M_PIN" DspName="IC 1">00 1F</action>
     <action instr="writeXbytes" len="4" addr="63391" AddrIncr="0" ParamName="IC 1.SS_M_PIN" DspName="IC 1">00 0F</action>
     <action instr="writeXbytes" len="4" addr="63392" AddrIncr="0" ParamName="IC 1.MOSI_M_PIN" DspName="IC 1">00 0F</action>
+    <action instr="writeXbytes" len="4" addr="63393" AddrIncr="0" ParamName="IC 1.MP6_PIN" DspName="IC 1">00 08</action>
+    <action instr="writeXbytes" len="4" addr="63394" AddrIncr="0" ParamName="IC 1.MP7_PIN" DspName="IC 1">00 08</action>
     <action instr="writeXbytes" len="4" addr="63395" AddrIncr="0" ParamName="IC 1.CLKOUT_PIN" DspName="IC 1">00 1F</action>
     <action instr="writeXbytes" len="4" addr="61696" AddrIncr="0" ParamName="IC 1.ASRC_INPUT0" DspName="IC 1">00 01</action>
     <action instr="writeXbytes" len="4" addr="61697" AddrIncr="0" ParamName="IC 1.ASRC_INPUT1" DspName="IC 1">00 40</action>
