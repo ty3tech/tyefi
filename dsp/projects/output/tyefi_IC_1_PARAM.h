@@ -1,7 +1,7 @@
 /*
  * File:           C:\src\tyefi\dsp\projects\output\tyefi_IC_1_PARAM.h
  *
- * Created:        Friday, January 30, 2026 12:42:05 PM
+ * Created:        Tuesday, February 3, 2026 2:34:26 PM
  * Description:    tyefi:IC 1 parameter RAM definitions.
  *
  * This software is distributed in the hope that it will be useful,
