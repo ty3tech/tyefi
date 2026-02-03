@@ -81,15 +81,15 @@ class VolumeDial(ttk.Meter):
             self.configure(subtext="MUTED")
         else:
             self.configure(subtext="VOLUME")
-            if self.ui.last_volume is not None:
-                self.update_volume(self.ui.last_volume)
+            if self.ui.volume is not None:
+                self.update_volume(self.ui.volume)
             else:
-                self.log.error("No volume data available to update dial.")
+                self.__scene.log.error("No volume data available to update dial.")
     
     def update_volume(self, volume: VolumeValues):
         self.amountusedvar.set(volume.pct)
         
-        if not self.ui.last_muted:
+        if not self.ui.is_muted:
             if volume.pct <= VolumeBar.GREEN_RANGE * 100:
                 self.configure(bootstyle="success")
             elif volume.pct <= VolumeBar.YELLOW_RANGE * 100:
@@ -118,10 +118,10 @@ class HomeScene(TyefiScene):
 
         self.__volume_dial = VolumeDial(root)
         # self.__volume_dial.pack(pady=10)
-        if self.ui.last_muted:
+        if self.ui.is_muted:
             self.__volume_dial.set_mute(True)
-        if self.ui.last_volume is not None:
-            self.__volume_dial.update_volume(self.ui.last_volume)
+        if self.ui.controls.volume is not None:
+            self.__volume_dial.update_volume(self.ui.controls.volume)
         self.__volume_dial.grid(row=0, column=0, pady=10, padx=10)
         
         frame = ttk.Frame(root)
@@ -216,7 +216,7 @@ class HomeScene(TyefiScene):
         
     def handle_event(self, event: TyefiEventArgs) -> bool:
         if event.event_type == TyefiEvents.VOLUME_CHANGED:
-            volume = self.ui.last_volume
+            volume = self.ui.volume
             if volume is None:
                 self.log.error("No last volume set on parent, cannot update UI.")
                 volume: VolumeValues = event.get("volume")

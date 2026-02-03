@@ -18,9 +18,17 @@ class DspProfile:
         self.__file_path = path(file_path) if file_path is not None else None
         self.__events = event_mgr
         
+        checksum = dsp_rest.get_checksum().get("checksum", None)
+        
         if self.__file_path is not None and self.__file_path.exists:
             self.load_from_file(self.__file_path)
+            
+            if self.checksum != checksum:
+                self.__checksum = checksum
+                self.__params = {}
+                raise ValueError(f"DspProfile: Checksum mismatch when loading profile from {self.__file_path}. DSP checksum: {checksum}, Profile checksum: {self.checksum}. refusing to apply profile as it may have unexpected consequences.")
         elif self.__file_path is not None:
+            self.__checksum = checksum
             self.save_to_file(self.__file_path)
     
     @property
@@ -30,6 +38,10 @@ class DspProfile:
     @property
     def description(self) -> str:
         return self.__description
+    
+    @property
+    def checksum(self) -> str:
+        return self.__checksum
     
     @property
     def params(self) -> dict[str, float]:
@@ -70,6 +82,7 @@ class DspProfile:
             
             self.__name = data.get("name", self.__name)
             self.__description = data.get("description", self.__description)
+            self.__checksum = data.get("checksum", None)
             self.__params = data.get("params", {})
             
             self.__file_path = file_path
@@ -84,9 +97,10 @@ class DspProfile:
         file_path = path(file_path)
         
         data = {
-            "name": self.__name,
-            "description": self.__description,
-            "params": self.__params
+            "name": self.name,
+            "description": self.description,
+            "checksum": self.checksum,
+            "params": self.params
         }
         
         file_path.write_text(json.dumps(data, indent=4))
@@ -96,7 +110,7 @@ class DspProfile:
         if self.__events is not None:
             self.__events.handle_event(TyefiEventArgs(TyefiEventClient.UI, TyefiEvents.DSP_PROFILE_SAVED, sender=self, profile_path=path))
     
-    def set_param(self, key: str, value: float | int | bool | str | list | dict):
+    def set_param(self, key: str, value: float | int | bool | str | list | dict, apply_to_dsp: bool=True) -> bool:
         if self.has_param(key):
             old_value = self.get_param(key)
         else:
@@ -109,6 +123,20 @@ class DspProfile:
         
         if self.__auto_save.value and self.file_path is not None:
             self.save_to_file(self.file_path)
+            
+        if apply_to_dsp:
+            return self.update_dsp_param(self.schema.find_node(key))
+
+        return True
+    
+    def set_filter(self, filter_ch: DspFilterChannel, apply_to_dsp: bool=True) -> bool:
+        if filter_ch is None:
+            return False
+        
+        key = filter_ch.full_name
+        value = filter_ch.filter.to_dict(copy_biquad=True)
+        
+        return self.set_param(key, value, apply_to_dsp)
             
     def has_param(self, key: str) -> bool:
         return key in self.__params

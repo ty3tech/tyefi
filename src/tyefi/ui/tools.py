@@ -4,6 +4,7 @@ from ty3.proc import Proc
 from systemd import journal
 import select
 import threading
+import subprocess
 from queue import Queue
 
 
@@ -56,7 +57,7 @@ class ToolsScene(TyefiScene):
         self.__status_btn.pack(side=tk.TOP, anchor=tk.W, fill="x", padx=10, pady=10)
 
         self.__restart_icon = fa("arrow-rotate-right", fill="#ffffff", scale_to_height=BUTTON_ICON_SIZE)
-        self.__restart_btn = ttk.Button(self.__left_frame, image=self.__restart_icon, text="RESTART", 
+        self.__restart_btn = ttk.Button(self.__left_frame, image=self.__restart_icon, text="SERVICE", 
                                         compound=ttk.LEFT, bootstyle=SECONDARY, command=self.__restart_service)
         self.__restart_btn.pack(side=tk.TOP, anchor=tk.W, fill="x", padx=10, pady=10)
 
@@ -64,6 +65,11 @@ class ToolsScene(TyefiScene):
         self.__read_journal_btn = ttk.Button(self.__left_frame, image=self.__read_journal_icon, text="JOURNAL", 
                                              compound=ttk.LEFT, bootstyle="PRIMARY", command=self.__read_tyefi_journal)
         self.__read_journal_btn.pack(side=tk.TOP, anchor=tk.W, fill="x", padx=10, pady=10)
+        
+        self.__read_restart_icon = fa("power-off", fill="#ffffff", scale_to_height=BUTTON_ICON_SIZE)
+        self.__read_restart_btn = ttk.Button(self.__left_frame, image=self.__read_restart_icon, text="RESTART", 
+                                             compound=ttk.LEFT, bootstyle="DANGER", command=self.__restart_ui)
+        self.__read_restart_btn.pack(side=tk.TOP, anchor=tk.W, fill="x", padx=10, pady=10)
 
         self.__response_text = ttk.Text(self, state="disabled")
         self.__response_text.grid(row=1, column=1, rowspan=3, sticky=tk.NSEW, padx=10, pady=10)
@@ -153,6 +159,13 @@ class ToolsScene(TyefiScene):
         
         self.__poll_thread = threading.Thread(target=self.__poll_journal, daemon=True)
         self.__poll_thread.start()
+    
+    def __restart_ui(self):
+        try:
+            subprocess.run(f"bash {TYEFI_ROOT.absolute}/bin/restart_ui.sh &", shell=True, executable="/bin/bash")
+        except Exception as ex:
+            error(f"ToolsScene: Exception while restarting UI: {ex}")
+            self.__write(f"Exception while restarting UI: {ex}")
         
     def on_nav_from(self, to_scene):
         self.__stop_polling_journal()

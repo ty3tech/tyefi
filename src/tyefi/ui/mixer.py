@@ -49,6 +49,7 @@ class MixerControlType(Enum):
     BUTTON = "button"
     SPINBOX = "spinbox"
     OPTIONS = "options"
+    LABEL = "label"
 
 class MixerChannelType(Enum):
     NORMAL = "normal"
@@ -61,6 +62,7 @@ class MixerParamType(Enum):
     COMPRESSOR = "compressor"
     LIMITER = "limiter"
     CHANNEL = "channel"
+    DELAY = "delay"
     GENERIC = "generic"
     
 
@@ -137,6 +139,11 @@ class ScaleParams(Params):
         self.to = to
         self.value = value
         self.variable = variable
+        
+        
+class LabelParams(Params):
+    def __init__(self,  **kwargs):
+        super().__init__(**kwargs)
 
 
 class MixerControlParams(Params):
@@ -144,7 +151,8 @@ class MixerControlParams(Params):
                 param_type: MixerParamType = MixerParamType.GENERIC, size: int = None, curve: MixerCurve = MixerCurve.LIN, on_change: callable = None, 
                 bootstyle: str = DEFAULT, get_param_value: callable = None, value=None, unit: MixerUnit = MixerUnit.NONE, frame_params: dict = None, 
                 auto_pack=False, pack_params: dict = None, use_dsp_param_value = True, ctrl_index: int = -1, log: LogWriter = None, label: str=None, 
-                show_field_label=True, is_visible: bool | Callable[["MixerControl"], bool]=True, **kwargs):
+                show_field_label=True, is_visible: bool | Callable[["MixerControl"], bool]=True, 
+                refresh_channel=False, **kwargs):
         self.ctrl_type = ctrl_type
         self.dsp_param = dsp_param
         self.param_type = param_type
@@ -166,6 +174,7 @@ class MixerControlParams(Params):
         self.label = label
         self.show_field_label = show_field_label
         self.is_visible = is_visible
+        self.refresh_channel = refresh_channel
         self.kwargs = kwargs
 
         if kwargs is not None and len(kwargs) > 0:
@@ -202,6 +211,7 @@ class MixerControl(tk.Frame):
         self.__unit = params.unit
         self.__auto_pack = params.auto_pack
         self.__label = params.label if params.label else params.name
+        self.__refresh_channel = params.refresh_channel
         if isinstance(params.is_visible, bool):
             self.__is_visible = params.is_visible
             self.__is_visible_callback = None
@@ -210,6 +220,7 @@ class MixerControl(tk.Frame):
             self.__is_visible = self.__is_visible_callback(self)
             
         self.__on_visible_changed = Event("on_visible_changed")
+        self.__on_value_changed = Event("on_value_changed")
 
         if self.ctrl_index is not None:
             if params.names is not None and len(params.names) > self.ctrl_index:
@@ -273,10 +284,12 @@ class MixerControl(tk.Frame):
                     self._value = 0
 
         if self._value is None:
-            raise ValueError(f"Control [{self.__name}] has no initial value set, and no dsp_param or value provided.")
+            self._on_no_value_detected()
         else:
             if self.curve == MixerCurve.AMP:
                 self._value = amplification2linear(self._value)
+            elif self.curve == MixerCurve.LIN:
+                self._value = float(self._value)
             elif self.curve == MixerCurve.INT:
                 self._value = int(self._value)
             elif self.curve == MixerCurve.BOOL:
@@ -295,10 +308,10 @@ class MixerControl(tk.Frame):
             # self.__value_var = ttk.DoubleVar(self, value=self.value, name=self.name)
             self.__value_var = None
         elif self.ctrl_type == MixerControlType.OPTIONS:
-            self.__value_var = ttk.IntVar(self, value=self.value)
+            self.__value_var = ttk.IntVar(self, value=int(self.value))
         elif self.ctrl_type == MixerControlType.BUTTON or self.ctrl_type == MixerControlType.TOGGLE:
-            self.__value_var = ttk.BooleanVar(self, value=self.value)
-        elif self.ctrl_type == MixerControlType.SPINBOX:
+            self.__value_var = ttk.BooleanVar(self, value=bool(self.value))
+        elif self.ctrl_type == MixerControlType.SPINBOX or self.ctrl_type == MixerControlType.LABEL:
             self.__value_var = ttk.StringVar(self, value=str(self.value))
         else:
             raise ValueError(f"Unsupported control type: {self.ctrl_type}")
@@ -365,28 +378,31 @@ class MixerControl(tk.Frame):
     def log(self):
         return self.__log if self.__log else self.parent.log
     
-    def __change_visibility(self, is_visible: bool):
+    def _on_no_value_detected(self):
+        raise ValueError(f"Control [{self.name}] has no initial value set, and no dsp_param or value provided.")
+    
+    def __change_visibility(self, is_visible: bool, force=False):
         """Change the visibility of the control."""
-        if is_visible == self.__is_visible:
+        if is_visible == self.__is_visible and not force:
             return
         self.__is_visible = is_visible
         if self.on_visible_changed.has_subscribers:
             self.on_visible_changed.emit(source=self, old_value=not self.__is_visible, new_value=self.__is_visible)
-        else:
-            if is_visible:
-                if self.parent.layout_mode == MixerLayoutModes.PACK:
-                    self.pack()
-                elif self.parent.layout_mode == MixerLayoutModes.GRID:
-                    self.grid()
-                else:
-                    self.log.warn(f"MixerControl[{self.name}]: Unknown layout mode {self.parent.layout_mode}, cannot change visibility.")
+
+        if is_visible:
+            if self.parent.layout_mode == MixerLayoutModes.PACK:
+                self.pack()
+            elif self.parent.layout_mode == MixerLayoutModes.GRID:
+                self.grid()
             else:
-                if self.parent.layout_mode == MixerLayoutModes.PACK:
-                    self.pack_forget()
-                elif self.parent.layout_mode == MixerLayoutModes.GRID:
-                    self.grid_forget()
-                else:
-                    self.log.warn(f"MixerControl[{self.name}]: Unknown layout mode {self.parent.layout_mode}, cannot change visibility.")
+                self.log.warn(f"MixerControl[{self.name}]: Unknown layout mode {self.parent.layout_mode}, cannot change visibility.")
+        else:
+            if self.parent.layout_mode == MixerLayoutModes.PACK:
+                self.pack_forget()
+            elif self.parent.layout_mode == MixerLayoutModes.GRID:
+                self.grid_forget()
+            else:
+                self.log.warn(f"MixerControl[{self.name}]: Unknown layout mode {self.parent.layout_mode}, cannot change visibility.")
     
     @property
     def is_visible(self):
@@ -404,6 +420,10 @@ class MixerControl(tk.Frame):
     @property
     def on_visible_changed(self):
         return self.__on_visible_changed
+    
+    @property
+    def on_value_changed(self):
+        return self.__on_value_changed
     
     @property
     def dsp_param(self):
@@ -476,12 +496,8 @@ class MixerControl(tk.Frame):
         return self.__on_change_handler
     
     def refresh(self):
-        if self.__is_visible_callback is not None:
-            # re-evaluate visibility
-            old_visibility = self.__is_visible
-            
-            if old_visibility != self.is_visible:
-                self.__change_visibility(self.is_visible)
+        # re-evaluate visibility
+        self.__change_visibility(self.is_visible, force=True)
 
     def _get_value_var(self):
         return self.value_var.get() if self.value_var is not None else None
@@ -491,6 +507,8 @@ class MixerControl(tk.Frame):
     
     def _on_value_changed(self, *args):
         """Overridable. Handle changes to the widget value."""
+        old_value = self._value
+        
         if self.value_var is not None:
             new_value = self._get_value_var()
             
@@ -512,20 +530,25 @@ class MixerControl(tk.Frame):
             
         if not result:
             try:
-                if self.on_change_handler:
+                if self.on_change_handler and self.on_change_handler != self.__on_value_changed:
                     self.log.info(f"MixerControl [{self.name}] update not handled by on_change_handler, writing to DSP.")
                 if self.mixer.update_value(self):
                     self.log.info(f"MixerControl [{self.name}] updated DSP successfully.")
-                    self.refresh()
+                    if self.__refresh_channel:
+                        self.channel.refresh()
+                    else:
+                        self.refresh()
                 else:
                     self.log.warn(f"MixerControl [{self.name}] failed to update DSP.")
             except Exception as ex:
                 self.log.warn(f"Failed to write DSP value {new_value} to {self.dsp_param.name}: {ex}")
+        
+        self.on_value_changed.emit(source=self, old_value=old_value, new_value=self.value)
     
     def get_dsp_param_value(self, use_dsp_param_value=False, read_from_dsp=False):
         value = None
         
-        if use_dsp_param_value:
+        if use_dsp_param_value and self.dsp_param is not None:
             if read_from_dsp:
                 value = self.dsprest.read_memory_float(self.dsp_param.address)
             else:
@@ -540,6 +563,8 @@ class MixerControl(tk.Frame):
                 value = float(value)
             elif self.curve == MixerCurve.BOOL:
                 value = 1.0 if value else 0.0
+            elif self.curve == MixerCurve.LIN:
+                value = float(value)
         
         return value
     
@@ -570,8 +595,112 @@ class MixerToggle(MixerControl):
         
         self.__toggle_btn = ttk.Checkbutton(self, text=self.label if params.show_field_label else "", variable=self.value_var, bootstyle="success-outline-toolbutton")
         self.__toggle_btn.pack(side=TOP, padx=5, pady=5)
+
+
+
+
+
+class MixerButtonParams(MixerControlParams):
+    def __init__(self, base_params: MixerControlParams = MixerControlParams(ctrl_type=MixerControlType.BUTTON), 
+                command: Callable[["MixerButton"], None]=None):
+        base_params.ctrl_type = MixerControlType.BUTTON
+        super().__init__(**base_params.__dict__)
+        self.command = command
+
+class MixerButton(MixerControl):
+    def __init__(self, parent: "MixerChannel", params: MixerButtonParams = MixerButtonParams()):
+        super().__init__(parent, params)
         
+        self.__button = ttk.Button(self, text=self.label if params.show_field_label else "", 
+                                command=lambda: params.command(self) if params.command else None, 
+                                bootstyle="success")
+        self.__button.pack(side=TOP, padx=5, pady=5)
+
+    def _on_no_value_detected(self):
+        # button has no value, only an action so don't raise error here
+        pass
+    
+    
+
+class MixerLabelParams(MixerControlParams):
+    def __init__(self, base_params: MixerControlParams = MixerControlParams(ctrl_type=MixerControlType.LABEL), 
+                text: str = None, command: Callable[["MixerLabel"], None]=None, trigger_ctrl: MixerControl | list[MixerControl] | str | list[str] = None,
+                trigger_event: Event | list[Event] = None, label_params: dict = None):
+        base_params.ctrl_type = MixerControlType.LABEL
+        super().__init__(**base_params.__dict__)
+        self.text = text
+        self.command = command
+        self.trigger_ctrl = trigger_ctrl
+        self.trigger_event = trigger_event
+
+class MixerLabel(MixerControl):
+    def __init__(self, parent: "MixerChannel", params: MixerLabelParams = MixerLabelParams()):
+        # params.base_params.value = text
+        self.__label = None
+        self.__text = params.text
+        self.__command = params.command
+        self.__trigger_ctrl = params.trigger_ctrl
+        self.__trigger_event = params.trigger_event
         
+        super().__init__(parent, params)
+        
+        self.__label = ttk.Label(self, textvariable=self.value_var, bootstyle="success")
+        self.__label.pack(side=TOP, padx=5, pady=5)
+        
+        # text = params.text
+        # if not text and params.command:
+        #     text = params.command(self)
+        
+        # if not text:
+        #     text = params.base_params.label
+        
+        if self.__trigger_ctrl:
+            if isinstance(self.__trigger_ctrl, (list, tuple)):
+                for ctrl in self.__trigger_ctrl:
+                    if isinstance(ctrl, str):
+                        trig_ctrl = self.parent.get_control(ctrl)
+                        if trig_ctrl is None:
+                            raise ValueError(f"MixerLabel[{self.name}]: Trigger control '{ctrl}' not found in parent.")
+                        trig_ctrl.on_value_changed.subscribe(self, self.__on_triggered)
+                    else:
+                        ctrl.on_value_changed.subscribe(self, self.__on_triggered)
+            else:
+                if isinstance(self.__trigger_ctrl, str):
+                    trig_ctrl = self.parent.get_control(self.__trigger_ctrl)
+                    if trig_ctrl is None:
+                        raise ValueError(f"MixerLabel[{self.name}]: Trigger control '{self.__trigger_ctrl}' not found in parent.")
+                    trig_ctrl.on_value_changed.subscribe(self, self.__on_triggered)
+                else:
+                    self.__trigger_ctrl.on_value_changed.subscribe(self, self.__on_triggered)
+        if self.__trigger_event:
+            self.__trigger_event.subscribe(self, self.__on_triggered)
+
+    @property
+    def value(self):
+        if self.__label is not None:
+            return self.__label.cget("text")
+        elif self.__command is not None:
+            return self.__command(self)
+        elif self.__text is not None:
+            return self.__text
+        else:
+            return None
+
+    def __on_triggered(self, *args, **kwargs):
+        if self.__command:
+            new_text = self.__command(self)
+            if new_text is not None:
+                self.value_var.set(new_text)
+    
+    def _on_no_value_detected(self):
+        # button has no value, only an action so don't raise error here
+        if self.__command:
+            new_text = self.__command(self)
+            if new_text is not None:
+                self.value_var.set(new_text)
+        else:
+            return super()._on_no_value_detected()
+
 
 
 class MixerSpinboxParams(MixerControlParams):
@@ -1066,6 +1195,15 @@ class MixerChannel(TyefiWidget):
         return self.__dsp_ch
     
     @property
+    def ch_index(self):
+        return self.mixer.channels.index(self) if self in self.mixer.channels else -1
+    
+    @property
+    def visible_index(self):
+        visible_channels = [ch for ch in self.mixer.channels if ch.is_visible]
+        return visible_channels.index(self) if self in visible_channels else -1
+    
+    @property
     def log(self):
         return self.__log if self.__log else self.__parent.log
 
@@ -1077,35 +1215,52 @@ class MixerChannel(TyefiWidget):
     def layout_mode(self):
         return self.__layout_mode
     
+    def perform_layout(self, force=False):
+        tk_visible = self.winfo_ismapped()
+        
+        if self.is_visible:
+            if tk_visible and not force:
+                (self.log.error if force else self.log.warn)(f"MixerControl[{self.name}]: Already visible in Tkinter, cannot change visibility to visible again.")
+                return
+            
+            if self.mixer.layout_mode == MixerLayoutModes.PACK:
+                self.pack(
+                    side=tk.LEFT if self.orientation == LayoutOrientation.VERTICAL else tk.TOP,
+                    anchor="nw",
+                    # side=tk.LEFT if self.orientation == LayoutOrientation.VERTICAL else tk.TOP, 
+                    fill=tk.BOTH,
+                    # # fill=tk.Y if self.orientation == LayoutOrientation.VERTICAL else tk.X, 
+                    expand=True)
+            elif self.mixer.layout_mode == MixerLayoutModes.GRID:
+                if self.orientation == LayoutOrientation.VERTICAL:
+                    self.grid(row=0, column=self.ch_index, padx=self.mixer.channel_spacing, pady=0, sticky="nsew")
+                    self.grid_columnconfigure(self.ch_index, weight=1)
+                else:
+                    self.grid(row=self.ch_index, column=0, padx=0, pady=self.mixer.channel_spacing, sticky="nsew")
+                    self.grid_rowconfigure(self.ch_index, weight=1)
+            else:
+                self.log.warn(f"MixerControl[{self.name}]: Unknown layout mode {self.mixer.layout_mode}, cannot change visibility.")
+        else:
+            if not tk_visible and not force:
+                (self.log.error if force else self.log.warn)(f"MixerControl[{self.name}]: Already hidden in Tkinter, cannot change visibility to hidden again.")
+                return
+            
+            if self.mixer.layout_mode == MixerLayoutModes.PACK:
+                self.pack_forget()
+            elif self.mixer.layout_mode == MixerLayoutModes.GRID:
+                self.grid_forget()
+            else:
+                self.log.warn(f"MixerControl[{self.name}]: Unknown layout mode {self.mixer.layout_mode}, cannot change visibility.")
+    
     def __change_visibility(self, is_visible: bool, force=False):
         """Change the visibility of the control."""
         if is_visible == self.__is_visible and not force:
             return
-        tk_visible = self.winfo_ismapped()
         self.__is_visible = is_visible
         if self.on_visible_changed.has_subscribers:
             self.on_visible_changed.emit(source=self, old_value=not self.__is_visible, new_value=self.__is_visible)
-        else:
-            if is_visible:
-                # if tk_visible:
-                #     (self.log.error if force else self.log.warn)(f"MixerControl[{self.name}]: Already visible in Tkinter, cannot change visibility to visible again.")
-                #     return
-                if self.mixer.layout_mode == MixerLayoutModes.PACK:
-                    self.pack()
-                elif self.mixer.layout_mode == MixerLayoutModes.GRID:
-                    self.grid()
-                else:
-                    self.log.warn(f"MixerControl[{self.name}]: Unknown layout mode {self.mixer.layout_mode}, cannot change visibility.")
-            else:
-                # if not tk_visible:
-                #     (self.log.error if force else self.log.warn)(f"MixerControl[{self.name}]: Already hidden in Tkinter, cannot change visibility to hidden again.")
-                #     return
-                if self.mixer.layout_mode == MixerLayoutModes.PACK:
-                    self.pack_forget()
-                elif self.mixer.layout_mode == MixerLayoutModes.GRID:
-                    self.grid_forget()
-                else:
-                    self.log.warn(f"MixerControl[{self.name}]: Unknown layout mode {self.mixer.layout_mode}, cannot change visibility.")
+
+        self.perform_layout(force=force)  
     
     @property
     def is_visible(self):
@@ -1147,6 +1302,22 @@ class MixerChannel(TyefiWidget):
         else:
             self.log.error(f"MixerChannel[{self.name}] unknown layout mode {self.layout_mode} during add_control.")                
 
+    def get_control(self, name: str, index: int=None) -> MixerControl | None:
+        for ctrl in self.__ctrls:
+            if ctrl.name == name:
+                return ctrl
+        
+        # if we don't find the named control, search for it by indexed name
+        if index is None:
+            index = 0
+        
+        name = f"{name}_{index}"
+        for ctrl in self.__ctrls:
+            if ctrl.name == name:
+                return ctrl
+            
+        return None
+
     def _create_header(self):
         self.__hdr_label = ttk.Label(self.body, text=self.name, borderwidth=1, background=self.__header_bg, anchor=CENTER, font=("Helvetica", 14, "bold"), bootstyle="inverse-secondary")
         # self.__hdr_label.pack(side=TOP, fill=X, ipady=5)
@@ -1184,12 +1355,11 @@ class MixerChannel(TyefiWidget):
             value = ctrl.get_dsp_param_value()
             
             self.log.info(f"[{ctrl.name}] update triggered, writing new value: {value} to DSP.")
-            # self.dsprest.write_memory(param.address, value)
-            self.dsp_profile.set_param(param.full_name, value)
-            self.dsp_profile.update_dsp_param(param)
-            self.setvar(ctrl.name, value)
-            # self.event_emit(TyefiEventArgs(TyefiEventClient.UI, TyefiEvents.DSP_PARAM_CHANGED, 
-            #                                 sender=self, value=value, dsp_param=param, source_ctrl=ctrl))
+            if self.dsp_profile.set_param(param.full_name, value, apply_to_dsp=True):
+                self.setvar(ctrl.name, value)
+            else:
+                self.log.error(f"MixerChannel[{self.name}] control {ctrl.name} has unsupported DSP parameter for update: {param.full_name}")
+                return False
             return True
         except Exception as ex:
             self.log.warn(f"Failed to write DSP value {ctrl.value} to {ctrl.name}: {ex}")
@@ -1321,6 +1491,9 @@ class EqMixerChannel(MixerChannel):
             #     return False
             
             # response = self.mixer.dsprest.set_biquad(self.filter_ch, updated_filter)
+            
+            self.dsp_profile.set_param(self.filter_ch.full_name, self.filter.to_dict(copy_biquad=True))
+            
             response = self.mixer.dsprest.set_biquad(self.filter_ch)
             
             if hasattr(response, "error") or "error" in response:
@@ -1329,8 +1502,6 @@ class EqMixerChannel(MixerChannel):
             else:
                 self.log.info(f"EQ MixerChannel control {ctrl.name} updated successfully: {response}")
 
-                self.dsp_profile.set_param(self.filter_ch.full_name, self.filter.to_dict(copy_biquad=True))
-                
                 if self.__filter_response is not None:
                     self.__filter_response.draw_filter_response(force_redraw=True)
                 return True
@@ -1467,7 +1638,7 @@ class Mixer(ScrollFrame):
                         borderwidth=0,
                         relief=ttk.RIDGE)
         self.__parent = parent
-        self.__channels: dict[str, MixerChannel] = {}
+        self.__channels: list[MixerChannel] = []
         self.__orientation = orientation
         self.__channel_padding = channel_padding
         self.__channel_spacing = channel_spacing
@@ -1542,7 +1713,7 @@ class Mixer(ScrollFrame):
             self.log.error(f"Channel {channel.name} is already added to this mixer.")
             return None
         else:
-            self.channels[channel.name] = channel
+            self.channels.append(channel)
             
 
         dsp_param_count = 0
@@ -1566,6 +1737,8 @@ class Mixer(ScrollFrame):
             elif ctrl_params.ctrl_type == MixerControlType.OPTIONS:
                 ctrl_sizes.append(100)
             elif ctrl_params.ctrl_type == MixerControlType.SPINBOX:
+                ctrl_sizes.append(100)
+            elif ctrl_params.ctrl_type == MixerControlType.LABEL:
                 ctrl_sizes.append(100)
             else:
                 self.log.error(f"Unsupported MixerControlType: {ctrl_params.ctrl_type}")
@@ -1601,10 +1774,14 @@ class Mixer(ScrollFrame):
                     ctrl_params = ctrl_params if isinstance(ctrl_params, MixerOptionsParams) else MixerOptionsParams(base_params=ctrl_params)
                     ctrl = MixerOptions(channel, ctrl_params)
                 elif ctrl_params.ctrl_type == MixerControlType.BUTTON:
-                    pass
+                    ctrl_params = ctrl_params if isinstance(ctrl_params, MixerButtonParams) else MixerButtonParams(base_params=ctrl_params)
+                    ctrl = MixerButton(channel, ctrl_params)
                 elif ctrl_params.ctrl_type == MixerControlType.SPINBOX:
                     ctrl_params = ctrl_params if isinstance(ctrl_params, MixerSpinboxParams) else MixerSpinboxParams(base_params=ctrl_params)
                     ctrl = MixerSpinbox(channel, ctrl_params)
+                elif ctrl_params.ctrl_type == MixerControlType.LABEL:
+                    ctrl_params = ctrl_params if isinstance(ctrl_params, MixerLabelParams) else MixerLabelParams(base_params=ctrl_params)
+                    ctrl = MixerLabel(channel, ctrl_params)
                 else:
                     self.log.error(f"Unsupported MixerControlType: {ctrl_params.ctrl_type} for parameter {dsp_param_name}")
 
@@ -1620,13 +1797,7 @@ class Mixer(ScrollFrame):
         ich = len(self.channels) - 1
         
         if self.layout_mode == MixerLayoutModes.PACK:
-            channel.pack(
-                side=tk.LEFT if self.orientation == LayoutOrientation.VERTICAL else tk.TOP,
-                anchor="nw",
-                # side=tk.LEFT if self.orientation == LayoutOrientation.VERTICAL else tk.TOP, 
-                fill=tk.BOTH,
-                # # fill=tk.Y if self.orientation == LayoutOrientation.VERTICAL else tk.X, 
-                expand=True)
+            channel.perform_layout()
         elif self.layout_mode == MixerLayoutModes.GRID:
             if self.orientation == LayoutOrientation.VERTICAL:
                 channel.grid(row=0, column=ich, padx=self.channel_spacing, pady=0, sticky="nsew")
@@ -1669,8 +1840,9 @@ class Mixer(ScrollFrame):
         return channels
     
     def refresh(self):
-        for key, ch in self.channels.items():
+        for ch in self.channels:
             ch.refresh()
+        self.update_idletasks()
 
     def update_value(self, ctrl: MixerControl):
         # cur_val = self.getvar(ctrl.name)
