@@ -1,7 +1,7 @@
 /*
  * File:           C:\src\tyefi\dsp\projects\output\tyefi_IC_1.h
  *
- * Created:        Friday, January 30, 2026 12:42:05 PM
+ * Created:        Tuesday, February 3, 2026 2:34:26 PM
  * Description:    tyefi:IC 1 program data.
  *
  * This software is distributed in the hope that it will be useful,
@@ -14467,12 +14467,12 @@ ADI_REG_TYPE R26_FTDM_OUT49_IC_1_Default[REG_FTDM_OUT49_IC_1_BYTE] = {
 
 /* Register Default - IC 1.MP6_MODE */
 ADI_REG_TYPE R27_MP6_MODE_IC_1_Default[REG_MP6_MODE_IC_1_BYTE] = {
-0x00, 0x41
+0x00, 0x31
 };
 
 /* Register Default - IC 1.MP7_MODE */
 ADI_REG_TYPE R28_MP7_MODE_IC_1_Default[REG_MP7_MODE_IC_1_BYTE] = {
-0x00, 0x41
+0x00, 0x31
 };
 
 /* Register Default - IC 1.MP8_MODE */
@@ -14572,12 +14572,12 @@ ADI_REG_TYPE R47_MOSI_M_PIN_IC_1_Default[REG_MOSI_M_PIN_IC_1_BYTE] = {
 
 /* Register Default - IC 1.MP6_PIN */
 ADI_REG_TYPE R48_MP6_PIN_IC_1_Default[REG_MP6_PIN_IC_1_BYTE] = {
-0x00, 0x08
+0x00, 0x09
 };
 
 /* Register Default - IC 1.MP7_PIN */
 ADI_REG_TYPE R49_MP7_PIN_IC_1_Default[REG_MP7_PIN_IC_1_BYTE] = {
-0x00, 0x08
+0x00, 0x09
 };
 
 /* Register Default - IC 1.CLKOUT_PIN */

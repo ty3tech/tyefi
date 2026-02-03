@@ -1,7 +1,7 @@
 /*
  * File:           C:\src\tyefi\dsp\projects\output\tyefi_IC_1_REG.h
  *
- * Created:        Friday, January 30, 2026 12:42:05 PM
+ * Created:        Tuesday, February 3, 2026 2:34:26 PM
  * Description:    tyefi:IC 1 control register definitions.
  *
  * This software is distributed in the hope that it will be useful,
@@ -1253,12 +1253,12 @@
 /* MP6_MODE  - Registers (IC 1) */
 #define REG_MP6_MODE_IC_1_ADDR                    0xF516
 #define REG_MP6_MODE_IC_1_BYTE                    2
-#define REG_MP6_MODE_IC_1_VALUE                   0x41
+#define REG_MP6_MODE_IC_1_VALUE                   0x31
 
 /* MP7_MODE  - Registers (IC 1) */
 #define REG_MP7_MODE_IC_1_ADDR                    0xF517
 #define REG_MP7_MODE_IC_1_BYTE                    2
-#define REG_MP7_MODE_IC_1_VALUE                   0x41
+#define REG_MP7_MODE_IC_1_VALUE                   0x31
 
 /* MP8_MODE  - Registers (IC 1) */
 #define REG_MP8_MODE_IC_1_ADDR                    0xF518
@@ -2703,12 +2703,12 @@
 /* MP6_PIN  - Registers (IC 1) */
 #define REG_MP6_PIN_IC_1_ADDR                     0xF7A1
 #define REG_MP6_PIN_IC_1_BYTE                     2
-#define REG_MP6_PIN_IC_1_VALUE                    0x8
+#define REG_MP6_PIN_IC_1_VALUE                    0x9
 
 /* MP7_PIN  - Registers (IC 1) */
 #define REG_MP7_PIN_IC_1_ADDR                     0xF7A2
 #define REG_MP7_PIN_IC_1_BYTE                     2
-#define REG_MP7_PIN_IC_1_VALUE                    0x8
+#define REG_MP7_PIN_IC_1_VALUE                    0x9
 
 /* CLKOUT_PIN  - Registers (IC 1) */
 #define REG_CLKOUT_PIN_IC_1_ADDR                  0xF7A3
@@ -5994,7 +5994,7 @@
 /* MP6_MODE (IC 1) */
 #define R246_MP6_MODE_MP_ENABLE_IC_1              0x1    /* 1b	[0] */
 #define R246_MP6_MODE_MP_MODE_IC_1                0x0    /* 000b	[3:1] */
-#define R246_MP6_MODE_DEBOUNCE_VALUE_IC_1         0x4    /* 0100b	[7:4] */
+#define R246_MP6_MODE_DEBOUNCE_VALUE_IC_1         0x3    /* 0011b	[7:4] */
 #define R246_MP6_MODE_SS_SELECT_IC_1              0x0    /* 000b	[10:8] */
 #define R246_MP6_MODE_MP_ENABLE_IC_1_MASK         0x1
 #define R246_MP6_MODE_MP_ENABLE_IC_1_SHIFT        0
@@ -6008,7 +6008,7 @@
 /* MP7_MODE (IC 1) */
 #define R247_MP7_MODE_MP_ENABLE_IC_1              0x1    /* 1b	[0] */
 #define R247_MP7_MODE_MP_MODE_IC_1                0x0    /* 000b	[3:1] */
-#define R247_MP7_MODE_DEBOUNCE_VALUE_IC_1         0x4    /* 0100b	[7:4] */
+#define R247_MP7_MODE_DEBOUNCE_VALUE_IC_1         0x3    /* 0011b	[7:4] */
 #define R247_MP7_MODE_SS_SELECT_IC_1              0x0    /* 000b	[10:8] */
 #define R247_MP7_MODE_MP_ENABLE_IC_1_MASK         0x1
 #define R247_MP7_MODE_MP_ENABLE_IC_1_SHIFT        0
@@ -7817,7 +7817,7 @@
 #define R535_MOSI_M_PIN_MOSI_M_PULL_IC_1_SHIFT    4
 
 /* MP6_PIN (IC 1) */
-#define R536_MP6_PIN_MP6_DRIVE_IC_1               0x0    /* 00b	[1:0] */
+#define R536_MP6_PIN_MP6_DRIVE_IC_1               0x1    /* 01b	[1:0] */
 #define R536_MP6_PIN_MP6_SLEW_IC_1                0x2    /* 10b	[3:2] */
 #define R536_MP6_PIN_MP6_PULL_IC_1                0x0    /* 0b	[4] */
 #define R536_MP6_PIN_MP6_DRIVE_IC_1_MASK          0x3
@@ -7828,7 +7828,7 @@
 #define R536_MP6_PIN_MP6_PULL_IC_1_SHIFT          4
 
 /* MP7_PIN (IC 1) */
-#define R537_MP7_PIN_MP7_DRIVE_IC_1               0x0    /* 00b	[1:0] */
+#define R537_MP7_PIN_MP7_DRIVE_IC_1               0x1    /* 01b	[1:0] */
 #define R537_MP7_PIN_MP7_SLEW_IC_1                0x2    /* 10b	[3:2] */
 #define R537_MP7_PIN_MP7_PULL_IC_1                0x0    /* 0b	[4] */
 #define R537_MP7_PIN_MP7_DRIVE_IC_1_MASK          0x3
