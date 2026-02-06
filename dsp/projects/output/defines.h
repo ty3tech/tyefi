@@ -1,7 +1,7 @@
 /*
  * File:           defines.h
  *
- * Created:        Friday, February 6, 2026 5:56:32 PM
+ * Created:        Friday, February 6, 2026 6:23:04 PM
  * Description:    tyefi IC default download data definitions.
  *
  * This software is distributed in the hope that it will be useful,
