@@ -40,13 +40,13 @@ class DspScene(TyefiScene):
                                         compound=ttk.LEFT, bootstyle=SECONDARY, command=self.__get_profile)
         self.__profile_btn.pack(side=tk.TOP, anchor=tk.W, fill="x", padx=10, pady=10)
 
-        self.__profile_icon = fa("user-pen", fill="#ffffff", scale_to_height=BUTTON_ICON_SIZE)
-        self.__profile_btn = ttk.Button(self.__left_frame, image=self.__profile_icon, text="CHANGE", 
+        self.__profile_change_icon = fa("user-pen", fill="#ffffff", scale_to_height=BUTTON_ICON_SIZE)
+        self.__profile_change_btn = ttk.Button(self.__left_frame, image=self.__profile_change_icon, text="CHANGE", 
                                         compound=ttk.LEFT, bootstyle=SECONDARY, command=self.__change_profile)
-        self.__profile_btn.pack(side=tk.TOP, anchor=tk.W, fill="x", padx=10, pady=10)
+        self.__profile_change_btn.pack(side=tk.TOP, anchor=tk.W, fill="x", padx=10, pady=10)
         
         self.__checksum_icon = fa("check-double", fill="#ffffff", scale_to_height=BUTTON_ICON_SIZE)
-        self.__checksum_btn = ttk.Button(self.__left_frame, image=self.__checksum_icon, text="CHECKSUM", 
+        self.__checksum_btn = ttk.Button(self.__left_frame, image=self.__checksum_icon, text="CHKSUM", 
                                         compound=ttk.LEFT, bootstyle=SECONDARY, command=self.__get_checksum)
         self.__checksum_btn.pack(side=tk.TOP, anchor=tk.W, fill="x", padx=10, pady=10)
 
@@ -56,7 +56,7 @@ class DspScene(TyefiScene):
         self.__get_filters_btn.pack(side=tk.TOP, anchor=tk.W, fill="x", padx=10, pady=10)
 
         self.__restart_icon = fa("arrow-rotate-right", fill="#ffffff", scale_to_height=BUTTON_ICON_SIZE)
-        self.__restart_btn = ttk.Button(self.__left_frame, image=self.__restart_icon, text="RESTART", 
+        self.__restart_btn = ttk.Button(self.__left_frame, image=self.__restart_icon, text="SERVICE", 
                                         compound=ttk.LEFT, bootstyle=SECONDARY, command=self.__restart_service)
         self.__restart_btn.pack(side=tk.TOP, anchor=tk.W, fill="x", padx=10, pady=10)
 
@@ -114,7 +114,9 @@ class DspScene(TyefiScene):
 
     def __get_checksum(self):
         self.__stop_polling_journal()
-        self.__write_rest_response(self.ui.dsprest.get_checksum())
+        response = self.ui.dsprest.get_checksum()
+        self.__write_rest_response(response)
+        info(f"DSPScene: DSP checksum: {response}")
     
     def __change_profile(self):
         selected_profile = filedialog.askopenfilename(filetypes=[("XML Files", "*.xml")], initialdir=TYEFI_DSP_SCHEMA_DIR.absolute, title="Select DSP Profile")

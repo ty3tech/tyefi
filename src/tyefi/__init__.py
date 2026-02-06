@@ -22,7 +22,6 @@ import numpy as np
 SHUTDOWN_DELAY_SEC = 2
 RESET_DELAY_SEC = 2
 
-DEF_LOG_LEVEL = LogSeverities.WARN
 
 os.environ.setdefault("TYEFI_ROOT", "/home/tye/src/tyefi")
 TYEFI_ROOT = path(os.environ["TYEFI_ROOT"])
@@ -31,6 +30,8 @@ if not TYEFI_ROOT.exists:
     TYEFI_ROOT = path("/home/tye/src/tyefi")
     
 ENV = Envars(f"{TYEFI_ROOT.absolute}/tyefi.env")
+
+DEF_LOG_LEVEL = ENV.get_enum("LOG_LEVEL", LogSeverities, default=LogSeverities.WARN)
 
 TYEFI_VENV = TYEFI_ROOT[".venv"]
 TYEFI_PY = TYEFI_VENV["bin/python3"]
@@ -210,6 +211,60 @@ class VolumeFormat(Enum):
             return VolumeFormat.DB
         else:
             raise ValueError(f"Invalid volume format: {value}")
+        
+
+class VolumeValue:
+    def __init__(self, format: VolumeFormat, value: "float | VolumeValues"):
+        # TODO: should this be immutable?
+        self.format = format
+        self.value = value
+        
+    def to_pct(self) -> float:
+        return self.convert_to(VolumeFormat.PCT)
+    
+    def to_raw(self) -> float:
+        return self.convert_to(VolumeFormat.RAW)
+    
+    def to_db(self) -> float:
+        return self.convert_to(VolumeFormat.DB)
+    
+    def to_all(self) -> "VolumeValues":
+        return self.convert_to(VolumeFormat.ALL)
+    
+    def convert_to(self, format: VolumeFormat) -> "float | VolumeValues":
+        if self.format == format:
+            return self.value
+        
+        if format == VolumeFormat.ALL:
+            if self.format == VolumeFormat.PCT:
+                return VolumeValues.from_pct(self.value)
+            elif self.format == VolumeFormat.RAW:
+                return VolumeValues.from_raw(self.value)
+            elif self.format == VolumeFormat.DB:
+                return VolumeValues.from_db(self.value)
+        elif format == VolumeFormat.PCT:
+            if self.format == VolumeFormat.ALL:
+                return self.value.pct
+            elif self.format == VolumeFormat.RAW:
+                return amplification2percent(self.value, dbrange=-VolumeValues.DB_MIN)
+            elif self.format == VolumeFormat.DB:
+                return amplification2percent(decibel2amplification(self.value), dbrange=-VolumeValues.DB_MIN)
+        elif format == VolumeFormat.RAW:
+            if self.format == VolumeFormat.ALL:
+                return self.value.raw
+            elif self.format == VolumeFormat.PCT:
+                return percent2amplification(self.value, dbrange=-VolumeValues.DB_MIN)
+            elif self.format == VolumeFormat.DB:
+                return decibel2amplification(self.value)
+        elif format == VolumeFormat.DB:
+            if self.format == VolumeFormat.ALL:
+                return self.value.db
+            elif self.format == VolumeFormat.PCT:
+                return amplification2decibel(percent2amplification(self.value, dbrange=-VolumeValues.DB_MIN))
+            elif self.format == VolumeFormat.RAW:
+                return amplification2decibel(self.value)
+        else:
+            raise ValueError(f"Invalid volume format: {format}")
 
 
 class VolumeSteps:
@@ -217,19 +272,79 @@ class VolumeSteps:
     STEP_SIZE_PCT_DEFAULT = 5.0
     STEP_SIZE_DB_DEFAULT = 1.0
     
+    DEFAULT_STEPS: list[int] = None
+    
     @staticmethod
     def default():
-        return VolumeSteps(
-            raw=VolumeSteps.STEP_SIZE_RAW_DEFAULT,
-            pct=VolumeSteps.STEP_SIZE_PCT_DEFAULT,
-            db=VolumeSteps.STEP_SIZE_DB_DEFAULT
-        )
+        return VolumeSteps(steps=VolumeSteps.DEFAULT_STEPS, fixed=VolumeValue(VolumeFormat.PCT, VolumeSteps.STEP_SIZE_PCT_DEFAULT))
 
-    def __init__(self, raw: float = None, pct: float = None, db: float = None):
-        self.raw = raw if raw is not None else VolumeSteps.STEP_SIZE_RAW_DEFAULT
-        self.pct = pct if pct is not None else VolumeSteps.STEP_SIZE_PCT_DEFAULT
-        self.db = db if db is not None else VolumeSteps.STEP_SIZE_DB_DEFAULT
+    @staticmethod
+    def set_default_steps(steps: list[int]):
+        VolumeSteps.DEFAULT_STEPS = steps
 
+    def __init__(self, steps: list[float] = None, fixed: VolumeValue = None):
+        self.__steps = steps
+        self.__fixed = fixed
+
+    def get_index_at(self, value: "VolumeValue | VolumeValues") -> float:
+        if isinstance(value, VolumeValues):
+            value = VolumeValue(VolumeFormat.PCT, value.pct)
+        
+        if self.__steps is not None and len(self.__steps) > 0:
+            pct = value.to_pct()
+            index = min(int(pct // (100 / len(self.__steps))), len(self.__steps) - 1)
+            return index
+        elif self.__fixed is not None:
+            pct = value.to_pct()
+            return int(pct // self.__fixed.to_pct())
+        else:
+            pct = value.to_pct()
+            return int(pct // VolumeSteps.STEP_SIZE_PCT_DEFAULT)
+    
+    def get_pct_at_index(self, index: int) -> float:
+        if self.__steps is not None and len(self.__steps) > 0:
+            if index < 0 or index >= len(self.__steps):
+                error(f"Volume step index {index} is out of bounds (0-{len(self.__steps) - 1}).")
+                return 0.0
+            return self.__steps[index]
+        elif self.__fixed is not None:
+            return min(index * self.__fixed.to_pct(), 100.0)
+        else:
+            return min(index * VolumeSteps.STEP_SIZE_PCT_DEFAULT, 100.0)
+        
+    def get_raw_at_index(self, index: int) -> float:
+        pct = self.get_pct_at_index(index)
+        return percent2amplification(pct, dbrange=-VolumeValues.DB_MIN)
+    
+    def get_db_at_index(self, index: int) -> float:
+        raw = self.get_raw_at_index(index)
+        return amplification2decibel(raw)
+    
+    def get_all_at_index(self, index: int) -> "VolumeValues":
+        raw = self.get_raw_at_index(index)
+        pct = self.get_pct_at_index(index)
+        db = self.get_db_at_index(index)
+        return VolumeValues(raw, pct, db)
+    
+    def get_pct_at(self, value: "VolumeValue | VolumeValues") -> float:
+        index = self.get_index_at(value)
+        return self.get_pct_at_index(index)
+    
+    def get_raw_at(self, value: "VolumeValue | VolumeValues") -> float:
+        index = self.get_index_at(value)
+        return self.get_raw_at_index(index)
+    
+    def get_db_at(self, value: "VolumeValue | VolumeValues") -> float:
+        index = self.get_index_at(value)
+        return self.get_db_at_index(index)
+    
+    def get_all_at(self, value: "VolumeValue | VolumeValues") -> "VolumeValues":
+        index = self.get_index_at(value)
+        raw = self.get_raw_at_index(index)
+        pct = self.get_pct_at_index(index)
+        db = self.get_db_at_index(index)
+        return VolumeValues(raw, pct, db)
+            
 
 class VolumeValues:
     DB_RANGE = 60.0

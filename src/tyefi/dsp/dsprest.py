@@ -84,6 +84,7 @@ class DspRest:
                 self.__volume_steps.append(level)
                 i += 1
             info(f"Loaded {i} volume steps from {VOLUME_STEPS_PATH}")
+            VolumeSteps.set_default_steps(self.__volume_steps)
         else:
             raise FileNotFoundError(f"Volume steps file {VOLUME_STEPS_PATH} does not exist.")
     
@@ -303,7 +304,8 @@ class DspRest:
 
             # TODO: need to figure out how to dynamically determine the address, 0x008D is hardcoded for now
             # because you can see it in sigma studio
-            value = self.read_memory(0x008D, 1, MemoryFormat.HEX)
+            vol_addr = ENV.get_int("VOLUME_REG_ADDR")
+            value = self.read_memory(vol_addr, 1, MemoryFormat.HEX)
             index = int(value, 16)
 
             if index is None or index < 0:
@@ -338,7 +340,24 @@ class DspRest:
             error("failed to get volume", ex)
             return None
     
-    def set_volume(self, volume: float, format: VolumeFormat) -> VolumeValues | None:
+    def set_volume(self, volume: VolumeValue | VolumeValues):
+        try:
+            return None
+        
+            vol_param = self.schema.find_module_param("master_level", "target")
+            if vol_param is None:
+                error("Volume parameter not found in DSP schema.")
+                return None
+            
+            index = VolumeSteps.default().get_index_at(volume)
+            vol_addr = ENV.get_int("VOLUME_REG_ADDR")
+            response = self.write_memory(vol_addr, index)
+            return response
+        except Exception as ex:
+            error("failed to set volume", ex)
+            return None
+    
+    def __set_volume(self, volume: float, format: VolumeFormat) -> VolumeValues | None:
         info(f"set_volume called with volume={volume}, format={format}")
         result: str = None
         if format == VolumeFormat.RAW:

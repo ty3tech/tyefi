@@ -56,7 +56,7 @@ class TyefiSimple:
         self.mute_btn.when_pressed = self.__on_mute_pressed
         
         self.__dsprest = DspRest()
-       
+
         self.volume: VolumeValues = VolumeValues.EMPTY
         self.is_muted = False
     
@@ -72,6 +72,9 @@ class TyefiSimple:
         if new_volume is None:
             error("Failed to get current volume")
             return
+        
+        info(f"volume changed from {self.volume} to {new_volume}")
+        
         self.volume = new_volume
         self.__ipc.publish(TyefiEventArgs(TyefiEventClient.UI, TyefiEvents.VOLUME_CHANGED, volume=self.volume))
                 

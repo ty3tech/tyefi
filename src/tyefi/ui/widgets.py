@@ -69,7 +69,7 @@ class ScrollFrame(TyefiWidget):
             
         # self.viewport.bind('<Enter>', self.onEnter)                                 # bind wheel events when the cursor enters the control
         # self.viewport.bind('<Leave>', self.onLeave)                                 # unbind wheel events when the cursorl leaves the control
-
+        
         self.onFrameConfigure(None)     
         #perform an initial stretch on render, otherwise the scroll region has a tiny border until the first resize
         self.__gesture = ScrollGesture(

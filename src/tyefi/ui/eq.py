@@ -123,118 +123,133 @@ class EqScene(TyefiScene):
             else:
                 raise ValueError(f"Unsupported filter type: {filter_ch.filter_type}")
 
-            if filter.has_field(FilterFields.F1):
-                ctrl_params.append(MixerKnobParams(
-                    base_params = MixerControlParams(
-                        name=f"Frequency",
-                        size=150, 
-                        dsp_param=filter_ch.get_field("Frequency1"),
-                        value=filter_ch.get_field_float("Frequency1", 500.0),
-                        unit=MixerUnit.FREQUENCY,
-                        show_field_label=False,
-                        
-                    ),
-                    meter_params=MeterParams(
-                        bootstyle=ttk.SUCCESS, 
-                        arcoffset=90,
-                        # amountmin=20,
-                        amounttotal=20000,
-                        stepsize=1, 
-                        amountused=filter_ch.get_field_float("Frequency1", 500.0),
-                        textright="Hz"
-                    )
-                ))
-            if filter.has_field(FilterFields.GAIN):
-                ctrl_params.append(MixerSpinboxParams(
-                    min_value=-10, 
-                    max_value=10, 
-                    step=1.0,
-                    base_params = MixerControlParams(
-                        name=f"Gain", 
-                        unit=MixerUnit.DB,
-                        dsp_param=filter_ch.get_field("Gain"),
-                        value=filter_ch.get_field_float("Gain", 0.0),
-                    ),
-                ))
-            if filter.has_field(FilterFields.DB):
-                ctrl_params.append(MixerSpinboxParams(
-                    min_value=-10, 
-                    max_value=10, 
-                    step=1.0,
-                    base_params = MixerControlParams(
-                        name=f"Boost", 
-                        unit=MixerUnit.DB,
-                        dsp_param=filter_ch.get_field("Boost1"),
-                        value=filter_ch.get_field_float("Boost1", 0.0),
-                    ),
-                ))
-            # if filter.has_field(FilterFields.SLOPE):
-            #     ctrl_params.append(MixerSpinboxParams(
-            #         min_value=-10, 
-            #         max_value=10, 
-            #         step=1.0,
-            #         base_params = MixerControlParams(
-            #             name=f"slope", 
-            #             unit=MixerUnit.DB,
-            #             dsp_param=filter_ch.get_field("Slope"),
-            #             value=filter_ch.get_field_float("Slope", 0.0),
-            #         ),
-            #     ))
-            if filter.has_field(FilterFields.SLOPE):
-                ctrl_params.append(MixerKnobParams(
-                    base_params=MixerControlParams(
-                        name=f"Slope",
-                        unit=MixerUnit.NONE,
-                        dsp_param=filter_ch.get_field("Slope"),
-                        value=filter_ch.get_field_float("Slope", 1.0),
-                        show_field_label=False
-                    ), 
-                    meter_params=MeterParams(
-                        stepsize=0.01, 
-                        amounttotal=2.0,
-                        amountused=filter_ch.get_field_float("Slope"),
-                        amountformat="{:.2f}"
-                    )
-                ))
-            if filter.has_field(FilterFields.Q):
-                ctrl_params.append(MixerKnobParams(
-                    base_params=MixerControlParams(
-                        name=f"Q",
-                        unit=MixerUnit.NONE,
-                        dsp_param=filter_ch.get_field("Q"),
-                        value=filter_ch.get_field_float("Q", 1.75),
-                        show_field_label=False
-                    ), 
-                    meter_params=MeterParams(
-                        stepsize=0.01, 
-                        amounttotal=10.0,
-                        amountused=filter_ch.get_field_float("Q"),
-                        amountformat="{:.2f}"
-                    )
-                ))
+            ctrl_params.append(MixerKnobParams(
+                base_params = MixerControlParams(
+                    name=f"Frequency",
+                    size=150, 
+                    dsp_param=filter_ch.get_field("Frequency1"),
+                    value=filter_ch.get_field_float("Frequency1", 500.0),
+                    unit=MixerUnit.FREQUENCY,
+                    show_field_label=False,
+                    is_visible=lambda ctrl: ctrl.channel.filter.has_field(FilterFields.F1)
+                ),
+                meter_params=MeterParams(
+                    bootstyle=ttk.SUCCESS, 
+                    arcoffset=90,
+                    # amountmin=20,
+                    amounttotal=20000,
+                    stepsize=1, 
+                    amountused=filter_ch.get_field_float("Frequency1", 500.0),
+                    textright="Hz"
+                )
+            ))
+            ctrl_params.append(MixerSpinboxParams(
+                min_value=-10, 
+                max_value=10, 
+                step=1.0,
+                base_params = MixerControlParams(
+                    name=f"Gain", 
+                    unit=MixerUnit.DB,
+                    dsp_param=filter_ch.get_field("Gain"),
+                    value=filter_ch.get_field_float("Gain", 0.0),
+                    is_visible=lambda ctrl: ctrl.channel.filter.has_field(FilterFields.GAIN)
+                ),
+            ))
+            ctrl_params.append(MixerSpinboxParams(
+                min_value=-10, 
+                max_value=10, 
+                step=1.0,
+                base_params = MixerControlParams(
+                    name=f"Boost", 
+                    unit=MixerUnit.DB,
+                    dsp_param=filter_ch.get_field("Boost1"),
+                    value=filter_ch.get_field_float("Boost1", 0.0),
+                    is_visible=lambda ctrl: ctrl.channel.filter.has_field(FilterFields.DB)
+                ),
+            ))
+            ctrl_params.append(MixerKnobParams(
+                base_params=MixerControlParams(
+                    name=f"Slope",
+                    unit=MixerUnit.NONE,
+                    dsp_param=filter_ch.get_field("Slope"),
+                    value=filter_ch.get_field_float("Slope", 1.0),
+                    show_field_label=False,
+                    is_visible=lambda ctrl: ctrl.channel.filter.has_field(FilterFields.SLOPE)
+                ), 
+                meter_params=MeterParams(
+                    stepsize=0.01, 
+                    amounttotal=2.0,
+                    amountused=filter_ch.get_field_float("Slope"),
+                    amountformat="{:.2f}"
+                )
+            ))
+            ctrl_params.append(MixerKnobParams(
+                base_params=MixerControlParams(
+                    name=f"Q",
+                    unit=MixerUnit.NONE,
+                    dsp_param=filter_ch.get_field("Q"),
+                    value=filter_ch.get_field_float("Q", 1.75),
+                    show_field_label=False,
+                    is_visible=lambda ctrl: ctrl.channel.filter.has_field(FilterFields.Q)
+                ), 
+                meter_params=MeterParams(
+                    stepsize=0.01, 
+                    amounttotal=10.0,
+                    amountused=filter_ch.get_field_float("Q"),
+                    amountformat="{:.2f}"
+                )
+            ))
             ctrl_params.append(MixerToggleParams(
                 base_params = MixerControlParams(
                     name="Enabled",
                     dsp_param=filter_ch.get_field("FilterEnable"),
                     value=filter_ch.get_field_bool("FilterEnable"),
                     pack_params={"pady": 10},
+                    refresh_channel=True
                 )
             ))
             
-            if is_visible:
-                info(f"{ch_name}-{ich} visible")
-            
-
-            self.__mixer.create_channel(EqMixerChannelParams(
-                                            f"{ch_name}-{ich}", 
-                                            filter_ch,
-                                            base_params=MixerChannelParams(
-                                                is_visible=lambda ch: ch.filter_ch.is_enabled or ch.mixer.ui.settings.hide_disabled_eq == False) 
-                                            ), 
-                                        ctrl_params,
-                                        suppress_refresh=True)
+            self.__mixer.create_channel(
+                EqMixerChannelParams(
+                    f"{ch_name}-{ich}", 
+                    filter_ch,
+                    base_params=MixerChannelParams(
+                        is_visible=lambda ch: ch.filter_ch.is_enabled or ch.mixer.ui.settings.hide_disabled_eq == False) 
+                    ), 
+                ctrl_params,
+                suppress_refresh=True)
             ich += 1
+            
+        self.__mixer.create_channel(
+            MixerChannelParams(
+                name="add_channel",
+            ),
+            [MixerButtonParams(
+                base_params=MixerControlParams(
+                    name="Add Filter",
+                    pack_params={"pady": 20, "padx": 20, "fill": "x"},
+                ),
+                command=self.on_add_filter_clicked,
+            )],
+            suppress_refresh=True
+        )
 
         self.__mixer.refresh()
         
+    def on_add_filter_clicked(self, ctrl):
+        # enable the first available filter channel that isn't already enabled
+        for ch in self.__algo.channels:
+            if not ch.is_enabled:
+                self.log.info(f"Enabling EQ channel: {ch.name}")
+                filter_ch: DspFilterChannel = ch
+                filter_ch.set_param(DspFilterChannelField.FILTER_ENABLE, True)
+                if not self.ui.dsp_profile.set_filter(filter_ch, apply_to_dsp=True):
+                    self.log.warn(f"EqScene: on_add_filter_clicked: Failed to enable filter channel: {ch.name}")
+                ctrl.refresh()
+                self.__mixer.refresh()
+                self.update_idletasks()
+                return
         
+        # if all channels are enabled, show a message
+        self.ui.show_message(message="All available filter channels are already enabled.", 
+                            title="EQ Maxed", type=TyefiMessageType.INFO, detail_message="so sorry!")

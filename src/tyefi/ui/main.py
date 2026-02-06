@@ -9,13 +9,30 @@ from tyefi.ipc import TyefiIpc
 from ty3.time import Stopwatch, TimedAction
 
 from ttkbootstrap.toast import ToastNotification
+import tkinter.messagebox as mb
 from tyefi.dsp.dsptoolkit import DspToolkit
 from tyefi.dsp.dsprest import DspRest, MemoryFormat, WriteResponse
 from tyefi.dsp.schema import DspSchema
 import customtkinter as ctk
 from tyefi.dsp.profile import DspProfile
 from tyefi.ui.gestures import *
+from tyefi.controls import TyefiControls
 
+
+
+class TyefiMessageType(Enum):
+    INFO = "info"
+    ERROR = "error"
+    QUESTION = "question"
+    WARNING = "warning"
+
+class TyefiMessageButtons(Enum):
+    OK = "ok"
+    OK_CANCEL = "okcancel"
+    YES_NO = "yesno"
+    YES_NO_CANCEL = "yesnocancel"
+    RETRY_CANCEL = "retrycancel"
+    ABORT_RETRY_IGNORE = "abortretryignore"
 
 
 class TyefiSceneState(Enum):
@@ -667,7 +684,7 @@ class PingStatus(Enum):
 class TyefiStatusBar(ctk.CTkFrame):
     BG_COLOR = "#c3c3c3"
     HEIGHT = 48
-    WIDTH = 100
+    WIDTH = 50
     
     def __init__(self, root: "TyefiUI", **kwargs):
         super().__init__(root.root, width=TyefiStatusBar.WIDTH, height=TyefiStatusBar.HEIGHT, corner_radius=15, fg_color=TyefiStatusBar.BG_COLOR, bg_color="transparent", border_color="#04c7b6", border_width=3)
@@ -678,17 +695,17 @@ class TyefiStatusBar(ctk.CTkFrame):
         img_space_x = 6
         img_space_y = 4
         
-        self.__ping_received_icon = fa("table-tennis-paddle-ball", fill="#00aa00", scale_to_width=img_size)
-        self.__ping_sent_icon = fa("table-tennis-paddle-ball", fill="#a6aa01", scale_to_width=img_size)
-        self.__ping_failed_icon = fa("table-tennis-paddle-ball", fill="#aa0000", scale_to_width=img_size)
+        # self.__ping_received_icon = fa("table-tennis-paddle-ball", fill="#00aa00", scale_to_width=img_size)
+        # self.__ping_sent_icon = fa("table-tennis-paddle-ball", fill="#a6aa01", scale_to_width=img_size)
+        # self.__ping_failed_icon = fa("table-tennis-paddle-ball", fill="#aa0000", scale_to_width=img_size)
 
         self.__saved_icon = fa("floppy-disk", fill="#3a3a41", scale_to_width=img_size)
         self.__unsaved_icon = fa("floppy-disk", fill="#cb2f2f", scale_to_width=img_size)
 
         self.__canvas = tk.Canvas(self, background=TyefiStatusBar.BG_COLOR, highlightthickness=0, width=TyefiStatusBar.WIDTH, height=TyefiStatusBar.HEIGHT)
         self.__canvas.create_rectangle(0, 0, TyefiStatusBar.WIDTH, TyefiStatusBar.HEIGHT, fill=TyefiStatusBar.BG_COLOR, outline=TyefiStatusBar.BG_COLOR)
-        self.__ping_image = self.__canvas.create_image(0, img_space_y + 3, image=self.__ping_received_icon, anchor="nw")
-        self.__save_image = self.__canvas.create_image(img_size + img_space_x, img_space_y, image=self.__saved_icon, anchor="nw")
+        # self.__ping_image = self.__canvas.create_image(0, img_space_y + 3, image=self.__ping_received_icon, anchor="nw")
+        self.__save_image = self.__canvas.create_image(img_space_x, img_space_y, image=self.__saved_icon, anchor="nw")
         self.__canvas.pack(side=tk.LEFT, fill=tk.BOTH, padx=10, pady=2, expand=True)
         
         self.__canvas.tag_bind(self.__save_image, "<Button-1>", self.__on_save_icon_clicked)
@@ -732,10 +749,19 @@ class TyefiUI(TyefiEngine):
         self.__timed_actions: list[TimedAction] = []
         self.__dsprest = DspRest()
         self.__dspschema = self.__dsprest.get_dsp_schema()
-        self.__dsp_profile = DspProfile(self.__dspschema, self.__dsprest, self.__event_mgr, 
+        
+        try:
+            self.__dsp_profile = DspProfile(self.__dspschema, self.__dsprest, self.__event_mgr, 
                                         self.__settings.get_setting(TyefiUISettings.AUTO_SAVE_PROFILES),
                                         name="default", description="Default DSP Profile", 
                                         file_path=TYEFI_DSP_PROFILES_DIR["default.json"])
+        except Exception as ex:
+            self.log.error(f"Failed to load default DSP profile:\n{ex}", ex)
+            self.__dsp_profile = DspProfile(self.__dspschema, self.__dsprest, self.__event_mgr, 
+                                        self.__settings.get_setting(TyefiUISettings.AUTO_SAVE_PROFILES),
+                                        name="default", description="Default DSP Profile")
+            self.show_message("Error", f"Failed to load default DSP profile:\n{ex}", type=TyefiMessageType.ERROR)
+            
         self.__executor = ThreadPoolExecutor(max_workers=4)
         self.__nav_stack = []
         self.__toast_count = 0
@@ -746,25 +772,31 @@ class TyefiUI(TyefiEngine):
         self.__current_ping = None
         self.__frame = 0
         
-        try:
-            self.__last_volume = VolumeValues.from_pct(self.settings.initial_volume)
-            dsp_volume = self.__dsprest.get_volume()
-            if dsp_volume is None:
-                self.log.warn("Failed to get initial volume from DSP.")
-            elif self.__last_volume != dsp_volume:
-                self.log.info(f"Syncing initial volume from DSP: {dsp_volume.pct}% (was {self.settings.initial_volume}%)")
-                # TODO: set DSP volume to settings initial volume
-            else:
-                self.log.info(f"Initial volume from DSP matches settings: {dsp_volume.pct}%")
-        except Exception as ex:
-            self.log.error(f"Failed to get initial volume: {ex}", ex)
+        # if self.settings.remember_volume:
+        self.log.info(f"setting initial volume to {self.settings.initial_volume}%")
+        self.dsprest.set_volume(VolumeValue(VolumeFormat.PCT, self.settings.initial_volume))
+        
+        self.__controls = TyefiControls(self.__event_mgr, self.__dsprest)
+        
+        # try:
+        #     self.__last_volume = VolumeValues.from_pct(self.settings.initial_volume)
+        #     dsp_volume = self.__dsprest.get_volume()
+        #     if dsp_volume is None:
+        #         self.log.warn("Failed to get initial volume from DSP.")
+        #     elif self.__last_volume != dsp_volume:
+        #         self.log.info(f"Syncing initial volume from DSP: {dsp_volume.pct}% (was {self.settings.initial_volume}%)")
+        #         # TODO: set DSP volume to settings initial volume
+        #     else:
+        #         self.log.info(f"Initial volume from DSP matches settings: {dsp_volume.pct}%")
+        # except Exception as ex:
+        #     self.log.error(f"Failed to get initial volume: {ex}", ex)
 
             
-        try:
-            self.__last_muted = self.__dsprest.get_mute()
-        except Exception as ex:
-            self.log.error(f"Failed to get initial mute state: {ex}", ex)
-            self.__last_muted = False
+        # try:
+        #     self.__last_muted = self.__dsprest.get_mute()
+        # except Exception as ex:
+        #     self.log.error(f"Failed to get initial mute state: {ex}", ex)
+        #     self.__last_muted = False
             
         if os.environ.get('DISPLAY','') == '':
             self.log.warn('no display found. Using :0.0')
@@ -791,7 +823,9 @@ class TyefiUI(TyefiEngine):
         init_ui_styles(self.__root.style)
 
         self.__status_bar = TyefiStatusBar(self)
-        self.__status_bar.place(anchor="ne", x=1020, y=4, bordermode="outside") #, height=30, width=80)
+        
+        if not self.settings.auto_save_profiles:
+            self.__status_bar.place(anchor="ne", x=1020, y=4, bordermode="outside") #, height=30, width=80)
         
         self.__dsp_profile.apply_to_dsp()
         
@@ -828,6 +862,11 @@ class TyefiUI(TyefiEngine):
         return self.__scenes
 
     @property
+    def mb(self):
+        """Get the MessageBox module."""
+        return self.__mb
+
+    @property
     def log(self):
         """Get the LogWriter instance associated with this UI."""
         return self.__log
@@ -850,26 +889,31 @@ class TyefiUI(TyefiEngine):
     def dsp_profile(self):
         return self.__dsp_profile
 
-    @property
-    def last_volume(self) -> VolumeValues:
-        """Get the last volume values."""
-        return self.__last_volume
+    # @property
+    # def last_volume(self) -> VolumeValues:
+    #     """Get the last volume values."""
+    #     return self.__last_volume
     
     @property
     def volume(self) -> VolumeValues:
-        return VolumeValues.from_pct(self.settings.volume)
-    @volume.setter
-    def volume(self, vol: VolumeValues | float):
-        if isinstance(vol, float):
-            vol = VolumeValues.from_pct(vol)
-        if self.settings.remember_volume:
-            self.settings.initial_volume = vol.pct
-        self.__last_volume = vol
+        return self.controls.volume
+        # return VolumeValues.from_pct(self.settings.volume)
+    # @volume.setter
+    # def volume(self, vol: VolumeValues | float):
+    #     if isinstance(vol, float):
+    #         vol = VolumeValues.from_pct(vol)
+    #     if self.settings.remember_volume:
+    #         self.settings.initial_volume = vol.pct
+    #     self.__last_volume = vol
+    
+    # @property
+    # def last_muted(self) -> bool:
+    #     """Get the last mute state."""
+    #     return self.__last_muted 
     
     @property
-    def last_muted(self) -> bool:
-        """Get the last mute state."""
-        return self.__last_muted 
+    def is_muted(self) -> bool:
+        return self.controls.is_muted
     
     @property
     def current_scene(self) -> TyefiScene:
@@ -883,6 +927,10 @@ class TyefiUI(TyefiEngine):
     @property
     def frame(self):
         return self.__frame
+    
+    @property
+    def controls(self):
+        return self.__controls
     
     def __toast_elapsed(self):
         """Callback for when a toast notification has elapsed."""
@@ -906,11 +954,10 @@ class TyefiUI(TyefiEngine):
         toast.show_toast()
         self.__toast_count += 1
         self.__timed_actions.append(TimedAction(self.__toast_elapsed, duration, repeat=TimedAction.REPEAT_NONE))
-        
-        # self.__current_scene = new_scene
-        # if self.__current_scene.state.value < TyefiSceneState.ACTIVE.value:
-        #     self.__current_scene.change_state(TyefiSceneState.ACTIVE)
-        #     self.log.info(f"Activating scene: {self.__current_scene.name}")
+    
+    def show_message(self, message: str, title: str="Tyefi", type: TyefiMessageType=TyefiMessageType.INFO, 
+                    buttons=TyefiMessageButtons.OK, detail_message: str=None):
+        mb.Message(master=self, message=message, title=title, icon=type, detail=detail_message, type=buttons)
         
     def load_theme(self, theme_name):
         """Load a new UI theme."""
@@ -1119,13 +1166,16 @@ class TyefiUI(TyefiEngine):
                     else:
                         self.__event_mgr.log.error(f"PONG[{event.id}] response_id[{event.response_id}] from {event.source_client.name} does not match current PING[{self.__current_ping.id}]. Ignoring.")
                 elif event.event_type == TyefiEvents.VOLUME_CHANGED:
-                    volume: VolumeValues = event.get("volume")
-                    if volume is None:
-                        self.__event_mgr.log.error("Volume changed event received with no volume data.")
-                        volume = self.__dsprest.get_volume(VolumeFormat.ALL)
-                        if volume is None:
-                            self.__event_mgr.log.error("Failed to get current volume after volume changed event.")
-                    self.volume = volume
+                    if self.settings.remember_volume:
+                        self.settings.initial_volume = self.volume.pct
+                        
+                    # volume: VolumeValues = event.get("volume")
+                    # if volume is None:
+                    #     self.__event_mgr.log.error("Volume changed event received with no volume data.")
+                    #     volume = self.__dsprest.get_volume(VolumeFormat.ALL)
+                    #     if volume is None:
+                    #         self.__event_mgr.log.error("Failed to get current volume after volume changed event.")
+                    # self.volume = volume
                 elif event.event_type == TyefiEvents.MUTE_CHANGED:
                     mute: bool = event.get_or_fail("is_muted")
                     self.settings.muted = mute
@@ -1139,8 +1189,8 @@ class TyefiUI(TyefiEngine):
                     new_value = event.get("new_value")
                     self.log.info(f"Settings changed event received for setting: {setting}, old_value: {old_value}, new_value: {new_value}")
 
-                    if setting == TyefiUISettings.REMEMBER_VOLUME and self.settings.remember_volume:
-                        self.volume = self.__last_volume
+                    # if setting == TyefiUISettings.REMEMBER_VOLUME and self.settings.remember_volume:
+                    #     self.volume = self.__last_volume
                 elif event.event_type == TyefiEvents.SETTINGS_SAVED:
                     self.log.info("settings saved")
                 elif event.event_type == TyefiEvents.UI_INVOKE:
@@ -1273,7 +1323,7 @@ class TyefiUI(TyefiEngine):
             self.__is_running = False
             
             try:
-                psutil.Popen([f"{TYEFI_ROOT.absolute}/bin/kill_ui.sh tyefi_ui"])
+                psutil.Popen([f"{TYEFI_ROOT.absolute}/bin/kill_ui.sh", "tyefi_ui"])
             except Exception as ex:
                 self.log.error(f"Failed to run shutdown script, shutting down manually: {ex}", ex)
                 

@@ -17,21 +17,23 @@ class SettingsScene(TyefiScene):
         
         self.__back_icon = fa("chevron-left", fill="#ffffff", scale_to_height=BUTTON_ICON_SIZE)
         self.__back = ttk.Button(self, image=self.__back_icon, text="BACK", compound=ttk.LEFT, bootstyle="PRIMARY", command=self.nav_back)
-        # self.__back.grid(row=0, column=0, columnspan=2, sticky=tk.W, padx=10, pady=10)
-        self.__back.pack(side=ttk.TOP, anchor=tk.NW, padx=0, pady=0)
+        self.__back.grid(row=0, column=0, columnspan=2, sticky=tk.W, padx=10, pady=10)
+        # self.__back.pack(side=ttk.TOP, anchor=tk.NW, padx=0, pady=0)
 
-        pw = self.ui.root.winfo_width()
-        ph = self.ui.root.winfo_height()
+        # pw = self.ui.root.winfo_width()
+        # ph = self.ui.root.winfo_height()
 
-        self.__scroll_frame = ScrollFrame(self, scroll_dir=ScrollDir.BOTH, show_scrollbar=True, width=pw, height=ph-30)
-        # self.__scroll_frame.grid(row=1, column=0, columnspan=2, sticky=tk.NSEW, padx=0, pady=0)
-        # self.__scroll_frame.grid_rowconfigure(0, weight=1)
-        self.__scroll_frame.pack(side=ttk.TOP, anchor=tk.NW, padx=0, pady=0)
-        self.__scroll = self.__scroll_frame.viewport
+        # self.__scroll_frame = ScrollFrame(self, scroll_dir=ScrollDir.BOTH, show_scrollbar=True, width=pw, height=ph-30)
+        # # self.__scroll_frame.grid(row=1, column=0, columnspan=2, sticky=tk.NSEW, padx=0, pady=0)
+        # # self.__scroll_frame.grid_rowconfigure(0, weight=1)
+        # self.__scroll_frame.pack(side=ttk.TOP, anchor=tk.NW, padx=0, pady=0)
+        # self.__scroll = self.__scroll_frame.viewport
+
+        self.__scroll = self
 
         #### REMEMBER VOLUME ####
         self.__remember_volume = ttk.Frame(self.__scroll)
-        self.__remember_volume.grid(row=1, column=0, sticky=tk.EW, padx=10, pady=(20, 0))
+        self.__remember_volume.grid(row=1, column=0, sticky=tk.EW, padx=10, pady=(0, 0))
         self.__remember_volume_check = ttk.Checkbutton(self.__remember_volume, text="Remember Volume on Exit",  bootstyle="info-round-toggle",
                                             variable=self.__settings.get_bool_var(TyefiUISettings.REMEMBER_VOLUME),
                                             command=self.__remember_volume_changed)
@@ -46,12 +48,13 @@ class SettingsScene(TyefiScene):
                                         command=self.__on_volume_changed, state="disabled" if self.settings.remember_volume else "normal")
         self.__volume_slider.set(self.__settings.initial_volume)
         self.__volume_slider.pack(side=tk.TOP, fill=tk.X, padx=10, pady=5)
+        self.__update_volume_text()
 
         #### DSP Profile ####
         self.__dsp_profile = ttk.Frame(self.__scroll)
         self.__dsp_profile.grid(row=3, column=0, sticky=tk.EW, padx=10, pady=(20, 0))
         self.__dsp_profile_label = ttk.Label(self.__dsp_profile, text="DSP Profile: ")
-        self.__dsp_profile_label.pack(anchor=tk.W, padx=10, pady=(20, 0))
+        self.__dsp_profile_label.pack(anchor=tk.W, padx=10, pady=(0, 0))
         profiles = []
         for pathnode in TYEFI_DSP_PROFILES_DIR.walk(include=".json"):
             profiles.append(pathnode.path.name_without_ext)
@@ -90,7 +93,7 @@ class SettingsScene(TyefiScene):
 
         #### MAX LOG ENTRIES ####
         self.__max_log_entries = ttk.Frame(self.__scroll)
-        self.__max_log_entries.grid(row=1, column=1, sticky=tk.EW, padx=10, pady=(20, 0))
+        self.__max_log_entries.grid(row=1, column=1, sticky=tk.EW, padx=10, pady=(0, 0))
         self.__max_log_entries_label = ttk.Label(self.__max_log_entries, text="Max Log Entries: ")
         self.__max_log_entries_label.pack(anchor=tk.W, padx=10, pady=(20, 0))
         self.__max_log_entries_spinbox = ttk.Spinbox(self.__max_log_entries, font=('Helvetica', 24), from_=0, to=10000, increment=100, bootstyle="info", width=10)
@@ -124,6 +127,9 @@ class SettingsScene(TyefiScene):
         self.__color_theme_combobox.bind("<<ComboboxSelected>>", lambda e: self.__update_ui_theme())
         self.__color_theme_combobox.pack(fill=tk.X, padx=10, pady=5)
 
+    def __update_volume_text(self):
+        self.__volume_label.config(text=f"Initial Volume ({int(self.__settings.initial_volume)}%)")
+
     def __update_setting(self, setting, value):
         self.__settings.set_value(setting, value)
 
@@ -137,8 +143,9 @@ class SettingsScene(TyefiScene):
         self.ui.load_theme(theme_name)
 
     def __on_volume_changed(self, value):
-        volume = float(value)
+        volume = float(value) * 100.0
         self.__settings.initial_volume = volume
+        self.__update_volume_text()
 
     def __dsp_profile_changed(self, e):
         self.log.info(f"DSP profile changed to: {self.__dsp_profile_combobox.get()}")

@@ -825,7 +825,7 @@ class DspFilterChannel(DspModuleChannel):
             return True
         else:
             warn(f"DspFilterChannel.set_param: Filter field {key} not found in channel {self.name}. Skipping.")
-        return False
+            return False
     
     def set_value(self, value: dict):
         regen_filter = False

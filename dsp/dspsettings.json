@@ -10,9 +10,1751 @@
           "is_enabled": true,
           "f": 6752.0,
           "db": 6.0,
+          "q": 9.0
+        },
+        "timestamp": 1769272969.3405452,
+        "bypassed": false
+      },
+      "0x19c_0": {
+        "address": "0x19c",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 10853.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769272969.4220276,
+        "bypassed": false
+      },
+      "0x1a1_0": {
+        "address": "0x1a1",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 80.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769272969.4584723,
+        "bypassed": false
+      },
+      "0x1a6_0": {
+        "address": "0x1a6",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 4173.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769272969.4978168,
+        "bypassed": false
+      },
+      "0x1ab_0": {
+        "address": "0x1ab",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 250.0,
+          "db": 2.0,
+          "q": 1.41
+        },
+        "timestamp": 1769272969.5345922,
+        "bypassed": false
+      }
+    },
+    "memory": {}
+  },
+  "37815831FCEF1FBBD30D874B121450078CDAC2D0": {
+    "filters": {
+      "0x197_0": {
+        "address": "0x197",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 6752.0,
+          "db": 6.0,
+          "q": 9.0
+        },
+        "timestamp": 1769270951.8471951,
+        "bypassed": false
+      },
+      "0x19c_0": {
+        "address": "0x19c",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 10853.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769270951.9167247,
+        "bypassed": false
+      },
+      "0x1a1_0": {
+        "address": "0x1a1",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 80.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769270951.952446,
+        "bypassed": false
+      },
+      "0x1a6_0": {
+        "address": "0x1a6",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 4173.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769270951.9918072,
+        "bypassed": false
+      },
+      "0x1ab_0": {
+        "address": "0x1ab",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 250.0,
+          "db": 2.0,
+          "q": 1.41
+        },
+        "timestamp": 1769270952.027073,
+        "bypassed": false
+      }
+    },
+    "memory": {}
+  },
+  "9AA7F31102C5C9005E24EC1B01CC0F3838260D84": {
+    "filters": {
+      "0x197_0": {
+        "address": "0x197",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 6752.0,
+          "db": 6.0,
+          "q": 9.0
+        },
+        "timestamp": 1769347770.3227944,
+        "bypassed": false
+      },
+      "0x19c_0": {
+        "address": "0x19c",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 10853.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769347770.6021473,
+        "bypassed": false
+      },
+      "0x1a1_0": {
+        "address": "0x1a1",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 80.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769347770.7233605,
+        "bypassed": false
+      },
+      "0x1a6_0": {
+        "address": "0x1a6",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 4173.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769347770.8471642,
+        "bypassed": false
+      },
+      "0x1ab_0": {
+        "address": "0x1ab",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 250.0,
+          "db": 2.0,
+          "q": 1.41
+        },
+        "timestamp": 1769347770.971824,
+        "bypassed": false
+      },
+      "0xf7_0": {
+        "address": "0xf7",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 30.0,
+          "db": 7.0,
           "q": 1.0
         },
-        "timestamp": 1767726222.9531295,
+        "timestamp": 1769347771.0327234,
+        "bypassed": false
+      }
+    },
+    "memory": {}
+  },
+  "62BBC8E23F8054D5999BB8471D9AF721FC66D83B": {
+    "filters": {
+      "0x197_0": {
+        "address": "0x197",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 6752.0,
+          "db": 6.0,
+          "q": 9.0
+        },
+        "timestamp": 1769353151.34961,
+        "bypassed": false
+      },
+      "0x19c_0": {
+        "address": "0x19c",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 10853.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769353151.4189322,
+        "bypassed": false
+      },
+      "0x1a1_0": {
+        "address": "0x1a1",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 80.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769353151.4553802,
+        "bypassed": false
+      },
+      "0x1a6_0": {
+        "address": "0x1a6",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 4173.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769353151.4981782,
+        "bypassed": false
+      },
+      "0x1ab_0": {
+        "address": "0x1ab",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 250.0,
+          "db": 2.0,
+          "q": 1.41
+        },
+        "timestamp": 1769353151.543196,
+        "bypassed": false
+      },
+      "0xf7_0": {
+        "address": "0xf7",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 30.0,
+          "db": 7.0,
+          "q": 1.0
+        },
+        "timestamp": 1769353151.5737271,
+        "bypassed": false
+      }
+    },
+    "memory": {}
+  },
+  "1513300AC8C4BD5EBA0BE19E5676C7A73B66C024": {
+    "filters": {
+      "0x197_0": {
+        "address": "0x197",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 6752.0,
+          "db": 6.0,
+          "q": 9.0
+        },
+        "timestamp": 1769371405.7876227,
+        "bypassed": false
+      },
+      "0x19c_0": {
+        "address": "0x19c",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 10853.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769371405.8962197,
+        "bypassed": false
+      },
+      "0x1a1_0": {
+        "address": "0x1a1",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 80.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769371405.9462574,
+        "bypassed": false
+      },
+      "0x1a6_0": {
+        "address": "0x1a6",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 4173.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769371405.9934568,
+        "bypassed": false
+      },
+      "0x1ab_0": {
+        "address": "0x1ab",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 250.0,
+          "db": 2.0,
+          "q": 1.41
+        },
+        "timestamp": 1769371406.0390787,
+        "bypassed": false
+      },
+      "0xf7_0": {
+        "address": "0xf7",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 30.0,
+          "db": 7.0,
+          "q": 1.0
+        },
+        "timestamp": 1769371406.078153,
+        "bypassed": false
+      }
+    },
+    "memory": {}
+  },
+  "C33801B7ECDACB635C6BF65CFC63B17A3B4BF290": {
+    "filters": {
+      "0x197_0": {
+        "address": "0x197",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 6752.0,
+          "db": 6.0,
+          "q": 9.0
+        },
+        "timestamp": 1769425204.3427758,
+        "bypassed": false
+      },
+      "0x19c_0": {
+        "address": "0x19c",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 10853.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769425204.7420075,
+        "bypassed": false
+      },
+      "0x1a1_0": {
+        "address": "0x1a1",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 80.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769425205.020312,
+        "bypassed": false
+      },
+      "0x1a6_0": {
+        "address": "0x1a6",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 4173.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769425205.3422391,
+        "bypassed": false
+      },
+      "0x1ab_0": {
+        "address": "0x1ab",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 250.0,
+          "db": 2.0,
+          "q": 1.41
+        },
+        "timestamp": 1769425205.531601,
+        "bypassed": false
+      },
+      "0xf7_0": {
+        "address": "0xf7",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 30.0,
+          "db": 7.0,
+          "q": 1.0
+        },
+        "timestamp": 1769425205.65066,
+        "bypassed": false
+      },
+      "0x19a_0": {
+        "address": "0x19a",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 6752.0,
+          "db": 6.0,
+          "q": 9.0
+        },
+        "timestamp": 1769774610.822232,
+        "bypassed": false
+      },
+      "0x19f_0": {
+        "address": "0x19f",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 10853.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769774611.157805,
+        "bypassed": false
+      },
+      "0x1a4_0": {
+        "address": "0x1a4",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 80.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769774611.3803241,
+        "bypassed": false
+      },
+      "0x1a9_0": {
+        "address": "0x1a9",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 4173.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769774611.5814407,
+        "bypassed": false
+      },
+      "0x1ae_0": {
+        "address": "0x1ae",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 250.0,
+          "db": 2.0,
+          "q": 1.41
+        },
+        "timestamp": 1769774611.7592905,
+        "bypassed": false
+      },
+      "0xfa_0": {
+        "address": "0xfa",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 30.0,
+          "db": 7.0,
+          "q": 1.0
+        },
+        "timestamp": 1769774611.8473105,
+        "bypassed": false
+      },
+      "0x92_0": {
+        "address": "0x92",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 30.0,
+          "db": 7.0,
+          "q": 1.0
+        },
+        "timestamp": 1770072360.9537647,
+        "bypassed": false
+      }
+    },
+    "memory": {}
+  },
+  "01291E88F59F010A676A83B9D118D7660EE757C1": {
+    "filters": {
+      "0x19a_0": {
+        "address": "0x19a",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 6752.0,
+          "db": 6.0,
+          "q": 9.0
+        },
+        "timestamp": 1769432241.0764618,
+        "bypassed": false
+      },
+      "0x19f_0": {
+        "address": "0x19f",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 10853.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769432241.3620703,
+        "bypassed": false
+      },
+      "0x1a4_0": {
+        "address": "0x1a4",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 80.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769432241.5120313,
+        "bypassed": false
+      },
+      "0x1a9_0": {
+        "address": "0x1a9",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 4173.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769432241.6568203,
+        "bypassed": false
+      },
+      "0x1ae_0": {
+        "address": "0x1ae",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 250.0,
+          "db": 2.0,
+          "q": 1.41
+        },
+        "timestamp": 1769432241.8101437,
+        "bypassed": false
+      },
+      "0xfa_0": {
+        "address": "0xfa",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 30.0,
+          "db": 7.0,
+          "q": 1.0
+        },
+        "timestamp": 1769432241.8974278,
+        "bypassed": false
+      }
+    },
+    "memory": {}
+  },
+  "A9810B9203B0BA116CFAFAAAA2CD230AD4FD1805": {
+    "filters": {
+      "0x19a_0": {
+        "address": "0x19a",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 6752.0,
+          "db": 6.0,
+          "q": 9.0
+        },
+        "timestamp": 1769511490.3168075,
+        "bypassed": false
+      },
+      "0x19f_0": {
+        "address": "0x19f",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 10853.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769511490.4275317,
+        "bypassed": false
+      },
+      "0x1a4_0": {
+        "address": "0x1a4",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 80.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769511490.4923432,
+        "bypassed": false
+      },
+      "0x1a9_0": {
+        "address": "0x1a9",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 4173.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769511490.5545442,
+        "bypassed": false
+      },
+      "0x1ae_0": {
+        "address": "0x1ae",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 250.0,
+          "db": 2.0,
+          "q": 1.41
+        },
+        "timestamp": 1769511490.6201205,
+        "bypassed": false
+      },
+      "0xfa_0": {
+        "address": "0xfa",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 30.0,
+          "db": 7.0,
+          "q": 1.0
+        },
+        "timestamp": 1769511490.6620927,
+        "bypassed": false
+      }
+    },
+    "memory": {}
+  },
+  "E44E3E132B43DD171D6BAEFBC43321F5E6C98C41": {
+    "filters": {
+      "0x19a_0": {
+        "address": "0x19a",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 6752.0,
+          "db": 6.0,
+          "q": 9.0
+        },
+        "timestamp": 1769512255.4481769,
+        "bypassed": false
+      },
+      "0x19f_0": {
+        "address": "0x19f",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 10853.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769512255.7109494,
+        "bypassed": false
+      },
+      "0x1a4_0": {
+        "address": "0x1a4",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 80.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769512255.842713,
+        "bypassed": false
+      },
+      "0x1a9_0": {
+        "address": "0x1a9",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 4173.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769512255.9665737,
+        "bypassed": false
+      },
+      "0x1ae_0": {
+        "address": "0x1ae",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 250.0,
+          "db": 2.0,
+          "q": 1.41
+        },
+        "timestamp": 1769512256.088527,
+        "bypassed": false
+      },
+      "0xfa_0": {
+        "address": "0xfa",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 30.0,
+          "db": 7.0,
+          "q": 1.0
+        },
+        "timestamp": 1769512256.1479824,
+        "bypassed": false
+      }
+    },
+    "memory": {}
+  },
+  "2C4CC135E13B1AD75D6FD14A6048637A59D4A87B": {
+    "filters": {
+      "0x19a_0": {
+        "address": "0x19a",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 6752.0,
+          "db": 6.0,
+          "q": 9.0
+        },
+        "timestamp": 1769522811.48132,
+        "bypassed": false
+      },
+      "0x19f_0": {
+        "address": "0x19f",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 10853.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769522812.1068811,
+        "bypassed": false
+      },
+      "0x1a4_0": {
+        "address": "0x1a4",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 80.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769522812.4812713,
+        "bypassed": false
+      },
+      "0x1a9_0": {
+        "address": "0x1a9",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 4173.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769522812.8108501,
+        "bypassed": false
+      },
+      "0x1ae_0": {
+        "address": "0x1ae",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 250.0,
+          "db": 2.0,
+          "q": 1.41
+        },
+        "timestamp": 1769522813.227497,
+        "bypassed": false
+      },
+      "0xfa_0": {
+        "address": "0xfa",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 30.0,
+          "db": 7.0,
+          "q": 1.0
+        },
+        "timestamp": 1769522813.4157228,
+        "bypassed": false
+      }
+    },
+    "memory": {}
+  },
+  "5317B6B6D8AD729461B6948EA4E1E159E9A22B43": {
+    "filters": {
+      "0x19a_0": {
+        "address": "0x19a",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 6752.0,
+          "db": 6.0,
+          "q": 9.0
+        },
+        "timestamp": 1769525914.414955,
+        "bypassed": false
+      },
+      "0x19f_0": {
+        "address": "0x19f",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 10853.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769525914.5613136,
+        "bypassed": false
+      },
+      "0x1a4_0": {
+        "address": "0x1a4",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 80.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769525914.618614,
+        "bypassed": false
+      },
+      "0x1a9_0": {
+        "address": "0x1a9",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 4173.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769525914.6657548,
+        "bypassed": false
+      },
+      "0x1ae_0": {
+        "address": "0x1ae",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 250.0,
+          "db": 2.0,
+          "q": 1.41
+        },
+        "timestamp": 1769525914.743663,
+        "bypassed": false
+      },
+      "0xfa_0": {
+        "address": "0xfa",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 30.0,
+          "db": 7.0,
+          "q": 1.0
+        },
+        "timestamp": 1769525914.777139,
+        "bypassed": false
+      }
+    },
+    "memory": {}
+  },
+  "8675EFF1B268F74B7F34C56FEBE54F61034A563F": {
+    "filters": {
+      "0x19a_0": {
+        "address": "0x19a",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 6752.0,
+          "db": 6.0,
+          "q": 9.0
+        },
+        "timestamp": 1769534113.6971698,
+        "bypassed": false
+      },
+      "0x19f_0": {
+        "address": "0x19f",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 10853.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769534113.7722063,
+        "bypassed": false
+      },
+      "0x1a4_0": {
+        "address": "0x1a4",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 80.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769534113.819209,
+        "bypassed": false
+      },
+      "0x1a9_0": {
+        "address": "0x1a9",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 4173.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769534113.8612497,
+        "bypassed": false
+      },
+      "0x1ae_0": {
+        "address": "0x1ae",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 250.0,
+          "db": 2.0,
+          "q": 1.41
+        },
+        "timestamp": 1769534113.9093585,
+        "bypassed": false
+      },
+      "0xfa_0": {
+        "address": "0xfa",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 30.0,
+          "db": 7.0,
+          "q": 1.0
+        },
+        "timestamp": 1769534113.9410853,
+        "bypassed": false
+      }
+    },
+    "memory": {}
+  },
+  "B1B606AF6AB9648BC8479F36E78E264A75994E6F": {
+    "filters": {
+      "0x19a_0": {
+        "address": "0x19a",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 6752.0,
+          "db": 6.0,
+          "q": 9.0
+        },
+        "timestamp": 1769789566.1679003,
+        "bypassed": false
+      },
+      "0x19f_0": {
+        "address": "0x19f",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 10853.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769789566.2629268,
+        "bypassed": false
+      },
+      "0x1a4_0": {
+        "address": "0x1a4",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 80.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769789566.3268542,
+        "bypassed": false
+      },
+      "0x1a9_0": {
+        "address": "0x1a9",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 4173.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769789566.4059134,
+        "bypassed": false
+      },
+      "0x1ae_0": {
+        "address": "0x1ae",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 250.0,
+          "db": 2.0,
+          "q": 1.41
+        },
+        "timestamp": 1769789566.4589493,
+        "bypassed": false
+      },
+      "0xfa_0": {
+        "address": "0xfa",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 30.0,
+          "db": 7.0,
+          "q": 1.0
+        },
+        "timestamp": 1769789566.5062442,
+        "bypassed": false
+      }
+    },
+    "memory": {}
+  },
+  "CE459E96D67BD0CEC177E4613EB855633B0083E6": {
+    "filters": {
+      "0x19a_0": {
+        "address": "0x19a",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 6752.0,
+          "db": 6.0,
+          "q": 9.0
+        },
+        "timestamp": 1769538643.2865336,
+        "bypassed": false
+      },
+      "0x19f_0": {
+        "address": "0x19f",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 10853.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769538643.3690898,
+        "bypassed": false
+      },
+      "0x1a4_0": {
+        "address": "0x1a4",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 80.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769538643.4166367,
+        "bypassed": false
+      },
+      "0x1a9_0": {
+        "address": "0x1a9",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 4173.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769538643.457352,
+        "bypassed": false
+      },
+      "0x1ae_0": {
+        "address": "0x1ae",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 250.0,
+          "db": 2.0,
+          "q": 1.41
+        },
+        "timestamp": 1769538643.4981518,
+        "bypassed": false
+      },
+      "0xfa_0": {
+        "address": "0xfa",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 30.0,
+          "db": 7.0,
+          "q": 1.0
+        },
+        "timestamp": 1769538643.536125,
+        "bypassed": false
+      }
+    },
+    "memory": {}
+  },
+  "0484A2AED1C7D1031CDCC47831169C4DA300178E": {
+    "filters": {
+      "0x19a_0": {
+        "address": "0x19a",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 6752.0,
+          "db": 6.0,
+          "q": 9.0
+        },
+        "timestamp": 1769542331.1886613,
+        "bypassed": false
+      },
+      "0x19f_0": {
+        "address": "0x19f",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 10853.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769542331.2751167,
+        "bypassed": false
+      },
+      "0x1a4_0": {
+        "address": "0x1a4",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 80.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769542331.3171809,
+        "bypassed": false
+      },
+      "0x1a9_0": {
+        "address": "0x1a9",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 4173.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769542331.358423,
+        "bypassed": false
+      },
+      "0x1ae_0": {
+        "address": "0x1ae",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 250.0,
+          "db": 2.0,
+          "q": 1.41
+        },
+        "timestamp": 1769542331.4015105,
+        "bypassed": false
+      },
+      "0xfa_0": {
+        "address": "0xfa",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 30.0,
+          "db": 7.0,
+          "q": 1.0
+        },
+        "timestamp": 1769542331.4339979,
+        "bypassed": false
+      }
+    },
+    "memory": {}
+  },
+  "92E5CB64E3ECE943ADFAB5EEE768AF75C8F259C8": {
+    "filters": {
+      "0x19a_0": {
+        "address": "0x19a",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 6752.0,
+          "db": 6.0,
+          "q": 9.0
+        },
+        "timestamp": 1769713066.1362174,
+        "bypassed": false
+      },
+      "0x19f_0": {
+        "address": "0x19f",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 10853.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769713066.4680269,
+        "bypassed": false
+      },
+      "0x1a4_0": {
+        "address": "0x1a4",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 80.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769713066.6168694,
+        "bypassed": false
+      },
+      "0x1a9_0": {
+        "address": "0x1a9",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 4173.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769713066.7565858,
+        "bypassed": false
+      },
+      "0x1ae_0": {
+        "address": "0x1ae",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 250.0,
+          "db": 2.0,
+          "q": 1.41
+        },
+        "timestamp": 1769713066.895058,
+        "bypassed": false
+      },
+      "0xfa_0": {
+        "address": "0xfa",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 30.0,
+          "db": 7.0,
+          "q": 1.0
+        },
+        "timestamp": 1769713066.998317,
+        "bypassed": false
+      }
+    },
+    "memory": {}
+  },
+  "2DFBAF0834727A8FE6D265F0BF2E23C15E847F7D": {
+    "filters": {
+      "0x19a_0": {
+        "address": "0x19a",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 6752.0,
+          "db": 6.0,
+          "q": 9.0
+        },
+        "timestamp": 1769773532.6342866,
+        "bypassed": false
+      },
+      "0x19f_0": {
+        "address": "0x19f",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 10853.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769773532.9381893,
+        "bypassed": false
+      },
+      "0x1a4_0": {
+        "address": "0x1a4",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 80.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769773533.105289,
+        "bypassed": false
+      },
+      "0x1a9_0": {
+        "address": "0x1a9",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 4173.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769773533.2657816,
+        "bypassed": false
+      },
+      "0x1ae_0": {
+        "address": "0x1ae",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 250.0,
+          "db": 2.0,
+          "q": 1.41
+        },
+        "timestamp": 1769773533.4194865,
+        "bypassed": false
+      },
+      "0xfa_0": {
+        "address": "0xfa",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 30.0,
+          "db": 7.0,
+          "q": 1.0
+        },
+        "timestamp": 1769773533.505273,
+        "bypassed": false
+      }
+    },
+    "memory": {}
+  },
+  "247C8BC31714500629807551B4D6205CDB382FEA": {
+    "filters": {
+      "0x19a_0": {
+        "address": "0x19a",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 6752.0,
+          "db": 6.0,
+          "q": 9.0
+        },
+        "timestamp": 1769773641.0391512,
+        "bypassed": false
+      },
+      "0x19f_0": {
+        "address": "0x19f",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 10853.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769773641.1247356,
+        "bypassed": false
+      },
+      "0x1a4_0": {
+        "address": "0x1a4",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 80.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769773641.1731064,
+        "bypassed": false
+      },
+      "0x1a9_0": {
+        "address": "0x1a9",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 4173.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769773641.2145107,
+        "bypassed": false
+      },
+      "0x1ae_0": {
+        "address": "0x1ae",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 250.0,
+          "db": 2.0,
+          "q": 1.41
+        },
+        "timestamp": 1769773641.25263,
+        "bypassed": false
+      },
+      "0xfa_0": {
+        "address": "0xfa",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 30.0,
+          "db": 7.0,
+          "q": 1.0
+        },
+        "timestamp": 1769773641.2957888,
+        "bypassed": false
+      }
+    },
+    "memory": {}
+  },
+  "48AB80E9B1D9C74B7520F6A3E5B6D53398D03CF7": {
+    "filters": {
+      "0x19a_0": {
+        "address": "0x19a",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 6752.0,
+          "db": 6.0,
+          "q": 9.0
+        },
+        "timestamp": 1769795322.2397199,
+        "bypassed": false
+      },
+      "0x19f_0": {
+        "address": "0x19f",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 10853.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769795322.3297064,
+        "bypassed": false
+      },
+      "0x1a4_0": {
+        "address": "0x1a4",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 80.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769795322.392829,
+        "bypassed": false
+      },
+      "0x1a9_0": {
+        "address": "0x1a9",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 4173.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1769795322.4556062,
+        "bypassed": false
+      },
+      "0x1ae_0": {
+        "address": "0x1ae",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": true,
+          "f": 250.0,
+          "db": 2.0,
+          "q": 1.41
+        },
+        "timestamp": 1769795322.5024638,
+        "bypassed": false
+      },
+      "0xfa_0": {
+        "address": "0xfa",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 30.0,
+          "db": 7.0,
+          "q": 1.0
+        },
+        "timestamp": 1769795322.5393462,
         "bypassed": false
       }
     },
