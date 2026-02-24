@@ -178,7 +178,18 @@ class Params:
                 delattr(self, key)
                 return True
         return False
+    
+    def copy_to(self, target: "Params", override_keys: list[str] = None):
+        """Copy all parameters to another Params object, with optional override keys."""
+        for key in self.__dict__:
+            if override_keys is None or key not in override_keys:
+                setattr(target, key, getattr(self, key))
 
+    def clone(self, **overrides):
+        """Create a copy of this Params object, with optional overrides."""
+        params_dict = self.__dict__.copy()
+        params_dict.update(overrides)
+        return Params(**params_dict)
 
 
 class TyefiEngine:

@@ -2,7 +2,7 @@ from tyefi.ui.__init__ import *
 
 
 BUTTON_ICON_SIZE = 32
-
+custom_styles = {}
 
 def init_ui_styles(style: ttk.Style) -> ttk.Style:
     style = style if style else ttk.Style()
@@ -38,11 +38,6 @@ def create_custom_scale_style(style_name, orient: LayoutOrientation, style_obj =
     # https://github.com/israel-dryer/ttkbootstrap/discussions/220
     
     try:
-        if style_obj is None:
-            style_obj = ttk.Style()
-        
-        builder = style_obj._get_builder()
-        images = builder.create_scale_assets(size=handle_size)
         STYLE = "TScale"
 
         # if any([colorname is None, colorname == DEFAULT, colorname == ""]):
@@ -53,6 +48,19 @@ def create_custom_scale_style(style_name, orient: LayoutOrientation, style_obj =
         else:
             h_ttkstyle = f"{style_name}.Horizontal.{STYLE}"
             v_ttkstyle = f"{style_name}.Vertical.{STYLE}"
+
+        if orient == LayoutOrientation.VERTICAL:
+            if v_ttkstyle in custom_styles:
+                return v_ttkstyle
+        else:
+            if h_ttkstyle in custom_styles:
+                return h_ttkstyle
+        
+        if style_obj is None:
+            style_obj = ttk.Style()
+            
+        builder = style_obj._get_builder()
+        images = builder.create_scale_assets(size=handle_size)
 
         # ( normal, pressed, hover, disabled, htrack, vtrack )
         images = builder.create_scale_assets(colorname, handle_size)
@@ -122,8 +130,10 @@ def create_custom_scale_style(style_name, orient: LayoutOrientation, style_obj =
         style_obj._register_ttkstyle(v_ttkstyle)
         
         if orient == LayoutOrientation.VERTICAL:
+            custom_styles[v_ttkstyle] = style_obj
             return v_ttkstyle
         else:
+            custom_styles[h_ttkstyle] = style_obj
             return h_ttkstyle
     except Exception as ex:
         error("Failed to create custom scale style", ex)

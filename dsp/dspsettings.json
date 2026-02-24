@@ -597,7 +597,7 @@
           "db": 7.0,
           "q": 1.0
         },
-        "timestamp": 1770072360.9537647,
+        "timestamp": 1770126031.421695,
         "bypassed": false
       }
     },
@@ -1755,6 +1755,25 @@
           "q": 1.0
         },
         "timestamp": 1769795322.5393462,
+        "bypassed": false
+      }
+    },
+    "memory": {}
+  },
+  "34CB0E4B3A68D148A82FC57A56C0D40B588ABDD1": {
+    "filters": {
+      "0xfd_0": {
+        "address": "0xfd",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 30.0,
+          "db": 7.0,
+          "q": 1.0
+        },
+        "timestamp": 1771009538.5866926,
         "bypassed": false
       }
     },

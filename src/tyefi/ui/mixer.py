@@ -120,9 +120,9 @@ class MeterParams(Params):
 class ScaleParams(Params):
     def __init__(self,
             bootstyle=None, class_: str = None, command: str | Callable = None,
-            cursor = None, from_: float = 0, length = None, name: str = None,
+            cursor = None, from_: float = None, length = None, name: str = None,
             orient: LayoutOrientation = None, state: str = None,
-            style: str = None, takefocus=None, to: float = 1, value: float = 0,
+            style: str = None, takefocus=None, to: float = None, value: float = None,
             variable: ttk.IntVar | ttk.DoubleVar = None, **kwargs):
         super().__init__(**kwargs)
         self.bootstyle = bootstyle
@@ -220,7 +220,7 @@ class MixerControl(tk.Frame):
             self.__is_visible = self.__is_visible_callback(self)
             
         self.__on_visible_changed = Event("on_visible_changed")
-        self.__on_value_changed = Event("on_value_changed")
+        self.__on_value_changed_event = Event("on_value_changed")
 
         if self.ctrl_index is not None:
             if params.names is not None and len(params.names) > self.ctrl_index:
@@ -305,8 +305,8 @@ class MixerControl(tk.Frame):
             self.__value_var = None
         elif self.ctrl_type == MixerControlType.SLIDER:
             # slider binds it's own events and updates value
-            # self.__value_var = ttk.DoubleVar(self, value=self.value, name=self.name)
-            self.__value_var = None
+            self.__value_var = ttk.DoubleVar(self, value=float(self.value))
+            # self.__value_var = None
         elif self.ctrl_type == MixerControlType.OPTIONS:
             self.__value_var = ttk.IntVar(self, value=int(self.value))
         elif self.ctrl_type == MixerControlType.BUTTON or self.ctrl_type == MixerControlType.TOGGLE:
@@ -321,6 +321,8 @@ class MixerControl(tk.Frame):
         
         if self.value_var is not None:
             self.value_var.trace_add("write", self.on_change_handler)
+            
+        self.__value_text_var = ttk.StringVar(self, value=self.value_text)
         
     @property
     def name(self):
@@ -422,8 +424,8 @@ class MixerControl(tk.Frame):
         return self.__on_visible_changed
     
     @property
-    def on_value_changed(self):
-        return self.__on_value_changed
+    def on_value_changed(self) -> Event:
+        return self.__on_value_changed_event
     
     @property
     def dsp_param(self):
@@ -464,8 +466,12 @@ class MixerControl(tk.Frame):
         elif self.unit == MixerUnit.NONE:
             return f"{self.value:.2f}"
         else:
-            self.log.warn(f"MixerSlider {self.name}: Unsupported unit {self.unit} for value text formatting.")
+            self.log.warn(f"{self.__class__.__name__}[{self.name}]: Unsupported unit {self.unit} for value text formatting.")
             return f"{self.value:.2f}"
+    
+    @property
+    def value_text_var(self):
+        return self.__value_text_var
     
     @property
     def size(self):
@@ -503,6 +509,7 @@ class MixerControl(tk.Frame):
         return self.value_var.get() if self.value_var is not None else None
     
     def __on_value_changed(self, *args):
+        self.value_text_var.set(self.value_text)
         self._on_value_changed(*args)
     
     def _on_value_changed(self, *args):
@@ -516,13 +523,13 @@ class MixerControl(tk.Frame):
                 self.log.warn(f"Option[{self.name}] new value is None, skipping update.")
                 return True
             
-            if new_value == self.value:
+            if new_value == old_value:
                 self.log.info(f"Option[{self.name}] value {new_value} unchanged, skipping update.")
                 return True
         
             self._value = new_value
 
-        self.log.info(f"Option[{self.name}] changed to {self.value}.")
+        self.log.info(f"{self.__class__.__name__}[{self.name}] changed to {self.value}.")
 
         result = False
         if self.on_change_handler is not None and self.on_change_handler != self.__on_value_changed:
@@ -585,12 +592,13 @@ def get_one(*args):
 
 
 class MixerToggleParams(MixerControlParams):
-    def __init__(self, base_params: MixerControlParams = MixerControlParams(ctrl_type=MixerControlType.TOGGLE)):
+    def __init__(self, base_params: MixerControlParams = None):
+        base_params = base_params if base_params else MixerControlParams()
         base_params.ctrl_type = MixerControlType.TOGGLE
         super().__init__(**base_params.__dict__)
 
 class MixerToggle(MixerControl):
-    def __init__(self, parent: "MixerChannel", params: MixerToggleParams = MixerToggleParams()):
+    def __init__(self, parent: "MixerChannel", params: MixerToggleParams):
         super().__init__(parent, params)
         
         self.__toggle_btn = ttk.Checkbutton(self, text=self.label if params.show_field_label else "", variable=self.value_var, bootstyle="success-outline-toolbutton")
@@ -704,18 +712,18 @@ class MixerLabel(MixerControl):
 
 
 class MixerSpinboxParams(MixerControlParams):
-    def __init__(self, base_params: MixerControlParams = MixerControlParams(ctrl_type=MixerControlType.SPINBOX), 
-                min_value: float = 0, max_value: float = 12, step=1.0,
-                meter_params: MeterParams = MeterParams()):
+    def __init__(self, base_params: MixerControlParams = None, 
+                min_value: float = 0, max_value: float = 12, step=1.0):
+        base_params = base_params if base_params else MixerControlParams()
         base_params.ctrl_type = MixerControlType.SPINBOX
         super().__init__(**base_params.__dict__)
-        self.meter_params = meter_params
         self.min_value = min_value
         self.max_value = max_value
         self.step = step
         
 class MixerSpinbox(MixerControl):
-    def __init__(self, parent: "MixerChannel", params: MixerSpinboxParams = MixerSpinboxParams()):
+    def __init__(self, parent: "MixerChannel", params: MixerSpinboxParams = None):
+        params = params if params else MixerSpinboxParams()
         super().__init__(parent, params)
         self.__min_value = params.min_value
         self.__max_value = params.max_value
@@ -782,11 +790,12 @@ class MixerSpinbox(MixerControl):
         self.__modify_value(-self.step)
 
 class MixerKnobParams(MixerControlParams):
-    def __init__(self, base_params: MixerControlParams = MixerControlParams(ctrl_type=MixerControlType.KNOB), min_value: float = None, max_value: float = None,
-                meter_params: MeterParams = MeterParams()):
+    def __init__(self, base_params: MixerControlParams = None, min_value: float = None, max_value: float = None,
+                meter_params: MeterParams = None):
+        base_params = base_params if base_params else MixerControlParams()
         base_params.ctrl_type = MixerControlType.KNOB
         super().__init__(**base_params.__dict__)
-        self.meter_params = meter_params
+        self.meter_params = meter_params if meter_params else MeterParams()
         self.min_value = min_value
         self.max_value = max_value
         
@@ -801,14 +810,15 @@ class MixerKnob(MixerControl):
     STYLE_NAME_GENERIC = "slider_generic"
     CUSTOM_STYLE: ttk.Style = None
 
-    def __init__(self, parent: "MixerChannel", params: MixerKnobParams = MixerKnobParams()):
+    def __init__(self, parent: "MixerChannel", params: MixerKnobParams = None):
+        params = params if params else MixerKnobParams()
         params.ctrl_type = MixerControlType.KNOB
         self.__meter: ttk.Meter = None
         super().__init__(parent, params)
         self.__min_value = params.min_value
         self.__max_value = params.max_value
 
-        meter_params = params.meter_params
+        meter_params = params.meter_params.clone() if params.meter_params else MeterParams()
         # if self.min_value is not None and self.max_value is not None:
         #     meter_params.set("arcrange", (self.min_value, self.max_value))
         meter_params.set("bootstyle", ttk.SUCCESS)
@@ -853,14 +863,16 @@ class MixerKnob(MixerControl):
         
 
 class MixerOptionsParams(MixerControlParams):
-    def __init__(self, base_params: MixerControlParams = MixerControlParams(ctrl_type=MixerControlType.OPTIONS), options: list[tuple[str,int]] = None):
+    def __init__(self, base_params: MixerControlParams = None, options: list[tuple[str,int]] = None):
+        base_params = base_params if base_params else MixerControlParams()
         base_params.ctrl_type = MixerControlType.OPTIONS
         super().__init__(**base_params.__dict__)
         self.options = options if options else []
 
 
 class MixerOptions(MixerControl):
-    def __init__(self, channel: "MixerChannel", params: MixerOptionsParams):
+    def __init__(self, channel: "MixerChannel", params: MixerOptionsParams = None):
+        params = params if params else MixerOptionsParams()
         super().__init__(channel, params)
 
         self.__radio_buttons: list[ttk.Radiobutton] = []
@@ -869,7 +881,7 @@ class MixerOptions(MixerControl):
             raise ValueError("MixerOptions requires a list of options to be provided.")
 
         for opt in params.options:
-            radio = ttk.Radiobutton(self, bootstyle="toolbutton", state="", text=opt[0], value=opt[1], variable=self.value_var, var=self.value_var)
+            radio = ttk.Radiobutton(self, bootstyle="toolbutton", state="", text=opt[0], value=opt[1], variable=self.value_var)
 
             if self.orientation == LayoutOrientation.VERTICAL:
                 radio.pack(side=TOP, fill=X, padx=10, pady=5)
@@ -879,9 +891,13 @@ class MixerOptions(MixerControl):
             self.__radio_buttons.append(radio)
             
 
+
+
+    
 class MixerSliderParams(MixerControlParams):
-    def __init__(self, base_params: MixerControlParams = MixerControlParams(ctrl_type=MixerControlType.SLIDER, size="MixerSlider.DEFAULT_SIZE"), 
-                increase_dir_up=True, show_header_label=True, header_text: str=None, scale_params: ScaleParams = ScaleParams()):
+    def __init__(self, base_params: MixerControlParams = None, 
+                increase_dir_up=True, show_header_label=True, header_text: str=None, scale_params: ScaleParams = None):
+        base_params = base_params if base_params else MixerControlParams(size="MixerSlider.DEFAULT_SIZE")
         base_params.ctrl_type = MixerControlType.SLIDER
         super().__init__(**base_params.__dict__)
         self.increase_dir_up = increase_dir_up
@@ -907,9 +923,14 @@ class MixerSlider(MixerControl):
     def scale(self):
         return self.__scale
     
-    def __init__(self, channel: "MixerChannel", params: MixerSliderParams = MixerSliderParams()):
-        super().__init__(channel, params)
+    def __init__(self, channel: "MixerChannel", params: MixerSliderParams = None):
+        params = params if params else MixerSliderParams()
         self.__increase_dir_up = params.increase_dir_up
+        self.__scale = None
+        # params.on_change = self.__set_display_value
+        super().__init__(channel, params)
+        
+        # self.value_var.trace_add("read", self.__get_display_value)
         
         # header label/spacer
         self.__hdr_label = ttk.Label(self, text=(params.header_text if params.header_text else self.name) if params.show_header_label else "", anchor=CENTER)
@@ -951,69 +972,106 @@ class MixerSlider(MixerControl):
         # init_value = self.value
         
         # info(f"slider {self.name} trace_info: {self.value_var.trace_info()}")
-        scale_params = params.scale_params
+        scale_params = params.scale_params.clone() if params.scale_params else ScaleParams()
         # scale_params.set("style", create_custom_scale_style(self.name.lower(), self.orientation, colorname=bootstyle))
         # scale_params.set("bootstyle", bootstyle)
         # scale_params.rem("bootstyle")
         scale_params.set("length", self.size)
         scale_params.set("orient", self.orientation)
-        # scale_params.set("from_", 0.0)
-        # scale_params.set("to", 1.0)
-        scale_params.set("to", 1.0 if self.__increase_dir_up else 0)
-        scale_params.set("from_", 0.0 if self.__increase_dir_up else 1.0)
-        scale_params.set("value", init_value)
-        # scale_params.set("variable", self.value_var)
-        scale_params.set("command", self._on_value_changed)
+        scale_params.set("to", 0.0 if self.__increase_dir_up else 1.0)
+        scale_params.set("from_", 1.0 if self.__increase_dir_up else 0.0)
+        # scale_params.set("value", init_value)
+        scale_params.set("variable", self.value_var)
+        # scale_params.set("command", self._on_value_changed)
 
         self.__scale = TyefiScale(master=self, **scale_params.__dict__)
-        self.__scale.set(init_value)
         self.__scale.pack(side=ttk.TOP, **(params.pack_params if params.pack_params else {}))
+        # scale_params.set("command", self._on_value_changed)
+        # self.__scale.set(init_value)
+        # self.__scale.configure(command=scale_params.command)
         
-        self.__val_label = ttk.Label(master=self, text=self.value_text)
+        self.__val_label = ttk.Label(master=self, textvariable=self.value_text_var)
         self.__val_label.pack(side=ttk.TOP, pady=10)
 
-        self.__scale.bind("<Button-1>", self.__on_scale_click)
-        self.__scale.bind("<ButtonRelease-1>", self.__on_scale_release)
+        # self.__scale.bind("<Button-1>", self.__on_scale_click)
+        # self.__scale.bind("<ButtonRelease-1>", self.__on_scale_release)
+
+    # def __get_display_value(self, *args):
+    #     if self.increase_dir_up:
+    #         return 1.0 - self.value_var.get() if self.value_var is not None else None
+    #     else:
+    #         return self.value_var.get() if self.value_var is not None else None
+        
+    # def __set_display_value(self, *args):
+    #     super()._on_value_changed(*args)
+        
+    # @property
+    # def value(self):
+    #     raw = self._value
+        
+    #     if self.scale is not None:
+    #         raw = self.scale.get()
+    #     else:
+    #         if self.dsp_param is not None:
+    #             raw = self.dsp_param.value
+
+    #     if self.increase_dir_up:
+    #         return 1.0 - raw
+    #     else:
+    #         return raw
+
+    # def _get_value_var(self):
+    #     if self.increase_dir_up:
+    #         return 1.0 - self.value_var.get() if self.value_var is not None else None
+    #     else:
+    #         return self.value_var.get() if self.value_var is not None else None
 
     @property
     def increase_dir_up(self):
         return self.__increase_dir_up
+    
+    @property
+    def scale(self):
+        return self.__scale
         
-    def __on_scale_click(self, *args, **kwargs):
-        if MixerSlider.ACTIVE_SLIDER is not None:
-            self.log.warn(f"Slider[{self.name}] click event but ACTIVE_SLIDER is {MixerSlider.ACTIVE_SLIDER.name}")
+    # def __on_scale_click(self, *args, **kwargs):
+    #     if MixerSlider.ACTIVE_SLIDER is not None:
+    #         self.log.warn(f"Slider[{self.name}] click event but ACTIVE_SLIDER is {MixerSlider.ACTIVE_SLIDER.name}")
         
-        MixerSlider.ACTIVE_SLIDER = self
-        self.log.info(f"Slider[{self.name}] clicked")
+    #     MixerSlider.ACTIVE_SLIDER = self
+    #     self.log.info(f"Slider[{self.name}] clicked")
 
-    def __on_scale_release(self, *args, **kwargs):
-        if MixerSlider.ACTIVE_SLIDER == self:
-            MixerSlider.ACTIVE_SLIDER = None
-        else:
-            self.log.warn(f"Slider[{self.name}] release event but ACTIVE_SLIDER is {MixerSlider.ACTIVE_SLIDER.name if MixerSlider.ACTIVE_SLIDER else 'None'}")
-        self.log.info(f"Slider[{self.name}] released")
+    # def __on_scale_release(self, *args, **kwargs):
+    #     if MixerSlider.ACTIVE_SLIDER == self:
+    #         MixerSlider.ACTIVE_SLIDER = None
+    #     else:
+    #         self.log.warn(f"Slider[{self.name}] release event but ACTIVE_SLIDER is {MixerSlider.ACTIVE_SLIDER.name if MixerSlider.ACTIVE_SLIDER else 'None'}")
+    #     self.log.info(f"Slider[{self.name}] released")
 
-    def _on_value_changed(self, *args, **kwargs):
-        if MixerSlider.ACTIVE_SLIDER is not None:
-            slider = MixerSlider.ACTIVE_SLIDER
-            new_value = 1.0 - slider.__scale.get() if slider.increase_dir_up else slider.__scale.get()
+    # def _on_value_changed(_, *args, **kwargs):
+    #     # this is a bit hacky but we need to know which slider is currently being changed in order to update the value correctly
+    #     # not sure why, but using variables seems to cause all sliders to move in unison, so this is a workaround to only update the value of the active slider
+    #     # need to get to the bottom of what is wrong with how we're using variables because this is not ideal, but for now this works
+    #     if MixerSlider.ACTIVE_SLIDER is not None:
+    #         slider = MixerSlider.ACTIVE_SLIDER
+    #         new_value = 1.0 - slider.__scale.get() if slider.increase_dir_up else slider.__scale.get()
 
-            if new_value == slider.value:
-                self.log.info(f"Slider[{slider.name}] value {new_value} unchanged, skipping update.")
-                return True
+    #         if new_value == slider.value:
+    #             slider.log.info(f"Slider[{slider.name}] value {new_value} unchanged, skipping update.")
+    #             return True
             
-            slider._value = new_value
-            slider.__val_label.config(text=slider.value_text)
-            slider.__val_label.pack(side=ttk.TOP, pady=10)
+    #         slider._value = new_value
+    #         slider.__val_label.config(text=slider.value_text)
+    #         slider.__val_label.pack(side=ttk.TOP, pady=10)
             
-            return super()._on_value_changed(*args, **kwargs)
+    #         return slider.super()._on_value_changed(*args, **kwargs)
             
-            # slider.log.info(f"Slider[{slider.name}] value changed to {slider.value}")
-            # slider.mixer.update_value(slider)
+    #         # slider.log.info(f"Slider[{slider.name}] value changed to {slider.value}")
+    #         # slider.mixer.update_value(slider)
             
-            # return True
-        else:
-            self.log.warn("no MixerSlider.ACTIVE_SLIDER set during on_change event")
+    #         # return True
+    #     else:
+    #         log.warn("no MixerSlider.ACTIVE_SLIDER set during on_change event")
     
     def get_style_name(self):
         return "mixer_slider"
@@ -1091,7 +1149,8 @@ class MixerChannelParams(Params):
 class MixerChannel(TyefiWidget):
     CH_SIZE = 240
     
-    def __init__(self, parent: "Mixer", ch_params: MixerChannelParams):
+    def __init__(self, parent: "Mixer", ch_params: MixerChannelParams = None):
+        ch_params = ch_params if ch_params else MixerChannelParams()
         self.__parent = parent
         self.__name = ch_params.name
         self.__ctrl_orient = ch_params.ctrl_orient
@@ -1754,9 +1813,12 @@ class Mixer(ScrollFrame):
                 
             dsp_param_count = len(dsp_params)
             ich_index = 0 if dsp_param_count > 1 else None
+            
+            dsp_param_revert = ctrl_params.dsp_param
 
             for dsp_param in dsp_params:
                 dsp_param_name = dsp_param.name if dsp_param else '(none)'
+                ctrl_params.dsp_param = dsp_param
                 ctrl: MixerControlRef = None
                 ctrl_params.ctrl_index = ictrl
                 if ctrl_params.size is None and ictrl < len(ctrl_sizes):
@@ -1794,6 +1856,7 @@ class Mixer(ScrollFrame):
                 else:
                     self.log.error(f"Failed to create control for channel {channel.name} with DSP parameter {dsp_param_name}.")
 
+        ctrl_params.dsp_param = dsp_param_revert
         ich = len(self.channels) - 1
         
         if self.layout_mode == MixerLayoutModes.PACK:
