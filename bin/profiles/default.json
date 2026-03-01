@@ -8,12 +8,92 @@
         "tyefi.IC 1.speaker_levels.ALG0.target": 0.02737643074021002,
         "tyefi.IC 1.spdif1_level.ALG0.target": 0.0213175789130995,
         "tyefi.IC 1.spdif2_level.ALG0.target": 0.02302317673663258,
-        "tyefi.IC 1.speaker_levels.ALG2.target": 0.5508637303249435,
+        "tyefi.IC 1.speaker_levels.ALG2.target": 0.41275424510926356,
         "tyefi.IC 1.speaker_levels.ALG3.target": 0.03515732077871997,
         "tyefi.IC 1.speaker_levels.ALG1.target": 0.02486523770860758,
-        "tyefi.IC 1.speaker_channel.speaker3_channel.ALG0.index": 0.0,
-        "tyefi.IC 1.speaker_channel.speaker4_channel.ALG0.index": 0.0,
-        "tyefi.IC 1.speaker_channel.speaker2_channel.ALG0.index": 3.0,
-        "tyefi.IC 1.speaker_channel.speaker1_channel.ALG0.index": 3.0
+        "tyefi.IC 1.speaker_channel.speaker3_channel.ALG0.index": 0,
+        "tyefi.IC 1.speaker_channel.speaker4_channel.ALG0.index": 1,
+        "tyefi.IC 1.speaker_channel.speaker2_channel.ALG0.index": 1,
+        "tyefi.IC 1.speaker_channel.speaker1_channel.ALG0.index": 0,
+        "tyefi.IC 1.master_eq.master_eq.ALG0.Channel0": {
+            "fs": 48000,
+            "type": "HighPass",
+            "biquad": {
+                "a0": 1,
+                "a1": 0,
+                "a2": 0,
+                "b0": 0,
+                "b1": 0,
+                "b2": 0
+            },
+            "is_enabled": false,
+            "f": 4304.0,
+            "db": 0.0,
+            "q": 1.0
+        },
+        "tyefi.IC 1.master_eq.master_eq.ALG0.Channel1": {
+            "fs": 48000,
+            "type": "PeakingEq",
+            "biquad": {
+                "a0": 1,
+                "a1": 0,
+                "a2": 0,
+                "b0": 0,
+                "b1": 0,
+                "b2": 0
+            },
+            "is_enabled": false,
+            "f": 50.0,
+            "db": 0.0,
+            "q": 1.41
+        },
+        "tyefi.IC 1.master_eq.master_eq.ALG0.Channel2": {
+            "fs": 48000,
+            "type": "PeakingEq",
+            "biquad": {
+                "a0": 1.0037133986227822,
+                "a1": -1.9998903387310243,
+                "a2": 0.9962866013772178,
+                "b0": 1.0037133986227822,
+                "b1": -1.9998903387310243,
+                "b2": 0.9962866013772178
+            },
+            "is_enabled": false,
+            "f": 80.0,
+            "db": 0.0,
+            "q": 1.41
+        },
+        "tyefi.IC 1.master_eq.master_eq.ALG0.Channel3": {
+            "fs": 48000,
+            "type": "PeakingEq",
+            "biquad": {
+                "a0": 1.0318015232775335,
+                "a1": -1.790841110737394,
+                "a2": 0.9681984767224665,
+                "b0": 1.0318015232775335,
+                "b1": -1.790841110737394,
+                "b2": 0.9681984767224665
+            },
+            "is_enabled": false,
+            "f": 3525.0,
+            "db": 0.0,
+            "q": 7.0
+        },
+        "tyefi.IC 1.master_eq.master_eq.ALG0.Channel4": {
+            "fs": 48000,
+            "type": "PeakingEq",
+            "biquad": {
+                "a0": 1.010340749382902,
+                "a1": -1.9989291749527314,
+                "a2": 0.989659250617098,
+                "b0": 1.0130182321751302,
+                "b1": -1.9989291749527314,
+                "b2": 0.9869817678248698
+            },
+            "is_enabled": false,
+            "f": 250.0,
+            "db": 2.0,
+            "q": 1.41
+        }
     }
 }

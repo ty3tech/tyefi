@@ -4,7 +4,7 @@ from tyefi.ui.__init__ import *
 BUTTON_ICON_SIZE = 32
 custom_styles = {}
 
-def init_ui_styles(style: ttk.Style) -> ttk.Style:
+def init_ui_styles(root: tk.Tk, style: ttk.Style) -> ttk.Style:
     style = style if style else ttk.Style()
 
     style.configure('.', font=('Helvetica', 20))
@@ -23,6 +23,9 @@ def init_ui_styles(style: ttk.Style) -> ttk.Style:
     style.configure('TCheckbutton', font=24)
 
     style.configure('TSpinbox', font=32)
+    
+    custom_font = ("Helvetica", 20)
+    root.option_add("*TCombobox*Listbox.font", custom_font)
     
     return style
 

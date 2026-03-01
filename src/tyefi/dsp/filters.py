@@ -81,9 +81,12 @@ class Filter:
     
     @property
     def biquad(self):
-        if self._biquad is None:
-            self.biquadCoefficients(self.fs)
-        return self._biquad
+        if not self.is_enabled:
+            return Biquad.mute()
+        else:
+            if self._biquad is None:
+                self.biquadCoefficients(self.fs)
+            return self._biquad
     @biquad.setter
     def biquad(self, value: Biquad | dict):
         if isinstance(value, Biquad):

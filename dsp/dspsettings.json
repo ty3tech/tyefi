@@ -1775,6 +1775,76 @@
         },
         "timestamp": 1771009538.5866926,
         "bypassed": false
+      },
+      "0x95_0": {
+        "address": "0x95",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": false,
+          "f": 4304.0,
+          "db": 0.0,
+          "q": 1.0
+        },
+        "timestamp": 1772218796.1011674,
+        "bypassed": false
+      },
+      "0x9a_0": {
+        "address": "0x9a",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": false,
+          "f": 50.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1772218786.6288335,
+        "bypassed": false
+      },
+      "0x9f_0": {
+        "address": "0x9f",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": false,
+          "f": 80.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1772215314.589611,
+        "bypassed": false
+      },
+      "0xa4_0": {
+        "address": "0xa4",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": false,
+          "f": 3525.0,
+          "db": 0.0,
+          "q": 7.0
+        },
+        "timestamp": 1772215314.6979737,
+        "bypassed": false
+      },
+      "0xa9_0": {
+        "address": "0xa9",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": false,
+          "f": 250.0,
+          "db": 2.0,
+          "q": 1.41
+        },
+        "timestamp": 1772215314.808176,
+        "bypassed": false
       }
     },
     "memory": {}

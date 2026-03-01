@@ -33,12 +33,19 @@ ENV = Envars(f"{TYEFI_ROOT.absolute}/tyefi.env")
 
 DEF_LOG_LEVEL = ENV.get_enum("LOG_LEVEL", LogSeverities, default=LogSeverities.WARN)
 
+DEBUG = ENV.get_str("RUNTIME_MODE") == "DEBUG"
+RELEASE = ENV.get_str("RUNTIME_MODE") == "RELEASE"
+
+if not DEBUG and not RELEASE:
+    print("WARNING: RUNTIME_MODE environment variable is not set to 'DEBUG' or 'RELEASE'. Defaulting to RELEASE mode.")
+    RELEASE = True
+
 TYEFI_VENV = TYEFI_ROOT[".venv"]
 TYEFI_PY = TYEFI_VENV["bin/python3"]
 DSPTOOLKIT = TYEFI_VENV["bin/dsptoolkit"]
 TYEFI_DSP_SCHEMA_FILE = TYEFI_ROOT["dsp/projects/output/tyefi.xml"]
 TYEFI_BIN = TYEFI_ROOT["bin"]
-TYEFI_DSP_PROFILES_DIR = TYEFI_BIN["profiles"]
+TYEFI_DSP_PROFILES_DIR = TYEFI_BIN["dsp/profiles"]
 TYEFI_UI_SETTINGS_FILE = TYEFI_BIN["ui_settings.json"]
 TYEFI_DSP_SCHEMA_DIR = TYEFI_ROOT["dsp/profiles"]
 TYEFI_LOG_FILE = TYEFI_BIN["tyefi.log"]
@@ -48,7 +55,7 @@ for dir in [TYEFI_DSP_SCHEMA_DIR, TYEFI_DSP_PROFILES_DIR]:
     if not dir.exists:
         dir.mkdir(parents=True, exist_ok=True)
 
-# DSPTOOLKIT = path("/home/tye/src/tyefi/lib/hifiberry-dsp/bin/dsptoolkit")
+# DSPTOOLKIT = path("/home/tye/src/tyefi/lib/hifiberry-dsp"/home/tye/src/tyefi/.venv/lib/python3.11/site-packages/ttkbootstrap"/bin/dsptoolkit")
 
 # CURRENT_UI_FILE = path(f"{os.environ['HOME']}/.tyefi_ui")
 
@@ -296,6 +303,15 @@ class VolumeSteps:
     def __init__(self, steps: list[float] = None, fixed: VolumeValue = None):
         self.__steps = steps
         self.__fixed = fixed
+        
+    @property
+    def count(self) -> int:
+        if self.__steps is not None:
+            return len(self.__steps)
+        elif self.__fixed is not None:
+            return int(100.0 // self.__fixed.to_pct()) + 1
+        else:
+            return int(100.0 // VolumeSteps.STEP_SIZE_PCT_DEFAULT) + 1
 
     def get_index_at(self, value: "VolumeValue | VolumeValues") -> float:
         if isinstance(value, VolumeValues):
@@ -317,7 +333,7 @@ class VolumeSteps:
             if index < 0 or index >= len(self.__steps):
                 error(f"Volume step index {index} is out of bounds (0-{len(self.__steps) - 1}).")
                 return 0.0
-            return self.__steps[index]
+            return self.__steps[index] * 100.0
         elif self.__fixed is not None:
             return min(index * self.__fixed.to_pct(), 100.0)
         else:
@@ -385,12 +401,19 @@ class VolumeValues:
         result = VolumeValues()
         result.set_raw(raw)
         return result
+    
+    @staticmethod
+    def from_index(index: int, steps: VolumeSteps = None):
+        if steps is None:
+            steps = VolumeSteps.default()
+        return steps.get_all_at_index(index)
 
-    def __init__(self, raw: float = None, pct: float = None, db: float = None, steps: VolumeSteps = None):
+    def __init__(self, raw: float = None, pct: float = None, db: float = None, steps: VolumeSteps = None, index: int = None):
         self.raw = raw
         self.pct = pct
         self.db = db
         self.steps = steps if steps is not None else VolumeSteps.default()
+        self.__index = index
         
         if self.raw is None:
             self.__calc_raw()
@@ -398,6 +421,12 @@ class VolumeValues:
             self.__calc_pct()
         if self.db is None:
             self.__calc_db()
+            
+    @property
+    def index(self):
+        if self.__index is None:
+            self.__index = self.steps.get_index_at(self)
+        return self.__index
 
     def __clamp(self):
         self.raw = max(VolumeValues.RAW_MIN, min(self.raw, VolumeValues.RAW_MAX))

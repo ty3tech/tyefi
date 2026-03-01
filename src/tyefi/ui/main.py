@@ -11,7 +11,7 @@ from ty3.time import Stopwatch, TimedAction
 from ttkbootstrap.toast import ToastNotification
 import tkinter.messagebox as mb
 from tyefi.dsp.dsptoolkit import DspToolkit
-from tyefi.dsp.dsprest import DspRest, MemoryFormat, WriteResponse
+from tyefi.dsp.dsprest import *
 from tyefi.dsp.schema import DspSchema
 import customtkinter as ctk
 from tyefi.dsp.profile import DspProfile
@@ -749,18 +749,22 @@ class TyefiUI(TyefiEngine):
         self.__timed_actions: list[TimedAction] = []
         self.__dsprest = DspRest()
         self.__dspschema = self.__dsprest.get_dsp_schema()
+        checksum = self.__dsprest.get_checksum().value
         
         try:
-            self.__dsp_profile = DspProfile(self.__dspschema, self.__dsprest, self.__event_mgr, 
+            self.__dsp_profile = DspProfile(self.__dspschema, checksum, self.__event_mgr, 
                                         self.__settings.get_setting(TyefiUISettings.AUTO_SAVE_PROFILES),
                                         name="default", description="Default DSP Profile", 
                                         file_path=TYEFI_DSP_PROFILES_DIR["default.json"])
         except Exception as ex:
             self.log.error(f"Failed to load default DSP profile:\n{ex}", ex)
-            self.__dsp_profile = DspProfile(self.__dspschema, self.__dsprest, self.__event_mgr, 
+            self.__dsp_profile = DspProfile(self.__dspschema, checksum, self.__event_mgr, 
                                         self.__settings.get_setting(TyefiUISettings.AUTO_SAVE_PROFILES),
                                         name="default", description="Default DSP Profile")
             self.show_message("Error", f"Failed to load default DSP profile:\n{ex}", type=TyefiMessageType.ERROR)
+            
+        if self.dsp_profile is not None:
+            self.dsprest.apply_dsp_profile(self.dsp_profile)
             
         self.__executor = ThreadPoolExecutor(max_workers=4)
         self.__nav_stack = []
@@ -769,12 +773,13 @@ class TyefiUI(TyefiEngine):
         self.__user_tasks_timer = Stopwatch(duration=self.USER_TASK_UPDATE_INTERVAL, repeat=True)
         self.__tyefi_events_timer = Stopwatch(duration=self.TYEFI_EVENTS_UPDATE_INTERVAL, repeat=True)
         self.__tyefi_components_timer = Stopwatch(duration=self.TYEFI_COMPONENTS_UPDATE_INTERVAL, repeat=True)
+        self.__dsp_profile_delayed_save_timer = Stopwatch(duration=ENV.get_float("DSP_PROFILE_AUTO_SAVE_DELAY", 1.0), repeat=False)
         self.__current_ping = None
         self.__frame = 0
         
-        # if self.settings.remember_volume:
-        self.log.info(f"setting initial volume to {self.settings.initial_volume}%")
-        self.dsprest.set_volume(VolumeValue(VolumeFormat.PCT, self.settings.initial_volume))
+        if self.settings.remember_volume:
+            self.log.info(f"setting initial volume to {self.settings.initial_volume}%")
+            self.dsprest.set_volume(VolumeValue(VolumeFormat.PCT, self.settings.initial_volume))
         
         self.__controls = TyefiControls(self.__event_mgr, self.__dsprest)
         
@@ -820,14 +825,14 @@ class TyefiUI(TyefiEngine):
         self.__screen_width = self.__root.winfo_screenwidth()
         self.__screen_height = self.__root.winfo_screenheight()
 
-        init_ui_styles(self.__root.style)
+        init_ui_styles(self.__root, self.__root.style)
 
         self.__status_bar = TyefiStatusBar(self)
         
         if not self.settings.auto_save_profiles:
             self.__status_bar.place(anchor="ne", x=1020, y=4, bordermode="outside") #, height=30, width=80)
         
-        self.__dsp_profile.apply_to_dsp()
+        # self.__dsp_profile.apply_to_dsp()
         
     @property
     def root(self):
@@ -963,7 +968,7 @@ class TyefiUI(TyefiEngine):
         """Load a new UI theme."""
         try:
             self.__root.style.theme_use(theme_name)
-            init_ui_styles(self.__root.style)
+            init_ui_styles(self.__root, self.__root.style)
             self.settings.color_theme = theme_name
             self.log.info(f"Loaded UI theme: {theme_name}")
         except Exception as ex:
@@ -1147,6 +1152,25 @@ class TyefiUI(TyefiEngine):
         #     self.log.error(f"Scene {new_scene.name} not found in tabs, cannot change current scene.")
         #     return
         
+    def handle_dsp_api_result(self, result: DspApiResult, success_message: str = None, failure_message: str = None):
+        """Logs and displays API results in a consistent way. Returns True if the result is a success, False otherwise."""
+        # TODO: should inform user when an API call fails and ideally provide the option to view error details, but for now just log the result
+        if not success_message:
+            success_message = "DSP API call succeeded."
+        if not failure_message:
+            failure_message = "DSP API call failed."
+        
+        if result.is_success:
+            self.log.info(f"{success_message} Result: {result}")
+            if success_message is not None:
+                self.show_message(success_message, type=TyefiMessageType.INFO)
+            return True
+        else:
+            self.log.error(f"{failure_message} Result: {result}")
+            if failure_message is not None:
+                self.show_message(failure_message, type=TyefiMessageType.ERROR)
+            return False
+        
     def __process_events(self):
         if self.__current_scene is None and self.__event_mgr.queue_size > 0:
             self.log.warn("No current scene to handle event.")
@@ -1181,6 +1205,10 @@ class TyefiUI(TyefiEngine):
                     self.settings.muted = mute
                 elif event.event_type == TyefiEvents.DSP_PARAM_CHANGED:
                     self.__status_bar.invalidate_saved_profile()
+                    if self.__dsp_profile_delayed_save_timer.is_running:
+                        self.__dsp_profile_delayed_save_timer.stop()
+                    if self.dsp_profile.auto_save:
+                        self.__dsp_profile_delayed_save_timer.start()
                 elif event.event_type == TyefiEvents.DSP_PROFILE_SAVED:
                     self.__status_bar.validate_saved_profile()
                 elif event.event_type == TyefiEvents.SETTINGS_CHANGED:
@@ -1188,7 +1216,6 @@ class TyefiUI(TyefiEngine):
                     old_value = event.get("old_value")
                     new_value = event.get("new_value")
                     self.log.info(f"Settings changed event received for setting: {setting}, old_value: {old_value}, new_value: {new_value}")
-
                     # if setting == TyefiUISettings.REMEMBER_VOLUME and self.settings.remember_volume:
                     #     self.volume = self.__last_volume
                 elif event.event_type == TyefiEvents.SETTINGS_SAVED:
@@ -1305,8 +1332,12 @@ class TyefiUI(TyefiEngine):
                             self.log.warn(f"PING[{self.__current_ping.id}] to SERVICE timed out.")
                             self.__status_bar.update_ping(PingStatus.FAILED)
                             self.__current_ping = None
-
-                    # time.sleep(0.01)
+                    
+                    if self.__dsp_profile_delayed_save_timer.update(now_time):
+                        self.dsp_profile.save_to_file()
+                    
+                    if DEBUG:
+                        time.sleep(0.01)
                 except KeyboardInterrupt:
                     self.log.info("Keyboard interrupt received, shutting down TyefiUI...")
                     break

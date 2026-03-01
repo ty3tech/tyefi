@@ -86,8 +86,11 @@ class DspScene(TyefiScene):
         self.__response_text.see(tk.END)
         self.__response_text.config(state="disabled")
 
-    def __write_rest_response(self, response: Any):
-        self.__overwrite(json.dumps(response, indent=4))
+    def __write_rest_response(self, response: DspApiResult | None):
+        if response is None:
+            self.__overwrite("No response received.")
+        else:
+            self.__overwrite(json.dumps(response.rest_response, indent=4))
 
     def __get_filters(self):
         self.__stop_polling_journal()

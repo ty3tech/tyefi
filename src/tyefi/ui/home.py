@@ -216,7 +216,7 @@ class HomeScene(TyefiScene):
         
     def handle_event(self, event: TyefiEventArgs) -> bool:
         if event.event_type == TyefiEvents.VOLUME_CHANGED:
-            volume = self.ui.volume
+            volume = event.volume
             if volume is None:
                 self.log.error("No last volume set on parent, cannot update UI.")
                 volume: VolumeValues = event.get("volume")

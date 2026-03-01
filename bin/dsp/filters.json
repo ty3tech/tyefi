@@ -1,0 +1,35 @@
+{
+  "34CB0E4B3A68D148A82FC57A56C0D40B588ABDD1": {
+    "filters": {
+      "0x95_0": {
+        "address": "0x95",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "HighPass",
+          "is_enabled": true,
+          "f": 3569.0,
+          "db": 7.0,
+          "q": 1.0
+        },
+        "timestamp": 1772375490.9819064,
+        "bypassed": true
+      },
+      "0x9a_0": {
+        "address": "0x9a",
+        "offset": 0,
+        "filter": {
+          "fs": 48000,
+          "type": "PeakingEq",
+          "is_enabled": false,
+          "f": 50.0,
+          "db": 0.0,
+          "q": 1.41
+        },
+        "timestamp": 1772375339.7310734,
+        "bypassed": false
+      }
+    },
+    "memory": {}
+  }
+}

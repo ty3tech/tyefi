@@ -205,6 +205,7 @@ class EqScene(TyefiScene):
                     dsp_param=filter_ch.get_field("FilterEnable"),
                     value=filter_ch.get_field_bool("FilterEnable"),
                     pack_params={"pady": 10},
+                    sync_dsp_param=True,
                     refresh_channel=True
                 )
             ))
@@ -234,18 +235,27 @@ class EqScene(TyefiScene):
             suppress_refresh=True
         )
 
+        self.__mixer.resize()
         self.__mixer.refresh()
         
     def on_add_filter_clicked(self, ctrl):
         # enable the first available filter channel that isn't already enabled
         for ch in self.__algo.channels:
             if not ch.is_enabled:
+                self.dsprest.begin_transaction(mute_during=True)
+                    
                 self.log.info(f"Enabling EQ channel: {ch.name}")
                 filter_ch: DspFilterChannel = ch
                 filter_ch.set_param(DspFilterChannelField.FILTER_ENABLE, True)
-                if not self.ui.dsp_profile.set_filter(filter_ch, apply_to_dsp=True):
+                result = self.dsprest.set_filter_enabled(filter_ch, True)
+                
+                if not self.ui.handle_dsp_api_result(result, success_message=f"Enabled EQ channel: {ch.name}", failure_message=f"Failed to enable EQ channel: {ch.name}"):
                     self.log.warn(f"EqScene: on_add_filter_clicked: Failed to enable filter channel: {ch.name}")
-                ctrl.refresh()
+                
+                result = self.dsprest.commit_transaction()
+                self.ui.handle_dsp_api_result(result, success_message=f"Committed transaction: {ch.name}", failure_message=f"Failed to commit transaction: {ch.name}")
+            
+                self.__mixer.resize()
                 self.__mixer.refresh()
                 self.update_idletasks()
                 return

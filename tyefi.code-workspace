@@ -7,40 +7,39 @@
 	],
 	"settings": {
 		"python.languageServer": "Pylance",
-		"python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
-		"python.envFile": ".env",
+		"python.defaultInterpreterPath": "/home/tye/src/tyefi/.venv/bin/python3",
+		"python.envFile": "/home/tye/src/tyefi/tyefi.env",
 		"python.autoComplete.extraPaths": [
-			"lib/ty3/**",
-			"src/**",
+			"/home/tye/src/tyefi/lib/ty3",
+			"/home/tye/src/tyefi/src",
+			"/home/tye/src/tyefi/.venv/lib/python3.11/site-packages/ttkbootstrap",
+			"/home/tye/src/tyefi/.venv/lib/python3.11/site-packages/tkfontawesome"
 		],
-		"cmake.buildDirectory": "lib/rpi5_piolib/build",
-		"cmake.autoSelectActiveFolder": false,
-		"cmake.defaultActiveFolder": "lib/rpi5_piolib",
 		"files.associations": {
-			"ws2812.pio.h": "c",
-			"modsupport.h": "c",
-			"ws2812.h": "c",
-			"python.h": "c",
-			"piolib_python.h": "c",
-			"functional": "c"
 		},
 		"python.analysis.include": [
-			"${workspaceFolder}/src/**",
-			"${workspaceFolder}/lib/ty3/**",
-			"${workspaceFolder}/.venv/lib/python3.11/site-packages/**"
+			"/home/tye/src/tyefi/src",
+			"/home/tye/src/tyefi/lib/ty3",
+			"/home/tye/src/tyefi/.venv/lib/python3.11/site-packages/ttkbootstrap",
+			"/home/tye/src/tyefi/.venv/lib/python3.11/site-packages/tkfontawesome"
 		],
-		"python.analysis.includeExtraPathSymbolsInSymbolSearch": true,
-		"python.analysis.languageServerMode": "full",
-		"python.analysis.logLevel": "Warning",
-		"python.analysis.supportAllPythonDocuments": true,
+		"python.analysis.exclude": [
+			"/home/tye/src/tyefi/.venv/lib/python3.11/site-packages/joblib/**"
+		],
+		"python.analysis.includeExtraPathSymbolsInSymbolSearch": false,
+		"python.analysis.languageServerMode": "default",
+		"python.analysis.logLevel": "Trace",
+		"python.analysis.supportAllPythonDocuments": false,
 		"python.analysis.aiHoverSummaries": true,
 		"python.analysis.autoFormatStrings": true,
-		"python.analysis.autoImportCompletions": true,
+		"python.analysis.autoImportCompletions": false,
 		"python.analysis.diagnosticMode": "openFilesOnly",
 		"python.analysis.enableParallelIndexing": true,
 		"python.analysis.enablePytestSupport": false,
 		"python.analysis.importFormat": "relative",
-		"python.analysis.includeAliasesFromUserFiles": true,
+		"python.analysis.includeAliasesFromUserFiles": false,
+		"python.analysis.regenerateStdLibIndices": false,
+		"python.analysis.showOnlyDirectDependenciesInAutoImport": true,
 	},
 	"launch": {
 		"version": "0.2.0",
