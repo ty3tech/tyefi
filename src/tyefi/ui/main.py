@@ -1211,6 +1211,8 @@ class TyefiUI(TyefiEngine):
                         self.__dsp_profile_delayed_save_timer.start()
                 elif event.event_type == TyefiEvents.DSP_PROFILE_SAVED:
                     self.__status_bar.validate_saved_profile()
+                    profile_path = event.get("profile_path", "unknown")
+                    self.log.info(f"DSP profile successfully saved to: {profile_path}.")
                 elif event.event_type == TyefiEvents.SETTINGS_CHANGED:
                     setting = event.get_or_fail("setting")
                     old_value = event.get("old_value")

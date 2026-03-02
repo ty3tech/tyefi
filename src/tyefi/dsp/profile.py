@@ -1,6 +1,5 @@
 from tyefi.dsp.__init__ import *
 from tyefi.dsp.schema import *
-# from tyefi.dsp.dsprest import *
 import json
 
 
@@ -116,9 +115,11 @@ class DspProfile:
         self.__file_path = file_path
         
         if self.__events is not None:
-            self.__events.handle_event(TyefiEventArgs(TyefiEventClient.UI, TyefiEvents.DSP_PROFILE_SAVED, sender=self, profile_path=path))
+            self.__events.handle_event(TyefiEventArgs(TyefiEventClient.UI, TyefiEvents.DSP_PROFILE_SAVED, sender=self, profile_path=self.__file_path))
     
     def set_param(self, key: str | DspModuleParam | DspParamRef, value: float | int | bool | str | list | dict = None) -> bool:
+        # TODO: if the param value is the same as the original schema value, remove the
+        # param from the profile instead of updating it?
         dsp_param = None
         if isinstance(key, DspModuleParam):
             dsp_param = key
@@ -146,17 +147,6 @@ class DspProfile:
         
         if self.__events is not None:
             self.__events.handle_event(TyefiEventArgs(TyefiEventClient.UI, TyefiEvents.DSP_PARAM_CHANGED, sender=self, key=key, old_value=old_value, new_value=value))
-        
-        # if self.__auto_save.value and self.file_path is not None:
-        #     self.save_to_file(self.file_path)
-            
-        # if apply_to_dsp:
-        #     if dsp_param is None:
-        #         dsp_param = self.schema.find_node(key)
-        #         if dsp_param is None:
-        #             self.log.warn(f"DspProfile: set_param: DSP node not found for key: {key}")
-        #             return False
-        #     return self.update_dsp_param(dsp_param)
 
         return True
     
@@ -175,55 +165,3 @@ class DspProfile:
     def get_param(self, key: str, default=None):
         return self.__params.get(key, default)
     
-    # def apply_to_dsp(self) -> bool:
-    #     success = True
-    #     self.dsp_rest.begin_transaction(mute_during=True, unmute_after=True)
-        
-    #     for key, value in self.__params.items():
-    #         try:
-    #             dsp_node = self.schema.find_node(key)
-    #             if dsp_node is None:
-    #                 self.log.warn(f"DspProfile: apply_profile_to_dsp: DSP node not found for key: {key}")
-    #                 continue
-    #             if isinstance(dsp_node, DspModuleParam) or isinstance(dsp_node, DspFilterChannel):
-    #                 # TODO: success here can change from True to False if any update fails/succeeds, so it may not be
-    #                 # accurate as a result of the total operation... need to improve this logic or return a type that
-    #                 # can indicate partial success. there are other places in the codebase like this as well.
-    #                 success = self.update_dsp_param(dsp_node)
-    #                 if not success:
-    #                     self.log.warn(f"DspProfile: apply_profile_to_dsp: Failed to update DSP param for key: {key}")
-    #             else:
-    #                 self.log.warn(f"DspProfile: apply_profile_to_dsp: Unsupported DSP node type for key: {key}")
-    #         except Exception as ex:
-    #             self.log.error(f"DspProfile: apply_profile_to_dsp: Exception while updating DSP param for key: {key}: {str(ex)}")
-    #             success = False
-        
-    #     self.dsp_rest.commit_transaction()
-        
-    #     return success
-    
-
-    # def update_dsp_param(self, dsp_param: DspModuleParam | DspParamRef | DspFilterChannel) -> DspApiResult:
-    #     if dsp_param is None:
-    #         return DspApiResult.from_error("DSP param is None")
-        
-    #     if isinstance(dsp_param, DspParamRef):
-    #         dsp_param = self.schema.find_module_param(dsp_param.module_name, dsp_param.param_name)
-        
-    #     if dsp_param is None:
-    #         return DspApiResult.from_error("DSP param not found")
-        
-    #     if not self.has_param(dsp_param.full_name):
-    #         return DspApiResult.from_error("DSP param not in profile")
-        
-    #     value = self.get_param(dsp_param.full_name)
-        
-    #     if value is None:
-    #         return DspApiResult.from_error("DSP param value is None")
-
-    #     dsp_param.set_value(value)
-        
-    #     if isinstance(dsp_param, DspFilterChannel):
-    #         return self.dsp_rest.set_biquad(dsp_param)
-    #     elif isinstance(dsp_param, DspModuleParam):
-    #         return self.dsp_rest.write_memory(dsp_param.address, value)

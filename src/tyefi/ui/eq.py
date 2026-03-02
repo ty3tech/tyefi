@@ -88,41 +88,8 @@ class EqScene(TyefiScene):
             else:
                 is_visible = True
             
-            # self.ui.dsp_profile.update_dsp_param(filter_ch)
-            
             ctrl_params = []
             
-            if filter_ch.filter_type == DspFilterType.GENERAL_HP_LP_BP_BS:
-                if filter_ch.gen_type == DspGeneralFilterType.LOWPASS:
-                    ch_name = "LPF"
-                elif filter_ch.gen_type == DspGeneralFilterType.HIGHPASS:
-                    ch_name = "HPF"
-                elif filter_ch.gen_type == DspGeneralFilterType.BANDPASS:
-                    ch_name = "BPF"
-                elif filter_ch.gen_type == DspGeneralFilterType.BANDSTOP:
-                    ch_name = "BSF"
-                else:
-                    raise ValueError(f"Unsupported general filter type: {filter_ch.gen_type}")
-            elif filter_ch.filter_type == DspFilterType.SHELVING:
-                if filter_ch.shelf_type == DspShelvingFilterType.HIGH_SHELF:
-                    ch_name = "Hi-Shelf"
-                elif filter_ch.shelf_type == DspShelvingFilterType.LOW_SHELF:
-                    ch_name = "Lo-Shelf"
-                else:
-                    raise ValueError(f"Unsupported shelving filter type: {filter_ch.shelf_type}")
-            elif filter_ch.filter_type == DspFilterType.PARAMETRIC:
-                ch_name = "P-EQ"
-            elif filter_ch.filter_type == DspFilterType.PEAKING:
-                ch_name = "P-EQ"
-            elif filter_ch.filter_type == DspFilterType.NOTCH:
-                ch_name = "Notch"
-            elif filter_ch.filter_type == DspFilterType.ALL_PASS:
-                ch_name = f"APF"
-            elif filter_ch.filter_type == DspFilterType.TONE_CONTROL:
-                ch_name = "Tone"
-            else:
-                raise ValueError(f"Unsupported filter type: {filter_ch.filter_type}")
-
             ctrl_params.append(MixerKnobParams(
                 base_params = MixerControlParams(
                     name=f"Frequency",
@@ -131,6 +98,7 @@ class EqScene(TyefiScene):
                     value=filter_ch.get_field_float("Frequency1", 500.0),
                     unit=MixerUnit.FREQUENCY,
                     show_field_label=False,
+                    sync_dsp_param=True,
                     is_visible=lambda ctrl: ctrl.channel.filter.has_field(FilterFields.F1)
                 ),
                 meter_params=MeterParams(
@@ -152,6 +120,7 @@ class EqScene(TyefiScene):
                     unit=MixerUnit.DB,
                     dsp_param=filter_ch.get_field("Gain"),
                     value=filter_ch.get_field_float("Gain", 0.0),
+                    sync_dsp_param=True,
                     is_visible=lambda ctrl: ctrl.channel.filter.has_field(FilterFields.GAIN)
                 ),
             ))
@@ -164,6 +133,7 @@ class EqScene(TyefiScene):
                     unit=MixerUnit.DB,
                     dsp_param=filter_ch.get_field("Boost1"),
                     value=filter_ch.get_field_float("Boost1", 0.0),
+                    sync_dsp_param=True,
                     is_visible=lambda ctrl: ctrl.channel.filter.has_field(FilterFields.DB)
                 ),
             ))
@@ -174,6 +144,7 @@ class EqScene(TyefiScene):
                     dsp_param=filter_ch.get_field("Slope"),
                     value=filter_ch.get_field_float("Slope", 1.0),
                     show_field_label=False,
+                    sync_dsp_param=True,
                     is_visible=lambda ctrl: ctrl.channel.filter.has_field(FilterFields.SLOPE)
                 ), 
                 meter_params=MeterParams(
@@ -190,6 +161,7 @@ class EqScene(TyefiScene):
                     dsp_param=filter_ch.get_field("Q"),
                     value=filter_ch.get_field_float("Q", 1.75),
                     show_field_label=False,
+                    sync_dsp_param=True,
                     is_visible=lambda ctrl: ctrl.channel.filter.has_field(FilterFields.Q)
                 ), 
                 meter_params=MeterParams(
@@ -212,7 +184,6 @@ class EqScene(TyefiScene):
             
             self.__mixer.create_channel(
                 EqMixerChannelParams(
-                    f"{ch_name}-{ich}", 
                     filter_ch,
                     base_params=MixerChannelParams(
                         is_visible=lambda ch: ch.filter_ch.is_enabled or ch.mixer.ui.settings.hide_disabled_eq == False) 

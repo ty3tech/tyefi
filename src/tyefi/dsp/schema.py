@@ -5,6 +5,7 @@ import xml.etree.ElementTree
 from tyefi.dsp.filters import *
 from tyefi.dsp.__init__ import *
 from ty3.linq import *
+from ty3.events import Event
 
 
 class SchemaSearchDirection(Enum):
@@ -102,14 +103,30 @@ class DspParamRef:
 
 
 class DspValueNode(DspSchemaNode):
-    def __init__(self, parent: DspSchemaNode, name: str, value):
+    def __init__(self, parent: DspSchemaNode, name: str, value, is_read_only=False):
         super().__init__(parent, name)
-        self._value = value
+        self.__value = value
+        self.__is_read_only = is_read_only
+        self.__on_value_changed: Event = Event("on_value_changed", source=self)
+
+    @property
+    def is_read_only(self):
+        return self.__is_read_only
+    
+    @property
+    def on_value_changed(self):
+        return self.__on_value_changed
 
     @property
     def value(self):
-        return self._value
-
+        return self.__value
+    @value.setter
+    def value(self, new_value):
+        if self.is_read_only:
+            raise ValueError(f"Cannot set value of read-only node: {self.full_name}")
+        old_value = self.__value
+        self.__value = new_value
+        self.on_value_changed.emit(node=self, old_value=old_value, new_value=new_value)
 
     
 class DspModuleFieldProp(DspValueNode):
@@ -163,6 +180,11 @@ class DspModuleField(DspValueNode):
     @property
     def value(self):
         return super().value if super().value is not None else self.prop.value if self.prop is not None else None
+    @value.setter
+    def value(self, new_value):
+        super(DspModuleField, self.__class__).value.fset(self, new_value)
+        if self.__prop is not None:
+            self.__prop.value = new_value
     
     @property
     def index(self):
@@ -216,15 +238,14 @@ class DspModuleField(DspValueNode):
             error(ex)
             return default_value
 
-    # TODO: should schema be read-only?
     def set_value(self, value):
-        self._value = value
+        self.value = value
         if self.__prop is not None:
             self.__prop.value = value
     
     def set_prop(self, prop_name: str, value):
         self.__prop = DspModuleFieldProp(self, prop_name, value)
-        self._value = value
+        self.value = value
         setattr(self, prop_name, value)
         return self.__prop
 
@@ -325,7 +346,7 @@ class DspModuleParam(DspValueNode):
             setattr(self, field.name, field.value)
             
     def set_value(self, value: float | int | bool):
-        self._value = value
+        self.value = value
 
     def set_field_value(self, field: str | DspModuleField, value: float | int | bool):
         if isinstance(field, str):
@@ -422,7 +443,23 @@ class DspModuleChannel(DspSchemaNode):
             del self.__fields[field.name]
 
         self.__fields[field.name] = field
-        self._apply_field(field)        
+        self._apply_field(field)
+    
+    def set_field(self, field_name: str | DspModuleField, value: float | int | bool):
+        if isinstance(field_name, DspModuleField):
+            field_name = field_name.name
+            
+        if value is None:
+            value = 0
+        
+        if field_name in self.__fields:
+            field = self.__fields[field_name]
+            field.set_value(value)
+            setattr(self, field.name, value)
+            return True
+        else:
+            error(f"Field '{field_name}' not found in channel '{self.name}'. Cannot set value.")
+            return False
     
     def add_fields(self, fields: list[DspModuleField]):
         for ifield, field in enumerate(fields):
@@ -511,18 +548,40 @@ class DspModuleChannel(DspSchemaNode):
         
 
 class DspFilterChannelField(Enum):
+    FREQUENCY_LOCK = "Frequency`lock"
+    GAIN = "Gain"
+    
+    Q = "Q"
+    BOOST1 = "Boost1"
+    BOOST1_MAX = "Boost1`max"
+    BOOST1_MIN = "Boost1`min"
+    BOOST1_RES = "Boost1`res"
+    BOOST2 = "Boost2"
+    BOOST2_MAX = "Boost2`max"
+    BOOST2_MIN = "Boost2`min"
+    BOOST2_RES = "Boost2`res"
+    BOOST3 = "Boost3"
+    BOOST3_MAX = "Boost3`max"
+    BOOST3_MIN = "Boost3`min"
+    BOOST3_RES = "Boost3`res"
     FREQUENCY1 = "Frequency1"
     FREQUENCY2 = "Frequency2"
-    GAIN = "Gain"
-    Q = "Q"
-    SLOPE = "Slope"
-    BOOST1 = "Boost1"
-    BOOST2 = "Boost2"
-    BOOST3 = "Boost3"
     FILTER_ENABLE = "FilterEnable"
-    TYPE = "Type"
-    GENERAL_TYPE = "GeneralType"
+    PHASE_SHIFTED = "PhaseShifted"
+    SLOPE_RES = "Slope`res"
+    SLOPE = "Slope"
+    RIPPLE = "Ripple"
+    ACTIVE1 = "Active1"
+    ACTIVE2 = "Active2"
+    LOW_PASS1 = "LowPass1"
+    LOW_PASS2 = "LowPass2"
+    ALL_PASS1 = "AllPass1"
+    ALL_PASS2 = "AllPass2"
+    CLASSIC_EE_FILTERING = "ClassicEE_Filtering"
     SHELVING_TYPE = "ShelvingType"
+    GENERAL_TYPE = "GeneralType"
+    BAND_PASS_TYPE = "BandPassType"
+    TYPE = "Type"
     CHEBYSHEV_TYPE = "ChebyshevType"
     
     @staticmethod
@@ -545,18 +604,51 @@ FILTER_FIELD_MAPPING = {
 
 
 class DspFilterChannel(DspModuleChannel):
+    # <Description>Multi-Channel - Single Precision( 16 ) : 
+    # Frequency`lock[ False ],
+    # Gain[ 0 ],
+    # Q[ 1 ],
+    # Boost1`max[ 10 ],
+    # Boost1`min[ -10 ],
+    # Boost1`res[ 20 ],
+    # Boost1[ 7 ],
+    # Boost2`max[ 10 ],
+    # Boost2`min[ -10 ],
+    # Boost2`res[ 20 ],
+    # Boost2[ 0 ],
+    # Boost3`max[ 10 ],
+    # Boost3`min[ -10 ],
+    # Boost3`res[ 20 ],
+    # Boost3[ 0 ],
+    # Frequency1[ 80 ],
+    # Frequency2[ 1000 ],
+    # FilterEnable[ True ],
+    # PhaseShifted[ False ],
+    # Slope`res[ 20 ],
+    # Slope[ 1 ],
+    # Ripple[ 0.1 ],
+    # Active1[ True ],
+    # Active2[ True ],
+    # LowPass1[ True ],
+    # LowPass2[ False ],
+    # AllPass1[ False ],
+    # AllPass2[ False ],
+    # ClassicEE_Filtering[ False ],
+    # ShelvingType[ 0 ],
+    # GeneralType[ 1 ],
+    # BandPassType[ 0 ],
+    # Type[ 2 ],
+    # ChebyshevType[ 0 ];
+    # Frequency`lock[ False ],Gain[ 3 ],Q[ 1.43 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 120 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 2 ],Q[ 2 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 4 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 200 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 2 ],Q[ 4.8 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 300 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 2 ],Q[ 0.5 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 2 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 150 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 1 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 2 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 100 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 500 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 2 ],ChebyshevType[ 0 ];</Description>
     def __init__(self, parent: "DspModuleAlgo", index: int, name: str = None, ch_str: str = None):
         super().__init__(parent, index, name, ch_str)
-        self.__filter_type: DspFilterType = DspFilterType.UNKNOWN
         self.__filter_name: str = None
         self.__filter: Filter = None
-        self.__gen_type: DspGeneralFilterType = None
-        self.__shelf_type: DspShelvingFilterType = None
         self.__biquad_start_addr: int = None
 
     @property
     def filter_type(self):
-        return self.__filter_type
+        return DspFilterType(self.get_field_int(DspFilterChannelField.TYPE.value, DspFilterType.UNKNOWN.value))
 
     @property
     def filter_name(self):
@@ -576,11 +668,11 @@ class DspFilterChannel(DspModuleChannel):
     
     @property
     def gen_type(self):
-        return self.__gen_type
+        return DspGeneralFilterType(self.get_field_int(DspFilterChannelField.GENERAL_TYPE.value))
 
     @property
     def shelf_type(self):
-        return self.__shelf_type
+        return DspShelvingFilterType(self.get_field_int(DspFilterChannelField.SHELVING_TYPE.value))
     
     @property
     def frequency1(self):
@@ -705,21 +797,95 @@ class DspFilterChannel(DspModuleChannel):
             error(ex)
             return default_value
         
+    def set_field(self, field_name: str | DspFilterChannelField | DspModuleField, value: float | int | bool):
+        if isinstance(field_name, DspModuleField):
+            field_name = field_name.name
+        elif isinstance(field_name, DspFilterChannelField):
+            field_name = field_name.value
+            
+        return super().set_field(field_name, value)
+        
     def update_biquad(self):
         if self.filter is not None:
             coefs = self.filter.biquadCoefficients(self.schema.sample_rate)
             
+    def change_filter_type(self, filter_type: DspFilterType = None, filter_sub_type: DspGeneralFilterType | DspShelvingFilterType | int | None = None, keep_settings=False):
+        # <Description>Multi-Channel - Single Precision( 16 ) : 
+        # Frequency`lock[ False ],
+        # Gain[ 0 ],
+        # Q[ 1 ],
+        # Boost1`max[ 10 ],
+        # Boost1`min[ -10 ],
+        # Boost1`res[ 20 ],
+        # Boost1[ 7 ],
+        # Boost2`max[ 10 ],
+        # Boost2`min[ -10 ],
+        # Boost2`res[ 20 ],
+        # Boost2[ 0 ],
+        # Boost3`max[ 10 ],
+        # Boost3`min[ -10 ],
+        # Boost3`res[ 20 ],
+        # Boost3[ 0 ],
+        # Frequency1[ 80 ],
+        # Frequency2[ 1000 ],
+        # FilterEnable[ True ],
+        # PhaseShifted[ False ],
+        # Slope`res[ 20 ],
+        # Slope[ 1 ],
+        # Ripple[ 0.1 ],
+        # Active1[ True ],
+        # Active2[ True ],
+        # LowPass1[ True ],
+        # LowPass2[ False ],
+        # AllPass1[ False ],
+        # AllPass2[ False ],
+        # ClassicEE_Filtering[ False ],
+        # ShelvingType[ 0 ],
+        # GeneralType[ 1 ],
+        # BandPassType[ 0 ],
+        # Type[ 2 ],
+        # ChebyshevType[ 0 ];
+        # Frequency`lock[ False ],Gain[ 3 ],Q[ 1.43 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 120 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 2 ],Q[ 2 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 4 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 200 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 2 ],Q[ 4.8 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 300 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 2 ],Q[ 0.5 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 2 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 150 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 1 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 2 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 100 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1.41 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 1000 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 0 ],ChebyshevType[ 0 ];Frequency`lock[ False ],Gain[ 0 ],Q[ 1 ],Boost1`max[ 10 ],Boost1`min[ -10 ],Boost1`res[ 20 ],Boost1[ 0 ],Boost2`max[ 10 ],Boost2`min[ -10 ],Boost2`res[ 20 ],Boost2[ 0 ],Boost3`max[ 10 ],Boost3`min[ -10 ],Boost3`res[ 20 ],Boost3[ 0 ],Frequency1[ 500 ],Frequency2[ 1000 ],FilterEnable[ True ],PhaseShifted[ False ],Slope`res[ 20 ],Slope[ 1 ],Ripple[ 0.1 ],Active1[ True ],Active2[ True ],LowPass1[ True ],LowPass2[ False ],AllPass1[ False ],AllPass2[ False ],ClassicEE_Filtering[ False ],ShelvingType[ 0 ],GeneralType[ 0 ],BandPassType[ 0 ],Type[ 2 ],ChebyshevType[ 0 ];</Description>
+
+        if filter_type is not None:
+            self.set_field(DspFilterChannelField.TYPE, filter_type.value)
+
+        if not keep_settings:
+            self.set_field(DspFilterChannelField.GAIN, 0.0)
+            self.set_field(DspFilterChannelField.Q, 1.41)
+            self.set_field(DspFilterChannelField.BOOST1, 0.0)
+            self.set_field(DspFilterChannelField.BOOST2, 0.0)
+            self.set_field(DspFilterChannelField.BOOST3, 0.0)
+            self.set_field(DspFilterChannelField.FREQUENCY1, 1000.0)
+            self.set_field(DspFilterChannelField.FREQUENCY2, 1000.0)
+            self.set_field(DspFilterChannelField.PHASE_SHIFTED, False)
+            self.set_field(DspFilterChannelField.SLOPE, 1.0)
+            self.set_field(DspFilterChannelField.RIPPLE, 0.1)
+            self.set_field(DspFilterChannelField.ACTIVE1, True)
+            self.set_field(DspFilterChannelField.ACTIVE2, True)
+            self.set_field(DspFilterChannelField.CLASSIC_EE_FILTERING, False)
+            self.set_field(DspFilterChannelField.SHELVING_TYPE, 0)
+            self.set_field(DspFilterChannelField.GENERAL_TYPE, 0)
+            self.set_field(DspFilterChannelField.BAND_PASS_TYPE, 0)
+            self.set_field(DspFilterChannelField.CHEBYSHEV_TYPE, 0)
+            
+        if filter_type == DspFilterType.GENERAL_HP_LP_BP_BS or filter_type == DspFilterType.BUTTERWORTH_BESSEL:
+            if filter_sub_type is not None:
+                self.set_field(DspFilterChannelField.GENERAL_TYPE, filter_sub_type.value if isinstance(filter_sub_type, DspGeneralFilterType) else int(filter_sub_type))
+        elif filter_type == DspFilterType.SHELVING:
+            if filter_sub_type is not None:
+                self.set_field(DspFilterChannelField.SHELVING_TYPE, filter_sub_type.value if isinstance(filter_sub_type, DspShelvingFilterType) else int(filter_sub_type))
+        
+        self.regen_filter()
+            
     def regen_filter(self, biquad: Biquad = None):
         self.__filter = None
-        type_id = self.get_field_int(DspFilterChannelField.TYPE.value, DspFilterType.UNKNOWN.value)
-        self.__filter_type = DspFilterType(type_id)
         
-        if self.__filter_type == DspFilterType.UNKNOWN:
+        if self.filter_type == DspFilterType.UNKNOWN:
             raise ValueError(f"Filter type is unknown for channel {self.name}. Cannot apply biquad.")
         elif self.filter_type == DspFilterType.PARAMETRIC:
             self.__filter = ParametricEq(self.frequency1, self.db, self.q, is_enabled=self.is_enabled, biquad=biquad, **self.fields)
         elif self.filter_type == DspFilterType.SHELVING:
-            self.__shelf_type = DspShelvingFilterType(self.get_field_int(DspFilterChannelField.SHELVING_TYPE.value))
             if self.shelf_type == DspShelvingFilterType.LOW_SHELF:
                 self.__filter = LowShelf(self.frequency1, self.db, self.slope, self.gain, is_enabled=self.is_enabled, biquad=biquad, **self.fields)
             elif self.shelf_type == DspShelvingFilterType.HIGH_SHELF:

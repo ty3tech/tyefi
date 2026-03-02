@@ -170,8 +170,8 @@ class DspApiTransaction:
     # TODO: implement transaction rollback on failure/partial failure, 
     # and also implement better handling of the transaction state and results, 
     # including the ability to indicate partial success/failure of individual commands within the transaction, etc.
-    def __init__(self, dsp_rest: "DspRest", mute_during: bool = True, unmute_after: bool = None, commands: list[DspApiRequest] = None):
-        self.dsp_rest = dsp_rest
+    def __init__(self, dsprest: "DspRest", mute_during: bool = True, unmute_after: bool = None, commands: list[DspApiRequest] = None):
+        self.dsprest = dsprest
         self.mute_during = mute_during
         self.unmute_after = unmute_after if unmute_after is not None else mute_during
         self.commands: list[DspApiRequest] = commands if commands is not None else []
@@ -228,52 +228,39 @@ class DspApiTransaction:
         
         self.__is_committing = True
         was_muted = False
+        # mute_param = self.dspreset.schema.find_module_param("hardware_mute.Mute", "ison")
         
         try:
             if self.mute_during:
-                result = self.dsp_rest.get_mute()
+                result = self.dsprest.get_mute()
                 if result is None or result.is_error:
                     error("Failed to get current mute state of DSP at the beginning of transaction.")
                     return False
                 else:
                     was_muted = result.value
                 if not was_muted:
-                    if not self.dsp_rest.set_mute(True):
+                    if not self.dsprest.set_mute(True):
                         error("Failed to mute DSP at the beginning of transaction.")
                         return False
             
             i = 0
             for cmd in self.commands:
                 try:
-                    result = self.dsp_rest.run(cmd.method, cmd.endpoint, cmd.path_args, cmd.query_args, cmd.data)
+                    result = self.dsprest.run(cmd.method, cmd.endpoint, cmd.path_args, cmd.query_args, cmd.data)
 
                     if result is None:
                         self.__add_error(f"No response from DSP REST API for command {cmd.method} {cmd.endpoint}")
                     else:
                         self.__results.append(result)
-                        
-                    # elif result.is_error:
-                    #     cmd_error = result.error if result.error else f"Unknown error in command {cmd.method} {cmd.endpoint}"
-                    #     error(f"Error in command {cmd.method} {cmd.endpoint}: {cmd_error}")
-                    #     self.__add_error(cmd_error)
-                    # if cmd.response_value_handler is not None:
-                    #     try:
-                    #         cmd_value = cmd.response_value_handler(result)
-                    #     except Exception as ex:
-                    #         self.__add_error(ex)
-                    #         error(f"Error in response_value_handler for command {cmd.method} {cmd.endpoint}: {ex}")
-                    #         cmd_value = None
-                    #         cmd_error = ex                
                 except Exception as ex:
                     self.__add_error(ex)
                     error(f"Exception during execution of command {cmd.method} {cmd.endpoint}: {ex}")
                 
-                # self.__results.append(DspApiResult.from_json_response(result, value=cmd_value, error=cmd_error, transaction=self, transaction_index=i))
                 i += 1
             
             if not was_muted and self.unmute_after:
                 try:
-                    if not self.dsp_rest.set_mute(False):
+                    if not self.dsprest.set_mute(False):
                         self.__add_error("Failed to unmute DSP at the end of transaction.")
                 except Exception as ex:
                     self.__add_error(ex)
@@ -291,7 +278,7 @@ class DspApiTransaction:
         finally:
             if self.unmute_after and not was_muted:
                 try:
-                    if not self.dsp_rest.set_mute(False):
+                    if not self.dsprest.set_mute(False):
                         error("Failed to unmute DSP at the end of transaction.")
                         return False
                 except Exception as ex:
@@ -595,7 +582,7 @@ class DspRest:
         elif not self.transaction.is_active:
             error("Transaction is not active and cannot be committed.")
             return None
-        elif self.transaction.dsp_rest != self:
+        elif self.transaction.dsprest != self:
             error("Transaction does not belong to this DspRest instance.")
             return None
         elif len(self.transaction.commands) == 0:
@@ -698,35 +685,13 @@ class DspRest:
 
         return self.post("memory", data={"address": hex(address), "value": data})
             
-        # {
-        #     "address": "0x100",
-        #     "values": ["0x12345678", 1.23, -0.45],
-        #     "status": "success"
-        # }
-        
-        # if result is None:
-        #     error(f"Failed to write memory at address {address}, result is None")
-        #     return False
-        
-        # if not isinstance(result, dict):
-        #     error(f"Unexpected result type for write_memory: {type(result)}")
-        #     return False
-        
-        # response = WriteResponse(result)
-        
-        # if not response.success:
-        #     error(f"Failed to write memory at address {address}, status: {response.status}")
-        #     return False
-        
-        # return response
-        
-    def write_param(self, param: DspModuleParam, value = None) -> DspApiResult:
+    def write_param(self, param: DspModuleParam, value = None, update_profile=True) -> DspApiResult:
         if value is None:
             value = param.value
         
         result = self.write_memory(param.address, value)
         
-        if self.profile is not None and not result.is_error and not self.__applying_profile:
+        if update_profile and self.profile is not None and not result.is_error and not self.__applying_profile:
             self.profile.set_param(param, value)
             
         return result
@@ -742,13 +707,6 @@ class DspRest:
         
         return self.get("register", path_args=[hex(address)], response_value_handler=__parse_value)
         
-        # if result is None or not isinstance(result, dict):
-        #     error(f"Failed to read register at address {address}, result: {result}")
-        #     return None
-        
-        # if "value" in result:
-        #     return int(result["value"], 16)
-        
     def write_register(self, address: int, value: int | str) -> DspApiResult:
         """Write a 16-bit value to the DSP register at the given address."""
         def __parse_value(result):
@@ -760,18 +718,6 @@ class DspRest:
         
         return self.put("register", data={"address": hex(address), "value": hex(value)})
         
-        # if result is None or not isinstance(result, dict):
-        #     error(f"Failed to write register at address {address}, result: {result}")
-        #     return False
-        
-        # response = WriteResponse(result)
-        
-        # if not response.success:
-        #     error(f"Failed to write register at address {address}, status: {response.status}")
-        #     return False
-        
-        # return response
-
     def get_volume(self, return_format: VolumeFormat = VolumeFormat.ALL) -> DspApiResult:
         def __parse_value(value: str):
             if value is None:
@@ -811,35 +757,6 @@ class DspRest:
             # because you can see it in sigma studio
             vol_addr = ENV.get_int("VOLUME_REG_ADDR")
             return self.read_memory(vol_addr, 1, MemoryFormat.HEX, response_value_handler=__parse_value)
-            # index = int(value, 16)
-
-            # if index is None or index < 0:
-            #     error("Failed to read volume from DSP memory.")
-            #     return None
-            
-            # if self.__volume_steps is None or len(self.__volume_steps) == 0:
-            #     error("Volume steps are not loaded or empty.")
-            #     return None
-            
-            # if index < 0 or index >= len(self.__volume_steps):
-            #     error(f"Volume index {index} is out of bounds (0-{len(self.__volume_steps) - 1}).")
-            #     return None
-            
-            # raw = self.__volume_steps[index]
-            # if return_format == VolumeFormat.RAW:
-            #     return raw
-            
-            # volume = VolumeValues.from_raw(raw)
-            
-            # if return_format == VolumeFormat.PCT:
-            #     return volume.pct
-            # elif return_format == VolumeFormat.DB:
-            #     return volume.db
-            # elif return_format == VolumeFormat.ALL:
-            #     return volume
-            # else:
-            #     error(f"invalid volume format: {return_format}")
-            #     return 0
         except Exception as ex:
             error(f"Failed to get volume", ex)
             return DspApiResult.from_error(ex)
@@ -897,12 +814,6 @@ class DspRest:
             return False
         
         return self.read_memory(mute_param.address, 1, MemoryFormat.INT, response_value_handler=lambda r: bool(r) if r is not None else None)
-        
-        # if result is None:
-        #     error("Failed to read mute state from DSP memory.")
-        #     return False
-        
-        # return bool(result) 
 
     def set_mute(self, mute: bool):
         mute_param = self.schema.find_module_param("hardware_mute.Mute", "ison")
@@ -912,7 +823,7 @@ class DspRest:
             return False
         
         # TODO: should we save this to the profile?
-        return self.write_param(mute_param, 1 if mute else 0)
+        return self.write_param(mute_param, 1 if mute else 0, update_profile=False)
     
     def get_profile(self):
         response = self.get("dspprofile")
@@ -1088,6 +999,8 @@ class DspRest:
                             results.append(result)
                             if result.is_error:
                                 self.log.error(f"DspProfile: apply_profile_to_dsp: Failed to update DspModuleParam for key: {key}: {result.error}")
+                            else:
+                                dsp_node.value = value
                         else:
                             self.log.error(f"DspProfile: apply_profile_to_dsp: Failed to update DspModuleParam for key: {key}, result is None")
                     elif isinstance(dsp_node, DspFilterChannel):
@@ -1097,6 +1010,8 @@ class DspRest:
                             results.append(result)
                             if result.is_error:
                                 self.log.error(f"DspProfile: apply_profile_to_dsp: Failed to update DspFilterChannel for key: {key}: {result.error}")
+                            else:
+                                dsp_node.set_value(value)
                         else:
                             self.log.error(f"DspProfile: apply_profile_to_dsp: Failed to update DspFilterChannel for key: {key}, result is None")
                         results.append(result)

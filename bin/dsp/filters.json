@@ -6,13 +6,13 @@
         "offset": 0,
         "filter": {
           "fs": 48000,
-          "type": "HighPass",
+          "type": "LowPass",
           "is_enabled": true,
-          "f": 3569.0,
-          "db": 7.0,
+          "f": 2869.0,
+          "db": 0.0,
           "q": 1.0
         },
-        "timestamp": 1772375490.9819064,
+        "timestamp": 1772452512.6046638,
         "bypassed": true
       },
       "0x9a_0": {
@@ -26,7 +26,7 @@
           "db": 0.0,
           "q": 1.41
         },
-        "timestamp": 1772375339.7310734,
+        "timestamp": 1772452454.6200745,
         "bypassed": false
       }
     },
