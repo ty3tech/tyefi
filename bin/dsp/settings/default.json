@@ -1,0 +1,23 @@
+{
+    "name": "default",
+    "description": "Default DSP Profile",
+    "checksum": "8258D92D6C08784C024C86A86850B5CF",
+    "params": {
+        "tyefi.IC 1.master_eq.master_eq.ALG0.Channel0": {
+            "fs": 48000,
+            "type": "PeakingEq",
+            "biquad": {
+                "a0": 1.0462858837659756,
+                "a1": -1.9828897227476208,
+                "a2": 0.9537141162340242,
+                "b0": 1.0462858837659756,
+                "b1": -1.9828897227476208,
+                "b2": 0.9537141162340242
+            },
+            "is_enabled": true,
+            "f": 1000.0,
+            "db": 0.0,
+            "q": 1.41
+        }
+    }
+}

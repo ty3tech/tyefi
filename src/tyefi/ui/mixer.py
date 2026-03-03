@@ -151,7 +151,7 @@ class MixerControlParams(Params):
                 param_type: MixerParamType = MixerParamType.GENERIC, size: int = None, curve: MixerCurve = MixerCurve.LIN, on_change: callable = None, 
                 bootstyle: str = DEFAULT, get_param_value: callable = None, value=None, unit: MixerUnit = MixerUnit.NONE, frame_params: dict = None, 
                 auto_pack=False, pack_params: dict = None, use_dsp_param_value = True, sync_dsp_param = False, ctrl_index: int = -1, log: LogWriter = None, label: str=None, 
-                show_field_label=True, is_visible: bool | Callable[["MixerControl"], bool]=True, 
+                show_field_label=True, is_visible: bool | Callable[["MixerControl"], bool]=True, require_transaction=False,
                 refresh_channel=False, **kwargs):
         self.ctrl_type = ctrl_type
         self.dsp_param = dsp_param
@@ -217,6 +217,7 @@ class MixerControl(tk.Frame):
         self.__label = params.label if params.label else params.name
         self.__refresh_channel = params.refresh_channel
         self.__sync_dsp_param = params.sync_dsp_param
+        self.__require_transaction = params.require_transaction
         if isinstance(params.is_visible, bool):
             self.__is_visible = params.is_visible
             self.__is_visible_callback = None
@@ -546,6 +547,10 @@ class MixerControl(tk.Frame):
     def on_change_handler(self):
         return self.__on_change_handler
     
+    @property
+    def require_transaction(self):
+        return self.__require_transaction
+    
     def refresh(self):
         # re-evaluate visibility
         # if self.sync_dsp_param and self.dsp_param is not None:
@@ -557,7 +562,6 @@ class MixerControl(tk.Frame):
         
     def __on_dsp_param_changed(self, eargs):
         if self.sync_dsp_param and self.dsp_param is not None:
-            
             if self.value_var is not None:
                 self.__update_value_var_from_dsp(new_value=eargs.new_value)
             else:
@@ -1139,6 +1143,8 @@ class MixerChannel(TyefiWidget):
         self.__ctrl_params = ch_params.ctrl_params
         self.__dsp_ch = ch_params.dsp_ch
         self.__layout_mode = ch_params.layout_mode
+        self.__hdr_label = None
+        self.__refresh_suppressed = False
         
         if isinstance(ch_params.is_visible, bool):
             self.__is_visible = ch_params.is_visible
@@ -1331,7 +1337,8 @@ class MixerChannel(TyefiWidget):
                 ctrl.grid(row=1, column=ictrl, pady=0, padx=self.ctrl_spacing,
                             ipady=self.ctrl_padding, sticky="nsew")
                 self.grid_columnconfigure(ictrl, weight=1)
-                self.__hdr_label.grid_configure(columnspan=ictrl + 1)
+                if self.__hdr_label is not None:
+                    self.__hdr_label.grid_configure(columnspan=ictrl + 1)
         elif self.layout_mode == MixerLayoutModes.PACK:
             if self.orientation == LayoutOrientation.VERTICAL:
                 ctrl.pack(side=LEFT, fill=Y, padx=0, pady=0, **(params.pack_params if params.pack_params else {}))
@@ -1383,29 +1390,57 @@ class MixerChannel(TyefiWidget):
             self.__hdr_label.config(text=self.__name)
     
     def refresh(self):
+        if self.__refresh_suppressed:
+            self.log.info(f"MixerChannel[{self.name}] refresh is currently suppressed, skipping refresh.")
+            return
         # re-evaluate visibility
         self.__change_visibility(self.is_visible, force=True)
         
         if self.is_visible:
             for ctrl in self.__ctrls:
                 ctrl.refresh()
+                
+    def suppress_refresh(self):
+        if not self.__refresh_suppressed:
+            self.__refresh_suppressed = True
+            return True
+        return False
+    
+    def resume_refresh(self, force_refresh=False):
+        if self.__refresh_suppressed:
+            self.__refresh_suppressed = False
+            if force_refresh:
+                self.refresh()
+            return True
+        return False
     
     def update_value(self, ctrl: MixerControl):
         value = None
+        transaction = None
         
         try:
+            if ctrl.require_transaction:
+                transaction = self.dsprest.begin_transaction()
+                
             param = ctrl.dsp_param
             value = ctrl.get_dsp_param_value()
             
             self.log.info(f"[{ctrl.name}] update triggered, writing new value: {value} to DSP.")
             result = self.dsprest.write_param(param, value)
+            
+            if transaction is not None:
+                result = self.dsprest.commit_transaction()
+            
             if self.ui.handle_dsp_api_result(result, 
                     success_msg=f"Successfully updated DSP parameter {param.full_name} to {value} from control {ctrl.name}",
-                    error_msg=f"Failed to update DSP parameter {param.full_name} to {value} from control {ctrl.name}"):
+                    failure_msg=f"Failed to update DSP parameter {param.full_name} to {value} from control {ctrl.name}"):
                 self.setvar(ctrl.name, value)
                 return True
         except Exception as ex:
-            self.log.warn(f"Failed to write DSP value {ctrl.value} to {ctrl.name}: {ex}")
+            self.log.error(f"Failed to write DSP value {ctrl.value} to {ctrl.name}: {ex}", ex)
+            if transaction is not None:
+                self.dsprest.rollback_transaction()
+            
         return False
     
 
@@ -1427,9 +1462,9 @@ class EqMixerChannelParams(MixerChannelParams):
 class EqMixerChannel(MixerChannel):
     @staticmethod
     def __get_channel_name(filter_ch: DspFilterChannel):
-        ch_name = f"EQ {filter_ch.channel_index + 1}"
+        ch_name = f"EQ {filter_ch.index + 1}"
         
-        if filter_ch.filter_type == DspFilterType.GENERAL_HP_LP_BP_BS:
+        if filter_ch.filter_type == DspFilterType.GENERAL:
             if filter_ch.gen_type == DspGeneralFilterType.LOWPASS:
                 ch_name = "LPF"
             elif filter_ch.gen_type == DspGeneralFilterType.HIGHPASS:
@@ -1440,6 +1475,17 @@ class EqMixerChannel(MixerChannel):
                 ch_name = "BSF"
             else:
                 raise ValueError(f"Unsupported general filter type: {filter_ch.gen_type}")
+        elif filter_ch.filter_type == DspFilterType.BUTTERWORTH_BESSEL:
+            if filter_ch.butter_type == DspButterworthBesselType.BESSEL_LOWPASS:
+                ch_name = "BELP"
+            elif filter_ch.butter_type == DspButterworthBesselType.BESSEL_HIGHPASS:
+                ch_name = "BEHP"
+            elif filter_ch.butter_type == DspButterworthBesselType.BUTTERWORTH_LOWPASS:
+                ch_name = "BWLP"
+            elif filter_ch.butter_type == DspButterworthBesselType.BUTTERWORTH_HIGHPASS:
+                ch_name = "BWHP"
+            else:
+                raise ValueError(f"Unsupported Butterworth/Bessel filter type: {filter_ch.butter_type}")
         elif filter_ch.filter_type == DspFilterType.SHELVING:
             if filter_ch.shelf_type == DspShelvingFilterType.HIGH_SHELF:
                 ch_name = "Hi-Shelf"
@@ -1467,7 +1513,7 @@ class EqMixerChannel(MixerChannel):
             ch_params.name = EqMixerChannel.__get_channel_name(ch_params.filter_ch)
         
         self.__filter_ch: DspFilterChannel = ch_params.filter_ch
-        name = ch_params.name if ch_params.name else f"EQ {self.filter_ch.channel_index + 1}"
+        name = ch_params.name if ch_params.name else f"EQ {self.filter_ch.index + 1}"
         self.__show_response = ch_params.show_response if ch_params.show_response is not None else parent.ui.settings.show_eq_response
         
         self.__hdr_frame: ttk.Frame = None
@@ -1502,10 +1548,12 @@ class EqMixerChannel(MixerChannel):
     def __on_filter_type_changed(self, event):
         self.log.info(f"EQ MixerChannel[{self.name}] filter type changed to {self.__type_dropdown.get()}")
         self.__suppress_changes = True
+        self.suppress_refresh()
         
         try:
             old_value = self.filter_ch.filter_type
-            self.filter_ch.change_filter_type(filter_type=DspFilterType[self.__type_dropdown.get()])
+            new_value = DspFilterType[self.__type_dropdown.get()]
+            self.filter_ch.change_filter_type(filter_type=new_value)
             self.name = EqMixerChannel.__get_channel_name(self.filter_ch)
             
             self.__subtype_dropdown.pack_forget()
@@ -1520,8 +1568,8 @@ class EqMixerChannel(MixerChannel):
             result = self.dsprest.commit_transaction()
             
             if self.ui.handle_dsp_api_result(result, 
-                    success_message=f"Successfully changed EQ filter_type for channel {self.filter_ch.full_name} from {old_value} to {self.filter_ch.filter_type}",
-                    failure_message=f"Failed to changed EQ filter_type for channel {self.filter_ch.full_name} from {old_value} to {self.filter_ch.filter_type}"):
+                    success_msg=f"Successfully changed EQ filter_type for channel {self.filter_ch.full_name} from {old_value} to {self.filter_ch.filter_type}",
+                    failure_msg=f"Failed to changed EQ filter_type for channel {self.filter_ch.full_name} from {old_value} to {self.filter_ch.filter_type}"):
                 if self.__filter_response is not None:
                     self.__filter_response.draw_filter_response(force_redraw=True)
 
@@ -1531,14 +1579,16 @@ class EqMixerChannel(MixerChannel):
             self.log.warn(f"Failed to change filter type: {ex}")
         finally:
             self.__suppress_changes = False
+            self.resume_refresh(force_refresh=True)
 
     def __on_filter_subtype_changed(self, event):
         self.log.info(f"EQ MixerChannel[{self.name}] filter subtype changed to {self.__subtype_dropdown.get()}")
         self.__suppress_changes = True
+        self.suppress_refresh()
         
         try:
             old_value = None
-            if self.filter_ch.filter_type == DspFilterType.GENERAL_HP_LP_BP_BS:
+            if self.filter_ch.filter_type == DspFilterType.GENERAL:
                 old_value = self.filter_ch.gen_type
                 gen_type = DspGeneralFilterType[self.__subtype_dropdown.get()]
                 self.filter_ch.change_filter_type(filter_sub_type=gen_type)
@@ -1557,8 +1607,8 @@ class EqMixerChannel(MixerChannel):
             result = self.dsprest.commit_transaction()
             
             if self.ui.handle_dsp_api_result(result, 
-                    success_message=f"Successfully changed EQ filter_sub_type for channel {self.filter_ch.full_name} from {old_value} to {self.filter_ch.filter_type}",
-                    failure_message=f"Failed to changed EQ filter_sub_type for channel {self.filter_ch.full_name} from {old_value} to {self.filter_ch.filter_type}"):
+                    success_msg=f"Successfully changed EQ filter_sub_type for channel {self.filter_ch.full_name} from {old_value} to {self.filter_ch.filter_type}",
+                    failure_msg=f"Failed to changed EQ filter_sub_type for channel {self.filter_ch.full_name} from {old_value} to {self.filter_ch.filter_type}"):
                 if self.__filter_response is not None:
                     self.__filter_response.draw_filter_response(force_redraw=True)
 
@@ -1567,6 +1617,7 @@ class EqMixerChannel(MixerChannel):
             self.log.warn(f"Failed to change filter subtype: {ex}")
         finally:
             self.__suppress_changes = False
+            self.resume_refresh(force_refresh=True)
 
     def _create_header(self):
         if self.__hdr_frame is None:
@@ -1579,7 +1630,7 @@ class EqMixerChannel(MixerChannel):
                 self.log.error(f"MixerChannel[{self.name}] unknown layout mode {self.layout_mode} during header creation.")
 
         if self.__type_dropdown is None:
-            self.__type_dropdown = ttk.Combobox(self.__hdr_frame, values=DspFilterType._member_names_, state="readonly",
+            self.__type_dropdown = ttk.Combobox(self.__hdr_frame, values=self.filter_ch.get_type_options(), state="readonly",
                                                 height=200, font=("Helvetica", 16, "bold"))
             self.__type_dropdown.set(self.filter_ch.filter_type.name)
             self.__type_dropdown.bind("<<ComboboxSelected>>", self.__on_filter_type_changed)
@@ -1629,12 +1680,12 @@ class EqMixerChannel(MixerChannel):
                     self.dsprest.begin_transaction(mute_during=True)
                     result = self.dsprest.set_filter_enabled(self.filter_ch, enabled=False)
                     if self.ui.handle_dsp_api_result(result, 
-                        success_message=f"Disabled EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}",
-                        failure_message=f"Failed to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}"):
+                        success_msg=f"Disabled EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}",
+                        failure_msg=f"Failed to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}"):
                         result = self.dsprest.commit_transaction()
                         return self.ui.handle_dsp_api_result(result, 
-                            success_message=f"Commit transaction to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}",
-                            failure_message=f"Failed to commit transaction to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}")
+                            success_msg=f"Commit transaction to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}",
+                            failure_msg=f"Failed to commit transaction to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}")
                     else:
                         return False
                 else:
@@ -1642,8 +1693,8 @@ class EqMixerChannel(MixerChannel):
             else:
                 result = self.dsprest.set_biquad(self.filter_ch)
                 if self.ui.handle_dsp_api_result(result, 
-                                                    success_message=f"update EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}",
-                                                    failure_message=f"Failed to update EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}"):
+                                                    success_msg=f"update EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}",
+                                                    failure_msg=f"Failed to update EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}"):
                     if self.__filter_response is not None:
                         self.__filter_response.draw_filter_response(force_redraw=True)
                     return True

@@ -748,17 +748,16 @@ class TyefiUI(TyefiEngine):
         self.__settings = TyefiUISettings.load(auto_save=True, event_mgr=self.__event_mgr)
         self.__timed_actions: list[TimedAction] = []
         self.__dsprest = DspRest()
-        self.__dspschema = self.__dsprest.get_dsp_schema()
         checksum = self.__dsprest.get_checksum().value
         
         try:
-            self.__dsp_profile = DspProfile(self.__dspschema, checksum, self.__event_mgr, 
+            self.__dsp_profile = DspProfile(self.dsprest.schemas, checksum, self.__event_mgr, 
                                         self.__settings.get_setting(TyefiUISettings.AUTO_SAVE_PROFILES),
                                         name="default", description="Default DSP Profile", 
-                                        file_path=TYEFI_DSP_PROFILES_DIR["default.json"])
+                                        file_path=TYEFI_DSP_SETTINGS_DIR["default.json"])
         except Exception as ex:
             self.log.error(f"Failed to load default DSP profile:\n{ex}", ex)
-            self.__dsp_profile = DspProfile(self.__dspschema, checksum, self.__event_mgr, 
+            self.__dsp_profile = DspProfile(self.dsprest.schemas, checksum, self.__event_mgr, 
                                         self.__settings.get_setting(TyefiUISettings.AUTO_SAVE_PROFILES),
                                         name="default", description="Default DSP Profile")
             self.show_message("Error", f"Failed to load default DSP profile:\n{ex}", type=TyefiMessageType.ERROR)
@@ -883,7 +882,12 @@ class TyefiUI(TyefiEngine):
     @property
     def dspschema(self) -> DspSchema:
         """Get the DspSchema instance associated with this UI."""
-        return self.__dspschema
+        return self.dsprest.schema
+    
+    @property
+    def dspschemas(self) -> DspSchemas:
+        """Get the DspSchemas instance associated with this UI."""
+        return self.dsprest.schemas
     
     @property
     def dsprest(self) -> DspRest:
@@ -1152,23 +1156,23 @@ class TyefiUI(TyefiEngine):
         #     self.log.error(f"Scene {new_scene.name} not found in tabs, cannot change current scene.")
         #     return
         
-    def handle_dsp_api_result(self, result: DspApiResult, success_message: str = None, failure_message: str = None):
+    def handle_dsp_api_result(self, result: DspApiResult, success_msg: str = None, failure_msg: str = None):
         """Logs and displays API results in a consistent way. Returns True if the result is a success, False otherwise."""
         # TODO: should inform user when an API call fails and ideally provide the option to view error details, but for now just log the result
-        if not success_message:
-            success_message = "DSP API call succeeded."
-        if not failure_message:
-            failure_message = "DSP API call failed."
+        if not success_msg:
+            success_msg = "DSP API call succeeded."
+        if not failure_msg:
+            failure_msg = "DSP API call failed."
         
         if result.is_success:
-            self.log.info(f"{success_message} Result: {result}")
-            if success_message is not None:
-                self.show_message(success_message, type=TyefiMessageType.INFO)
+            self.log.info(f"{success_msg} Result: {result}")
+            if success_msg is not None:
+                self.show_message(success_msg, type=TyefiMessageType.INFO)
             return True
         else:
-            self.log.error(f"{failure_message} Result: {result}")
-            if failure_message is not None:
-                self.show_message(failure_message, type=TyefiMessageType.ERROR)
+            self.log.error(f"{failure_msg} Result: {result}")
+            if failure_msg is not None:
+                self.show_message(failure_msg, type=TyefiMessageType.ERROR)
             return False
         
     def __process_events(self):

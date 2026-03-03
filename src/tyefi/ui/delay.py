@@ -35,6 +35,7 @@ class DelayScene(TyefiScene):
                                                 curve=MixerCurve.INT, 
                                                 dsp_param=DspParamRef("speaker1_delay", "delay"),
                                                 use_dsp_param_value=True,
+                                                require_transaction=True,
                                                 param_type=MixerParamType.DELAY)),
                                         MixerLabelParams(
                                             base_params=MixerControlParams(
@@ -56,6 +57,7 @@ class DelayScene(TyefiScene):
                                                 curve=MixerCurve.INT, 
                                                 dsp_param=DspParamRef("speaker2_delay", "delay"),
                                                 use_dsp_param_value=True,
+                                                require_transaction=True,
                                                 param_type=MixerParamType.DELAY)),
                                         MixerLabelParams(
                                             base_params=MixerControlParams(
@@ -77,6 +79,7 @@ class DelayScene(TyefiScene):
                                                 curve=MixerCurve.INT, 
                                                 dsp_param=DspParamRef("speaker3_delay", "delay"),
                                                 use_dsp_param_value=True,
+                                                require_transaction=True,
                                                 param_type=MixerParamType.DELAY)),
                                         MixerLabelParams(
                                             base_params=MixerControlParams(
@@ -98,6 +101,7 @@ class DelayScene(TyefiScene):
                                                 curve=MixerCurve.INT, 
                                                 dsp_param=DspParamRef("speaker4_delay", "delay"),
                                                 use_dsp_param_value=True,
+                                                require_transaction=True,
                                                 param_type=MixerParamType.DELAY)),
                                         MixerLabelParams(
                                             base_params=MixerControlParams(
@@ -119,6 +123,7 @@ class DelayScene(TyefiScene):
                                                 curve=MixerCurve.INT, 
                                                 dsp_param=DspParamRef("spdif1_delay", "delay"),
                                                 use_dsp_param_value=True,
+                                                require_transaction=True,
                                                 param_type=MixerParamType.DELAY)),
                                         MixerLabelParams(
                                             base_params=MixerControlParams(
@@ -140,6 +145,7 @@ class DelayScene(TyefiScene):
                                                 curve=MixerCurve.INT, 
                                                 dsp_param=DspParamRef("spdif2_delay", "delay"),
                                                 use_dsp_param_value=True,
+                                                require_transaction=True,
                                                 param_type=MixerParamType.DELAY)),
                                         MixerLabelParams(
                                             base_params=MixerControlParams(

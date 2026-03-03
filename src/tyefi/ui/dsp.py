@@ -122,7 +122,7 @@ class DspScene(TyefiScene):
         info(f"DSPScene: DSP checksum: {response}")
     
     def __change_profile(self):
-        selected_profile = filedialog.askopenfilename(filetypes=[("XML Files", "*.xml")], initialdir=TYEFI_DSP_SCHEMA_DIR.absolute, title="Select DSP Profile")
+        selected_profile = filedialog.askopenfilename(filetypes=[("XML Files", "*.xml")], initialdir=TYEFI_DSP_PROFILES_DIR.absolute, title="Select DSP Profile")
         
         if not is_null_or_empty(selected_profile):
             file = path(selected_profile)

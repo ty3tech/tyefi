@@ -1,10 +1,14 @@
 import json
 from tyefi.__init__ import *
 from .profile import DspProfile
-from tyefi.dsp.schema import DspFilterChannel, DspModuleParam, DspSchema
+from tyefi.dsp.schema import DspFilterChannel, DspModuleParam, DspSchema, DspSchemas
 from .biquad import *
 from .filters import *
 import requests as req
+
+
+
+
 
 
 
@@ -415,17 +419,12 @@ class DspRest:
     def __init__(self, base_url: str = "http://localhost:13141", dsp_schema_file: PathType = None, timeout = None, dsp_profile: DspProfile = None):
         self.base_url = base_url.rstrip('/')
         self.timeout = timeout if timeout is not None else ENV.get_float("TYEFI_DSP_REST_TIMEOUT", 30.0)
-        self.__dsp_schema: DspSchema | None = None
         self.__transaction: DspApiTransaction | None = None
         self.__dsp_profile: DspProfile | None = dsp_profile
         self.__log = LogWriter(self, "DspRest")
         self.__applying_profile = False
-        
-        if dsp_schema_file is not None:
-            self.__dsp_schema = DspSchema.parse(dsp_schema_file)
-        else:
-            self.__dsp_schema = DspSchema.parse(TYEFI_DSP_SCHEMA_FILE)
-            
+        self.__dsp_schemas = DspSchemas(dsp_schema_file)
+
         self.__volume_steps = []
         if VOLUME_STEPS_PATH.exists:
             i = 0
@@ -439,9 +438,14 @@ class DspRest:
             raise FileNotFoundError(f"Volume steps file {VOLUME_STEPS_PATH} does not exist.")
     
     @property
+    def schemas(self) -> DspSchemas:
+        """Get the DSP schemas."""
+        return self.__dsp_schemas
+    
+    @property
     def schema(self) -> DspSchema:
-        """Get the DSP schema."""
-        return self.get_dsp_schema(use_cached=True)
+        """Get the current DSP schema."""
+        return self.schemas.live
     
     @property
     def profile(self) -> DspProfile:
@@ -456,24 +460,24 @@ class DspRest:
         """Get the current transaction, or None if no transaction is in progress."""
         return self.__transaction
     
-    def get_dsp_schema(self, schema_file: PathType = None, use_cached = True) -> DspSchema:
-        """Parse a DSP schema file and return a DspSchema object."""
-        if self.__dsp_schema is not None and use_cached:
-            return self.__dsp_schema
-        elif schema_file is not None:
-            schema_file = path(schema_file)
-            if not schema_file.exists:
-                raise FileNotFoundError(f"DSP schema file {schema_file} does not exist.")
+    # def get_dsp_schema(self, schema_file: PathType = None, use_cached = True, read_only=False) -> DspSchema:
+    #     """Parse a DSP schema file and return a DspSchema object."""
+    #     if self.__dsp_schema is not None and use_cached:
+    #         return self.__dsp_schema
+    #     elif schema_file is not None:
+    #         schema_file = path(schema_file)
+    #         if not schema_file.exists:
+    #             raise FileNotFoundError(f"DSP schema file {schema_file} does not exist.")
             
-            self.__dsp_schema = DspSchema.parse(schema_file)
-            return self.__dsp_schema
-        else:
-            # Use the default schema file
-            if not TYEFI_DSP_SCHEMA_FILE.exists:
-                raise FileNotFoundError(f"Default DSP schema file {TYEFI_DSP_SCHEMA_FILE} does not exist.")
+    #         self.__dsp_schema = DspSchema.parse(schema_file, read_only=read_only)
+    #         return self.__dsp_schema
+    #     else:
+    #         # Use the default schema file
+    #         if not TYEFI_DSP_SCHEMA_FILE.exists:
+    #             raise FileNotFoundError(f"Default DSP schema file {TYEFI_DSP_SCHEMA_FILE} does not exist.")
             
-            self.__dsp_schema = DspSchema.parse(TYEFI_DSP_SCHEMA_FILE)
-            return self.__dsp_schema
+    #         self.__dsp_schema = DspSchema.parse(TYEFI_DSP_SCHEMA_FILE, read_only=read_only)
+    #         return self.__dsp_schema
     
     def run(self, method: HttpMethod, endpoint: str, path_args: list[str] = None, query_args: list[(str, str)] = None, 
             data = None, response_format: ResponseFormat=None, response_value_handler: DspApiResponseHandler = None) -> DspApiResult:
@@ -619,6 +623,20 @@ class DspRest:
         result = DspApiResult.from_transaction_abandon(self.transaction)
         self.__transaction = None
         return result
+    
+    def rollback_transaction(self, error: str | Exception = None) -> DspApiResult | None:
+        # TODO: transaction rollbacks
+        if self.transaction is None:
+            error("No transaction in progress to roll back.")
+            return None
+        elif not self.transaction.is_active and not self.transaction.is_committing:
+            error("Transaction is not active and cannot be rolled back.")
+            return None
+        
+        self.transaction.fail(error)
+        result = DspApiResult.from_transaction_fail(self.transaction, error=error)
+        self.__transaction = None
+        return result
 
     def read_memory(self, addr: int, len = 1, format = MemoryFormat.HEX, response_value_handler: DspApiResponseHandler = None) -> DspApiResult:
         def __parse_value(result):
@@ -682,7 +700,6 @@ class DspRest:
         else:            
             return DspApiResult.from_error(f"Unsupported data type: {type(data)}")
         
-
         return self.post("memory", data={"address": hex(address), "value": data})
             
     def write_param(self, param: DspModuleParam, value = None, update_profile=True) -> DspApiResult:
@@ -691,9 +708,12 @@ class DspRest:
         
         result = self.write_memory(param.address, value)
         
-        if update_profile and self.profile is not None and not result.is_error and not self.__applying_profile:
-            self.profile.set_param(param, value)
+        if result is not None and not result.is_error:
+            param.value = value
             
+            if update_profile and self.profile is not None and not result.is_error and not self.__applying_profile:
+                self.profile.set_param(param, value)
+                
         return result
         
     def read_register(self, address: int = 1):
@@ -823,7 +843,12 @@ class DspRest:
             return False
         
         # TODO: should we save this to the profile?
-        return self.write_param(mute_param, 1 if mute else 0, update_profile=False)
+        result = self.write_param(mute_param, 1 if mute else 0, update_profile=False)
+        
+        if result is not None and result.is_success:
+            mute_param.value = mute
+        
+        return result
     
     def get_profile(self):
         response = self.get("dspprofile")
@@ -857,7 +882,8 @@ class DspRest:
             "address": hex(filter_ch.biquad_start_addr),
             "offset": 0,
             "sampleRate": filter_ch.schema.sample_rate,
-            "filter": updated_filter.to_dict(copy_params=False)
+            "filter": updated_filter.biquad.coefficients_dict()
+            # "filter": updated_filter.to_dict(copy_params=False)
         }
         
         result = self.post("biquad", data=payload)
@@ -985,33 +1011,41 @@ class DspRest:
                 try:
                     result = None
                     
-                    dsp_node = self.schema.find_node(key)
+                    dsp_node = self.schemas.live.find_node(key)
+                    
                     if dsp_node is None:
                         self.log.warn(f"DspProfile: apply_profile_to_dsp: DSP node not found for key: {key}")
                         continue
+                    
                     if isinstance(dsp_node, DspModuleParam):
                         # TODO: success here can change from True to False if any update fails/succeeds, so it may not be
                         # accurate as a result of the total operation... need to improve this logic or return a type that
                         # can indicate partial success. there are other places in the codebase like this as well.
+                        dsp_node.set_value(value)
+                        if not self.schemas.is_modified(dsp_node):
+                            self.log.info(f"DspProfile: apply_profile_to_dsp: Skipping update for key: {key} since value is the same as current DSP state")
+                            continue
+
                         result = self.write_memory(dsp_node.address, value)
 
                         if result is not None:
                             results.append(result)
                             if result.is_error:
                                 self.log.error(f"DspProfile: apply_profile_to_dsp: Failed to update DspModuleParam for key: {key}: {result.error}")
-                            else:
-                                dsp_node.value = value
                         else:
                             self.log.error(f"DspProfile: apply_profile_to_dsp: Failed to update DspModuleParam for key: {key}, result is None")
                     elif isinstance(dsp_node, DspFilterChannel):
+                        dsp_node.set_value(value)
+                        if not self.schemas.is_modified(dsp_node):
+                            self.log.info(f"DspProfile: apply_profile_to_dsp: Skipping update for key: {key} since value is the same as current DSP state")
+                            continue
+                        
                         result = self.set_biquad(dsp_node)
                         
                         if result is not None:
                             results.append(result)
                             if result.is_error:
                                 self.log.error(f"DspProfile: apply_profile_to_dsp: Failed to update DspFilterChannel for key: {key}: {result.error}")
-                            else:
-                                dsp_node.set_value(value)
                         else:
                             self.log.error(f"DspProfile: apply_profile_to_dsp: Failed to update DspFilterChannel for key: {key}, result is None")
                         results.append(result)

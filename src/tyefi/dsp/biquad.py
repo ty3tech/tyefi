@@ -271,8 +271,16 @@ class Biquad():
     http://freeverb3.sourceforge.net/iir_filter.shtml
     '''
 
+
+    # https://dsp.stackexchange.com/questions/91486/tone-control-iir-filter-coefficients
+    # https://webaudio.github.io/Audio-EQ-Cookbook/audio-eq-cookbook.html
+    
     @classmethod
-    def low_pass_firstorder(cls, f0, q, fs):
+    def tone_control(cls):
+        pass
+    
+    @classmethod
+    def low_pass_firstorder(cls, f0, fs):
         w = math.tan(math.pi * f0 / fs)
         n = 1 / (1 + w)
         b0 = w * n
@@ -280,10 +288,10 @@ class Biquad():
         a1 = n * (w - 1)
         return Biquad(1, a1, 0, b0, b1, 0,
                       "Low pass 1st {}Hz".format(f0),
-                      "lowpass1st", f0, q)
+                      "lowpass1st", f0, 1.41)
 
     @classmethod
-    def high_pass_firstorder(cls, f0, q, fs):
+    def high_pass_firstorder(cls, f0, fs):
         w = math.tan(math.pi * f0 / fs)
         n = 1 / (1 + w)
         b0 = n
@@ -291,7 +299,17 @@ class Biquad():
         a1 = n * (w - 1)
         return Biquad(1, a1, 0, b0, b1, 0,
                       "High pass 1st {}Hz".format(f0),
-                      "highpass1st", f0, q)
+                      "highpass1st", f0, 1.41)
+
+    @classmethod
+    def cascade(cls, bq1, bq2):
+        pass
+        # return Biquad(
+        #     bq1.a0 * bq1.a2,
+        #     (bq1.a0 * bq2.a0) + (bq1.a1 * bq1.a2),
+        #     bq1.a1 * bq2.a0,
+        #     bq1.b1 * bq2.b0,
+        # )
 
     @classmethod
     def volume(cls, db):
@@ -302,7 +320,7 @@ class Biquad():
 
     @classmethod
     def mute(cls):
-        return Biquad(1, 0, 0, 0, 0, 0, "Null", "mute")
+        return Biquad(1, 0, 0, 1, 0, 0, "Null", "mute")
 
     @classmethod
     def pass_filter(cls):
@@ -414,8 +432,7 @@ class Biquad():
         if not isinstance(other, Biquad):
             return False
         # only compare filtertype if both are set, otherwise just compare coefficients
-        return ((self.filtertype is None or other.filtertype is None or self.filtertype == other.filtertype) and
-                self.a0 == other.a0 and
+        return (self.a0 == other.a0 and
                 self.a1 == other.a1 and
                 self.a2 == other.a2 and
                 self.b0 == other.b0 and

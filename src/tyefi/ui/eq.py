@@ -99,7 +99,7 @@ class EqScene(TyefiScene):
                     unit=MixerUnit.FREQUENCY,
                     show_field_label=False,
                     sync_dsp_param=True,
-                    is_visible=lambda ctrl: ctrl.channel.filter.has_field(FilterFields.F1)
+                    is_visible=lambda ctrl: ctrl.parent.filter_ch.has_filter_field(DspFilterChannelField.FREQUENCY1)
                 ),
                 meter_params=MeterParams(
                     bootstyle=ttk.SUCCESS, 
@@ -108,12 +108,15 @@ class EqScene(TyefiScene):
                     amounttotal=20000,
                     stepsize=1, 
                     amountused=filter_ch.get_field_float("Frequency1", 500.0),
-                    textright="Hz"
+                    textright="Hz",
+                    subtext="Frequency",
+                    subtextfont=("Helvetica", 10),
+                    subtextstyle="info"
                 )
             ))
             ctrl_params.append(MixerSpinboxParams(
-                min_value=-10, 
-                max_value=10, 
+                min_value=-15, 
+                max_value=15, 
                 step=1.0,
                 base_params = MixerControlParams(
                     name=f"Gain", 
@@ -121,7 +124,7 @@ class EqScene(TyefiScene):
                     dsp_param=filter_ch.get_field("Gain"),
                     value=filter_ch.get_field_float("Gain", 0.0),
                     sync_dsp_param=True,
-                    is_visible=lambda ctrl: ctrl.channel.filter.has_field(FilterFields.GAIN)
+                    is_visible=lambda ctrl: ctrl.parent.filter_ch.has_filter_field(DspFilterChannelField.GAIN)
                 ),
             ))
             ctrl_params.append(MixerSpinboxParams(
@@ -134,7 +137,7 @@ class EqScene(TyefiScene):
                     dsp_param=filter_ch.get_field("Boost1"),
                     value=filter_ch.get_field_float("Boost1", 0.0),
                     sync_dsp_param=True,
-                    is_visible=lambda ctrl: ctrl.channel.filter.has_field(FilterFields.DB)
+                    is_visible=lambda ctrl: ctrl.parent.filter_ch.has_filter_field(DspFilterChannelField.BOOST1)
                 ),
             ))
             ctrl_params.append(MixerKnobParams(
@@ -145,13 +148,38 @@ class EqScene(TyefiScene):
                     value=filter_ch.get_field_float("Slope", 1.0),
                     show_field_label=False,
                     sync_dsp_param=True,
-                    is_visible=lambda ctrl: ctrl.channel.filter.has_field(FilterFields.SLOPE)
+                    is_visible=lambda ctrl: ctrl.parent.filter_ch.has_filter_field(DspFilterChannelField.SLOPE)
                 ), 
                 meter_params=MeterParams(
+                    arcoffset=90,
                     stepsize=0.01, 
                     amounttotal=2.0,
                     amountused=filter_ch.get_field_float("Slope"),
-                    amountformat="{:.2f}"
+                    amountformat="{:.2f}",
+                    subtext="Slope",
+                    subtextfont=("Helvetica", 10),
+                    subtextstyle="info"
+                )
+            ))
+            ctrl_params.append(MixerKnobParams(
+                base_params=MixerControlParams(
+                    name=f"Ripple",
+                    unit=MixerUnit.NONE,
+                    dsp_param=filter_ch.get_field("Ripple"),
+                    value=filter_ch.get_field_float("Ripple", 0.1),
+                    show_field_label=False,
+                    sync_dsp_param=True,
+                    is_visible=lambda ctrl: ctrl.parent.filter_ch.has_filter_field(DspFilterChannelField.RIPPLE)
+                ), 
+                meter_params=MeterParams(
+                    arcoffset=90,
+                    stepsize=0.01, 
+                    amounttotal=10.0,
+                    amountused=filter_ch.get_field_float("Ripple"),
+                    amountformat="{:.2f}",
+                    subtext="Ripple",
+                    subtextfont=("Helvetica", 10),
+                    subtextstyle="info"
                 )
             ))
             ctrl_params.append(MixerKnobParams(
@@ -159,16 +187,24 @@ class EqScene(TyefiScene):
                     name=f"Q",
                     unit=MixerUnit.NONE,
                     dsp_param=filter_ch.get_field("Q"),
-                    value=filter_ch.get_field_float("Q", 1.75),
+                    value=filter_ch.get_field_float("Q", 1.41),
                     show_field_label=False,
                     sync_dsp_param=True,
-                    is_visible=lambda ctrl: ctrl.channel.filter.has_field(FilterFields.Q)
+                    is_visible=lambda ctrl: ctrl.parent.filter_ch.has_filter_field(DspFilterChannelField.Q)
                 ), 
                 meter_params=MeterParams(
+                    arcoffset=90,
                     stepsize=0.01, 
-                    amounttotal=10.0,
+                    # TODO: make this dynamic based on filter type
+                    # when it is a normal Q it is generally 0-14
+                    # when it is bandwidth (octaves) it is generally 0-10
+                    amounttotal=13.0,
                     amountused=filter_ch.get_field_float("Q"),
-                    amountformat="{:.2f}"
+                    amountformat="{:.2f}",
+                    textright="",
+                    subtext="Q",
+                    subtextfont=("Helvetica", 10),
+                    subtextstyle="info"
                 )
             ))
             ctrl_params.append(MixerToggleParams(
@@ -220,11 +256,11 @@ class EqScene(TyefiScene):
                 filter_ch.set_param(DspFilterChannelField.FILTER_ENABLE, True)
                 result = self.dsprest.set_filter_enabled(filter_ch, True)
                 
-                if not self.ui.handle_dsp_api_result(result, success_message=f"Enabled EQ channel: {ch.name}", failure_message=f"Failed to enable EQ channel: {ch.name}"):
+                if not self.ui.handle_dsp_api_result(result, success_msg=f"Enabled EQ channel: {ch.name}", failure_msg=f"Failed to enable EQ channel: {ch.name}"):
                     self.log.warn(f"EqScene: on_add_filter_clicked: Failed to enable filter channel: {ch.name}")
                 
                 result = self.dsprest.commit_transaction()
-                self.ui.handle_dsp_api_result(result, success_message=f"Committed transaction: {ch.name}", failure_message=f"Failed to commit transaction: {ch.name}")
+                self.ui.handle_dsp_api_result(result, success_msg=f"Committed transaction: {ch.name}", failure_msg=f"Failed to commit transaction: {ch.name}")
             
                 self.__mixer.resize()
                 self.__mixer.refresh()

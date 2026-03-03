@@ -56,7 +56,7 @@ class SettingsScene(TyefiScene):
         self.__dsp_profile_label = ttk.Label(self.__dsp_profile, text="DSP Profile: ")
         self.__dsp_profile_label.pack(anchor=tk.W, padx=10, pady=(0, 0))
         profiles = []
-        for pathnode in TYEFI_DSP_PROFILES_DIR.walk(include=".json"):
+        for pathnode in TYEFI_DSP_SETTINGS_DIR.walk(include=".json"):
             profiles.append(pathnode.path.name_without_ext)
         if len(profiles) < 1:
             profiles = ["(default)"]

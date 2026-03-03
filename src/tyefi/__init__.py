@@ -43,15 +43,16 @@ if not DEBUG and not RELEASE:
 TYEFI_VENV = TYEFI_ROOT[".venv"]
 TYEFI_PY = TYEFI_VENV["bin/python3"]
 DSPTOOLKIT = TYEFI_VENV["bin/dsptoolkit"]
-TYEFI_DSP_SCHEMA_FILE = TYEFI_ROOT["dsp/projects/output/tyefi.xml"]
 TYEFI_BIN = TYEFI_ROOT["bin"]
-TYEFI_DSP_PROFILES_DIR = TYEFI_BIN["dsp/profiles"]
+TYEFI_DSP_SETTINGS_DIR = TYEFI_BIN["dsp/settings"]
 TYEFI_UI_SETTINGS_FILE = TYEFI_BIN["ui_settings.json"]
-TYEFI_DSP_SCHEMA_DIR = TYEFI_ROOT["dsp/profiles"]
+TYEFI_DSP_SCHEMA_DIR = TYEFI_ROOT["dsp/schema"]
+TYEFI_DSP_SCHEMA_FILE = TYEFI_DSP_SCHEMA_DIR["tyefi.xml"]
+TYEFI_DSP_PROFILES_DIR = TYEFI_ROOT["dsp/profiles"]
 TYEFI_LOG_FILE = TYEFI_BIN["tyefi.log"]
 
 
-for dir in [TYEFI_DSP_SCHEMA_DIR, TYEFI_DSP_PROFILES_DIR]:
+for dir in [TYEFI_DSP_SCHEMA_DIR, TYEFI_DSP_PROFILES_DIR, TYEFI_DSP_SETTINGS_DIR]:
     if not dir.exists:
         dir.mkdir(parents=True, exist_ok=True)
 
@@ -821,3 +822,5 @@ class TyefiSettings:
 
         if self.__events is not None:
             self.__events.handle_event(TyefiEventArgs(self.__client, TyefiEvents.SETTINGS_SAVED, sender=self))
+
+

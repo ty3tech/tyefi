@@ -4,10 +4,10 @@ import json
 
 
 class DspProfile:
-    def __init__(self, schema: DspSchema, checksum: str, event_mgr: TyefiEventManager, 
+    def __init__(self, schemas: DspSchemas, checksum: str, event_mgr: TyefiEventManager, 
                 auto_save: TyefiSetting, name: str=None, description: str=None, file_path: PathType=None, 
                 log: LogWriter = None, log_level=DEF_LOG_LEVEL):
-        self.__schema = schema
+        self.__schemas = schemas
         self.__name = name
         self.__auto_save = auto_save
         self.__log = log if log is not None else LogWriter("DspProfile", log_level)
@@ -51,8 +51,8 @@ class DspProfile:
         return self.__file_path
     
     @property
-    def schema(self) -> DspSchema:
-        return self.__schema
+    def schemas(self) -> DspSchemas:
+        return self.__schemas
     
     @property
     def auto_save(self):
@@ -127,7 +127,7 @@ class DspProfile:
             if value is None:
                 value = dsp_param.value
         elif isinstance(key, DspParamRef):
-            dsp_param = self.schema.find_module_param(key.module_name, key.param_name)
+            dsp_param = self.schemas.live.find_module_param(key.module_name, key.param_name)
             if dsp_param is None:
                 self.log.warn(f"DspProfile: set_param: DSP param not found for key: {key}")
                 return False
@@ -139,14 +139,24 @@ class DspProfile:
             old_value = self.get_param(key)
         else:
             old_value = None
-        
-        self.__params[key] = value
-        
-        self.__is_modified = True
-        self.__last_modified = now()
-        
-        if self.__events is not None:
-            self.__events.handle_event(TyefiEventArgs(TyefiEventClient.UI, TyefiEvents.DSP_PARAM_CHANGED, sender=self, key=key, old_value=old_value, new_value=value))
+            
+        if self.schemas.is_modified(key):
+            self.__params[key] = value
+            
+            self.__is_modified = True
+            self.__last_modified = now()
+            
+            if self.__events is not None:
+                self.__events.handle_event(TyefiEventArgs(TyefiEventClient.UI, TyefiEvents.DSP_PARAM_CHANGED, sender=self, key=key, old_value=old_value, new_value=value))
+        else:
+            if key in self.__params:
+                del self.__params[key]
+                
+                self.__is_modified = True
+                self.__last_modified = now()
+                
+                if self.__events is not None:
+                    self.__events.handle_event(TyefiEventArgs(TyefiEventClient.UI, TyefiEvents.DSP_PARAM_CHANGED, sender=self, key=key, old_value=old_value, new_value=value))
 
         return True
     
