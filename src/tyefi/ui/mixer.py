@@ -11,13 +11,13 @@ from tyefi.ui.color import *
 import matplotlib
 matplotlib.use('TkAgg')
 
-from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+# from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
 from matplotlib.axes import Axes
 import numpy as np
 import matplotlib.pyplot as plt
 from concurrent.futures import Future 
-
+from PIL import ImageTk, Image
 
 
 
@@ -179,6 +179,7 @@ class MixerControlParams(Params):
         self.show_field_label = show_field_label
         self.is_visible = is_visible
         self.refresh_channel = refresh_channel
+        self.require_transaction = require_transaction
         self.kwargs = kwargs
 
         if kwargs is not None and len(kwargs) > 0:
@@ -1570,8 +1571,8 @@ class EqMixerChannel(MixerChannel):
             if self.ui.handle_dsp_api_result(result, 
                     success_msg=f"Successfully changed EQ filter_type for channel {self.filter_ch.full_name} from {old_value} to {self.filter_ch.filter_type}",
                     failure_msg=f"Failed to changed EQ filter_type for channel {self.filter_ch.full_name} from {old_value} to {self.filter_ch.filter_type}"):
-                if self.__filter_response is not None:
-                    self.__filter_response.draw_filter_response(force_redraw=True)
+                if self.__show_response and self.__filter_response is not None:
+                    self.__filter_response.draw_filter_response()
 
                 self._create_header()
                 self.refresh()
@@ -1609,8 +1610,8 @@ class EqMixerChannel(MixerChannel):
             if self.ui.handle_dsp_api_result(result, 
                     success_msg=f"Successfully changed EQ filter_sub_type for channel {self.filter_ch.full_name} from {old_value} to {self.filter_ch.filter_type}",
                     failure_msg=f"Failed to changed EQ filter_sub_type for channel {self.filter_ch.full_name} from {old_value} to {self.filter_ch.filter_type}"):
-                if self.__filter_response is not None:
-                    self.__filter_response.draw_filter_response(force_redraw=True)
+                if self.__show_response and self.__filter_response is not None:
+                    self.__filter_response.draw_filter_response()
 
                 self.refresh()
         except Exception as ex:
@@ -1647,16 +1648,20 @@ class EqMixerChannel(MixerChannel):
             self.__subtype_dropdown.destroy()
             self.__subtype_dropdown = None
         
-        if self.__filter_response is not None:
-            # we may be here because the show_eq_response setting changed, so clean up
-            # any existing response widget
-            self.__filter_response.pack_forget()
-            self.__filter_response.destroy()
-            self.__filter_response = None
+        # if self.__filter_response is not None:
+        #     # we may be here because the show_eq_response setting changed, so clean up
+        #     # any existing response widget
+        #     self.__filter_response.pack_forget()
+        #     self.__filter_response.destroy()
+        #     self.__filter_response = None
         
-        if self.__show_response:
+        if self.__filter_response is None:
             self.__filter_response = EqFilterResponse(self.__hdr_frame, self, sample_rate=self.ui.dspschema.sample_rate)
+
+        if self.__show_response:
             self.__filter_response.pack(side=TOP, fill=tk.X, expand=True)
+        else:
+            self.__filter_response.pack_forget()
             
     def update_value(self, ctrl: MixerControl):
         try:
@@ -1683,23 +1688,24 @@ class EqMixerChannel(MixerChannel):
                         success_msg=f"Disabled EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}",
                         failure_msg=f"Failed to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}"):
                         result = self.dsprest.commit_transaction()
-                        return self.ui.handle_dsp_api_result(result, 
+                        if not self.ui.handle_dsp_api_result(result, 
                             success_msg=f"Commit transaction to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}",
-                            failure_msg=f"Failed to commit transaction to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}")
+                            failure_msg=f"Failed to commit transaction to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}"):
+                            return False
                     else:
                         return False
                 else:
                     self.log.warn(f"Enabling EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name} may not work as expected because the biquad API does not handle enabling/disabling filters, only changes to filter parameters. You may need to manually set the filter parameters to re-enable the filter after it has been disabled.")
             else:
                 result = self.dsprest.set_biquad(self.filter_ch)
-                if self.ui.handle_dsp_api_result(result, 
+                if not self.ui.handle_dsp_api_result(result, 
                                                     success_msg=f"update EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}",
                                                     failure_msg=f"Failed to update EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}"):
-                    if self.__filter_response is not None:
-                        self.__filter_response.draw_filter_response(force_redraw=True)
-                    return True
+                    return False
 
-            return False
+            if self.__filter_response is not None:
+                self.__filter_response.draw_filter_response()
+            return True
         except Exception as ex:
             self.log.warn(f"Failed to update EQ MixerChannel control {ctrl.name}: {ex}")
         return False
@@ -1728,26 +1734,32 @@ class EqAxes(Axes):
 
 
 class EqFilterResponse(TyefiWidget):
-    def __init__(self, parent, channel: EqMixerChannel, sample_rate: int=None, async_draw=False):
+    def __init__(self, parent, channel: EqMixerChannel, sample_rate: int=None, async_draw=True):
         super().__init__(parent)
         self.__channel = channel
         self.__sample_rate = sample_rate if sample_rate is not None else self.mixer.schema.sample_rate
         self.__async_draw = async_draw
-        self.__figure = Figure(figsize=(2.0, 1.4), dpi=100, frameon=True, layout="constrained", linewidth=10, facecolor='white', edgecolor='white')
-        
-        self.__mp_canvas = FigureCanvasTkAgg(self.__figure, master=self)
-        self.__mp_canvas.get_tk_widget().pack(side=ttk.TOP, fill=ttk.BOTH, expand=1)
-        
         self.__bg_task: Future = None
-        self.__lines: list[plt.Line2D] = []
-        self.__polys: plt.FillBetweenPolyCollection = None
-        self.__ax: EqAxes = self.__figure.add_axes(111, axes_class=EqAxes)
-        self.__ax.margins(x=0, y=0)
-        
+        self.__figure: Figure = None
+        self.__ax: EqAxes = None
         self.__color = color_rand()
-        self.__frequencies = Filter.logspace_frequencies(20, 30000, 2)
-
-        self.draw_filter_response()
+        self.__frequencies = Filter.logspace_frequencies(20, 20000, 3)
+        
+        # self.__create_figure()
+        
+        self.__img_path = TYEFI_CACHE_DIR[f"eq/{self.channel.filter_ch.full_name}.png"]
+        self.__img_raw: Image = None
+        self.__img: ImageTk.PhotoImage = None
+        
+        if self.img_path.exists:
+            self.__img = ImageTk.PhotoImage(Image.open(self.img_path.absolute))
+        
+        self.__label = ttk.Label(self)
+        if self.__img is not None:
+            self.__label.configure(image=self.__img)
+        else:
+            self.draw_filter_response()
+        self.__label.pack(side=TOP, fill=X)
 
     @property
     def channel(self):
@@ -1765,28 +1777,49 @@ class EqFilterResponse(TyefiWidget):
     def filter(self):
         return self.channel.filter
     
+    @property
+    def img_path(self):
+        return self.__img_path
+    
+    def __create_figure(self):
+        if self.__figure is not None:
+            plt.close(self.__figure)
+
+        self.__figure = Figure(figsize=(2.6, 1.4), dpi=100, frameon=True, layout="constrained", linewidth=10, facecolor='white', edgecolor='white')
+        self.__ax: EqAxes = self.__figure.add_axes(111, axes_class=EqAxes)
+        self.__ax.margins(x=0, y=0)
+        self.__ax.set_xscale("log")
+        self.__ax.set_xlim(20, 30000)
+        self.__ax.set_xticks([20, 150, 1000, 5000, 20000], labels=["20", "150", "1K", "5K", "20K"])
+    
     def __update_drawing(self, bg_task: Future):
         if self.__async_draw and bg_task != self.__bg_task:
             return
         
-        self.__mp_canvas.draw_idle()
+        # self.__figure.savefig(TYEFI_CACHE_DIR[f"eq/{self.channel.filter_ch.full_name}.png"].absolute)
+        # self.__mp_canvas.draw_idle()
         
         if self.__async_draw and bg_task == self.__bg_task:
             self.__bg_task = None
-            
-        self.mixer.resize()
-    
-    def __prepare_draw(self, force_redraw=False):
-        if self.__async_draw:
-            bg_task = self.__bg_task
         
-        self.__ax.clear()
-        self.__ax.set_xscale("log")
-        self.__ax.set_xlim(20, 30000)
-        self.__ax.set_xticks([20, 150, 1000, 5000, 20000], labels=["20", "150", "1K", "5K", "20K"])
+        if self.__img_raw is not None:
+            self.__img = ImageTk.PhotoImage(self.__img_raw)
+            self.__label.configure(image=self.__img)
+            
+        # self.mixer.resize()
+    
+    def __prepare_draw(self):
+        if not safe_while(1.0, lambda: self.__bg_task is None):
+            error("EqFilterResponse.__prepare_draw: Background task has not been set after waiting for 1 second, aborting draw to prevent conflicts.")
+            return
+        
+        bg_task = self.__bg_task
+            
+        self.__create_figure()
+        
         response_data = Filter.getFrequencyResponse(self.__sample_rate, [self.filter], self.__frequencies)
         freqs = response_data['frequencies']
-        responses = response_data['response']
+        responses = response_data["response"]
         max = int(np.max(responses)) + 1
         min = int(np.min(responses)) - 1
         
@@ -1801,13 +1834,22 @@ class EqFilterResponse(TyefiWidget):
         if self.__async_draw and bg_task != self.__bg_task:
             return
         
-        if force_redraw:
+        self.__figure.savefig(self.img_path.absolute)
+        plt.close(self.__figure)
+        self.__figure = None
+        self.__ax = None
+        
+        if self.img_path.exists:
+            self.__img_raw = Image.open(self.img_path.absolute)
+            
             if self.__async_draw:
                 self.ui.invoke(self.__update_drawing, bg_task)
             else:
                 self.__update_drawing(None)
+        else:
+            self.log.error(f"Failed to save EQ response image to {self.img_path.absolute}")
         
-    def draw_filter_response(self, force_redraw=False):
+    def draw_filter_response(self):
         if self.__async_draw:
             if self.__bg_task is not None:
                 try:
@@ -1815,9 +1857,9 @@ class EqFilterResponse(TyefiWidget):
                 except Exception:
                     pass
                 
-            self.__bg_task = self.ui.bg_task(self.__prepare_draw, force_redraw=force_redraw)
+            self.__bg_task = self.ui.bg_task(self.__prepare_draw)
         else:
-            self.__prepare_draw(force_redraw=force_redraw)
+            self.__prepare_draw()
 
 
 
@@ -1828,8 +1870,8 @@ class Mixer(ScrollFrame):
         super().__init__(parent, 
                         "mixer",
                         show_scrollbar=False,
-                        # scroll_dir=ScrollDir.BOTH,
-                        scroll_dir=ScrollDir.HORIZONTAL if orientation == LayoutOrientation.VERTICAL else ScrollDir.VERTICAL, 
+                        scroll_dir=ScrollDir.BOTH,
+                        # scroll_dir=ScrollDir.HORIZONTAL if orientation == LayoutOrientation.VERTICAL else ScrollDir.VERTICAL, 
                         borderwidth=0,
                         relief=ttk.RIDGE)
         self.__parent = parent

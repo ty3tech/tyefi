@@ -1,6 +1,7 @@
 import xml
 import xml.etree
 import xml.etree.ElementTree
+from typing import Protocol, runtime_checkable
 
 from tyefi.dsp.filters import *
 from tyefi.dsp.__init__ import *
@@ -662,108 +663,7 @@ class DspFilterChannelField(Enum):
     TYPE = "Type"
     CHEBYSHEV_TYPE = "ChebyshevType"
     
-    @staticmethod
-    def from_filter_field(filter_field: FilterFields):
-        return FILTER_FIELD_MAPPING.get(filter_field.value, None)
     
-    
-def get_fields_for_filter_type(filter_type: DspFilterType, filter_subtype: DspFilterSubType = None) -> list[DspFilterChannelField] | None:
-    if filter_type == DspFilterType.PARAMETRIC:
-        return [
-            DspFilterChannelField.TYPE,
-            DspFilterChannelField.FREQUENCY1,
-            DspFilterChannelField.GAIN,
-            DspFilterChannelField.Q,
-            DspFilterChannelField.BOOST1,
-            DspFilterChannelField.FREQUENCY_LOCK,
-            DspFilterChannelField.FILTER_ENABLE,
-        ]
-    elif filter_type == DspFilterType.GENERAL:
-        return [
-            DspFilterChannelField.TYPE,
-            DspFilterChannelField.GENERAL_TYPE,
-            DspFilterChannelField.FREQUENCY1,
-            DspFilterChannelField.GAIN,
-            DspFilterChannelField.Q,
-            DspFilterChannelField.FILTER_ENABLE,
-        ]
-    elif filter_type == DspFilterType.SHELVING:
-        return [
-            DspFilterChannelField.TYPE,
-            DspFilterChannelField.SHELVING_TYPE,
-            DspFilterChannelField.FREQUENCY1,
-            DspFilterChannelField.GAIN,
-            DspFilterChannelField.SLOPE,
-            DspFilterChannelField.BOOST1,
-            DspFilterChannelField.FREQUENCY_LOCK,
-            DspFilterChannelField.FILTER_ENABLE,
-        ]
-    elif filter_type == DspFilterType.BUTTERWORTH_BESSEL:
-        return [
-            DspFilterChannelField.TYPE,
-            DspFilterChannelField.FREQUENCY1,
-            DspFilterChannelField.GAIN,
-            DspFilterChannelField.FILTER_ENABLE,
-        ]
-    elif filter_type == DspFilterType.PEAKING or \
-            filter_type == DspFilterType.ALL_PASS or \
-            filter_type == DspFilterType.NOTCH:
-        return [
-            DspFilterChannelField.TYPE,
-            DspFilterChannelField.FREQUENCY1,
-            DspFilterChannelField.GAIN,
-            DspFilterChannelField.Q,
-            DspFilterChannelField.FILTER_ENABLE,
-        ]
-    elif filter_type == DspFilterType.TONE_CONTROLS:
-        return [
-            DspFilterChannelField.TYPE,
-            DspFilterChannelField.FREQUENCY1,
-            DspFilterChannelField.FREQUENCY2,
-            DspFilterChannelField.BOOST1,
-            DspFilterChannelField.BOOST2,
-            DspFilterChannelField.FILTER_ENABLE,
-        ]
-    elif filter_type == DspFilterType.FIRST_ORDER_FILTERS:
-        return [
-            DspFilterChannelField.TYPE,
-            DspFilterChannelField.FREQUENCY1,
-            DspFilterChannelField.FREQUENCY2,
-            DspFilterChannelField.BOOST1,
-            DspFilterChannelField.BOOST2,
-            DspFilterChannelField.ACTIVE1,
-            DspFilterChannelField.ACTIVE2,
-            DspFilterChannelField.LOW_PASS1,
-            DspFilterChannelField.LOW_PASS2,
-            DspFilterChannelField.ALL_PASS1,
-            DspFilterChannelField.ALL_PASS2,
-            DspFilterChannelField.FILTER_ENABLE,
-        ]
-    elif filter_type == DspFilterType.CHEBYSHEV:
-        return [
-            DspFilterChannelField.TYPE,
-            DspFilterChannelField.CHEBYSHEV_TYPE,
-            DspFilterChannelField.FREQUENCY1,
-            DspFilterChannelField.GAIN,
-            DspFilterChannelField.RIPPLE,
-            DspFilterChannelField.FILTER_ENABLE,
-        ] 
-    else:
-        raise ValueError(f"Unsupported filter type {filter_type} for getting channel fields")
-
-
-FILTER_FIELD_MAPPING = {
-    FilterFields.F1.value: DspFilterChannelField.FREQUENCY1,
-    # FilterFields.FREQUENCY2: DspFilterChannelField.FREQUENCY2,
-    FilterFields.GAIN.value: DspFilterChannelField.GAIN,
-    FilterFields.Q.value: DspFilterChannelField.Q,
-    FilterFields.SLOPE.value: DspFilterChannelField.SLOPE,
-    FilterFields.DB.value: DspFilterChannelField.BOOST1,
-    # FilterFields.BOOST2: DspFilterChannelField.BOOST2,
-    # FilterFields.BOOST3: DspFilterChannelField.BOOST3,
-    FilterFields.ENABLED.value: DspFilterChannelField.FILTER_ENABLE,
-    # FilterFields.GENERAL_TYPE: DspFilterChannelField.GENERAL_TYPE,
-}
 
 
 class DspFilterChannel(DspModuleChannel):
@@ -838,6 +738,10 @@ class DspFilterChannel(DspModuleChannel):
         return DspShelvingFilterType(self.get_field_int(DspFilterChannelField.SHELVING_TYPE.value))
     
     @property
+    def chebyshev_type(self):
+        return DspChebyshevType(self.get_field_int(DspFilterChannelField.CHEBYSHEV_TYPE.value))
+    
+    @property
     def frequency1(self):
         return self.get_field_float(DspFilterChannelField.FREQUENCY1.value)
 
@@ -889,7 +793,9 @@ class DspFilterChannel(DspModuleChannel):
         return self.filter_type in [
             DspFilterType.SHELVING, 
             DspFilterType.GENERAL, 
-            DspFilterType.BUTTERWORTH_BESSEL]
+            DspFilterType.BUTTERWORTH_BESSEL,
+            DspFilterType.CHEBYSHEV
+        ]
         
     @property
     def subtype(self):
@@ -897,6 +803,8 @@ class DspFilterChannel(DspModuleChannel):
             return self.shelf_type
         elif self.filter_type in [DspFilterType.GENERAL, DspFilterType.BUTTERWORTH_BESSEL]:
             return self.gen_type
+        elif self.filter_type == DspFilterType.CHEBYSHEV:
+            return self.chebyshev_type
         else:
             return None
         
@@ -1153,13 +1061,30 @@ class DspFilterChannel(DspModuleChannel):
     
     def set_value(self, value: dict):
         self._verify_writeable()
+        
+        filter = Filter.fromJSON(value)
 
         regen_filter = False
-        for key in self.__filter.filter_fields:
+        for key in filter.filter_fields:
             if key.value in value:
-                schema_field = DspFilterChannelField.from_filter_field(key)
+                mapping = map_filter_field(self, filter, key)
+                schema_field = None
+                schema_value = None
+                
+                if mapping is None:
+                    continue
+                elif isinstance(mapping, DspFilterChannelField):
+                    schema_field = mapping.value
+                    schema_value = filter.get_field(key)
+                elif isinstance(mapping, tuple):
+                    schema_field = mapping[0]
+                    schema_value = mapping[1]
+                else:
+                    error(f"Invalid mapping value {mapping} for filter field {key} in channel {self.name}. Skipping.")
+                    continue
+                
                 if schema_field is not None:
-                    if self.set_param(schema_field, value[key.value], regen_filter=False):
+                    if self.set_param(schema_field, schema_value, regen_filter=False):
                         regen_filter = True
                 else:
                     warn(f"Unknown filter field {key} in value dict for channel {self.name}. Skipping.")
@@ -1185,6 +1110,159 @@ class DspFilterChannel(DspModuleChannel):
             return False
         
         return True
+
+
+
+def map_filter_field(ch: "DspFilterChannel", filter: Filter, filter_field: FilterFields):
+    value = FILTER_FIELD_MAPPING.get(filter_field.value, None)
+    if value is not None and isinstance(value, FilterFieldMapper):
+        return value(ch, filter)
+    else:
+        return value
+    
+def get_fields_for_filter_type(filter_type: DspFilterType, filter_subtype: DspFilterSubType = None) -> list[DspFilterChannelField] | None:
+    if filter_type == DspFilterType.PARAMETRIC:
+        return [
+            DspFilterChannelField.TYPE,
+            DspFilterChannelField.FREQUENCY1,
+            DspFilterChannelField.GAIN,
+            DspFilterChannelField.Q,
+            DspFilterChannelField.BOOST1,
+            DspFilterChannelField.FREQUENCY_LOCK,
+            DspFilterChannelField.FILTER_ENABLE,
+        ]
+    elif filter_type == DspFilterType.GENERAL:
+        return [
+            DspFilterChannelField.TYPE,
+            DspFilterChannelField.GENERAL_TYPE,
+            DspFilterChannelField.FREQUENCY1,
+            DspFilterChannelField.GAIN,
+            DspFilterChannelField.Q,
+            DspFilterChannelField.FILTER_ENABLE,
+        ]
+    elif filter_type == DspFilterType.SHELVING:
+        return [
+            DspFilterChannelField.TYPE,
+            DspFilterChannelField.SHELVING_TYPE,
+            DspFilterChannelField.FREQUENCY1,
+            DspFilterChannelField.GAIN,
+            DspFilterChannelField.SLOPE,
+            DspFilterChannelField.BOOST1,
+            DspFilterChannelField.FREQUENCY_LOCK,
+            DspFilterChannelField.FILTER_ENABLE,
+        ]
+    elif filter_type == DspFilterType.BUTTERWORTH_BESSEL:
+        return [
+            DspFilterChannelField.TYPE,
+            DspFilterChannelField.FREQUENCY1,
+            DspFilterChannelField.GAIN,
+            DspFilterChannelField.FILTER_ENABLE,
+        ]
+    elif filter_type == DspFilterType.PEAKING or \
+            filter_type == DspFilterType.ALL_PASS or \
+            filter_type == DspFilterType.NOTCH:
+        return [
+            DspFilterChannelField.TYPE,
+            DspFilterChannelField.FREQUENCY1,
+            DspFilterChannelField.GAIN,
+            DspFilterChannelField.Q,
+            DspFilterChannelField.FILTER_ENABLE,
+        ]
+    elif filter_type == DspFilterType.TONE_CONTROLS:
+        return [
+            DspFilterChannelField.TYPE,
+            DspFilterChannelField.FREQUENCY1,
+            DspFilterChannelField.FREQUENCY2,
+            DspFilterChannelField.BOOST1,
+            DspFilterChannelField.BOOST2,
+            DspFilterChannelField.FILTER_ENABLE,
+        ]
+    elif filter_type == DspFilterType.FIRST_ORDER_FILTERS:
+        return [
+            DspFilterChannelField.TYPE,
+            DspFilterChannelField.FREQUENCY1,
+            DspFilterChannelField.FREQUENCY2,
+            DspFilterChannelField.BOOST1,
+            DspFilterChannelField.BOOST2,
+            DspFilterChannelField.ACTIVE1,
+            DspFilterChannelField.ACTIVE2,
+            DspFilterChannelField.LOW_PASS1,
+            DspFilterChannelField.LOW_PASS2,
+            DspFilterChannelField.ALL_PASS1,
+            DspFilterChannelField.ALL_PASS2,
+            DspFilterChannelField.FILTER_ENABLE,
+        ]
+    elif filter_type == DspFilterType.CHEBYSHEV:
+        return [
+            DspFilterChannelField.TYPE,
+            DspFilterChannelField.CHEBYSHEV_TYPE,
+            DspFilterChannelField.FREQUENCY1,
+            DspFilterChannelField.GAIN,
+            DspFilterChannelField.RIPPLE,
+            DspFilterChannelField.FILTER_ENABLE,
+        ] 
+    else:
+        raise ValueError(f"Unsupported filter type {filter_type} for getting channel fields")
+
+@runtime_checkable
+class FilterFieldMapper(Protocol):
+    def __call__(self, ch: DspFilterChannel, filter: Filter, field: FilterFields) -> tuple[DspFilterChannelField, int | float | bool | str] | None: ...
+    
+def map_filter_type(ch: DspFilterChannel, filter: Filter):
+    if filter.type == FilterType.PARAMETRIC_EQ.value:
+        return (DspFilterChannelField.TYPE, DspFilterType.PARAMETRIC.value)
+    elif filter.type == FilterType.HIGH_PASS.value:
+        return (DspFilterChannelField.TYPE, DspFilterType.GENERAL.value)
+    elif filter.type == FilterType.LOW_PASS.value:
+        return (DspFilterChannelField.TYPE, DspFilterType.GENERAL.value)
+    elif filter.type == FilterType.BAND_PASS.value:
+        return (DspFilterChannelField.TYPE, DspFilterType.GENERAL.value)
+    elif filter.type == FilterType.NOTCH.value:
+        return (DspFilterChannelField.TYPE, DspFilterType.NOTCH.value)
+    elif filter.type == FilterType.ALL_PASS.value:
+        return (DspFilterChannelField.TYPE, DspFilterType.ALL_PASS.value)
+    elif filter.type == FilterType.PEAKING_EQ:
+        return (DspFilterChannelField.TYPE, DspFilterType.PEAKING.value)
+    elif filter.type == FilterType.LOW_SHELF.value:
+        return (DspFilterChannelField.TYPE, DspFilterType.SHELVING.value)
+    elif filter.type == FilterType.HIGH_SHELF.value:
+        return (DspFilterChannelField.TYPE, DspFilterType.SHELVING.value)
+    elif filter.type == FilterType.VOLUME.value:
+        return (DspFilterChannelField.TYPE, DspFilterType.IIR_COEFFICIENT.value)
+    elif filter.type == FilterType.GENERIC_BIQUAD.value:
+        return (DspFilterChannelField.TYPE, DspFilterType.IIR_COEFFICIENT.value)
+    else:
+        error(f"Unsupported filter type {filter.type} for mapping to channel field")
+        return None
+    
+def map_filter_subtype(ch: DspFilterChannel, filter: Filter):
+    if filter.type == FilterType.HIGH_PASS.value:
+        return (DspFilterChannelField.GENERAL_TYPE, DspGeneralFilterType.HIGH_PASS.value)
+    elif filter.type == FilterType.LOW_PASS.value:
+        return (DspFilterChannelField.GENERAL_TYPE, DspGeneralFilterType.LOW_PASS.value)
+    elif filter.type == FilterType.BAND_PASS.value:
+        return (DspFilterChannelField.GENERAL_TYPE, DspGeneralFilterType.BAND_PASS.value)
+    elif filter.type == FilterType.BAND_STOP.value:
+        return (DspFilterChannelField.GENERAL_TYPE, DspGeneralFilterType.BAND_STOP.value)
+    elif filter.type == FilterType.HIGH_SHELF.value:
+        return (DspFilterChannelField.SHELVING_TYPE, DspShelvingFilterType.HIGH_SHELF.value)
+    elif filter.type == FilterType.LOW_SHELF.value:
+        return (DspFilterChannelField.SHELVING_TYPE, DspShelvingFilterType.LOW_SHELF.value)
+    else:
+        error(f"Unsupported filter subtype {filter.type} for mapping to channel field")
+        return None
+    
+    
+FILTER_FIELD_MAPPING: dict[str, DspFilterChannelField | FilterFieldMapper] = {
+    FilterFields.TYPE.value: map_filter_type,
+    FilterFields.SUBTYPE.value: map_filter_subtype,
+    FilterFields.F1.value: DspFilterChannelField.FREQUENCY1,
+    FilterFields.GAIN.value: DspFilterChannelField.GAIN,
+    FilterFields.Q.value: DspFilterChannelField.Q,
+    FilterFields.SLOPE.value: DspFilterChannelField.SLOPE,
+    FilterFields.DB.value: DspFilterChannelField.BOOST1,
+    FilterFields.ENABLED.value: DspFilterChannelField.FILTER_ENABLE,
+}
 
 
 class DspMonoChannel(DspModuleChannel):

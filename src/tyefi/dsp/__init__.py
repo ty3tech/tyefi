@@ -68,6 +68,10 @@ class DspFirstOrderFilterType(DspFilterSubType):
     LOWPASS = 0,
     HIGHPASS = 1,
     ALLPASS = 2
+    
+class DspChebyshevType(DspFilterSubType):
+    LOWPASS = 0,
+    HIGHPASS = 1
 
 
 class DspFilterType(Enum):

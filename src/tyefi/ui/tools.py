@@ -8,22 +8,6 @@ import subprocess
 from queue import Queue
 
 
-def safe_while(timeout: float, condition: Callable[[], bool], body: Callable[[], None]=None, on_timeout: Callable[[], None]=None, wait_interval: float=0.1):
-    start_time = time.time()
-    
-    while condition():
-        if time.time() - start_time > timeout:
-            if on_timeout is not None:
-                on_timeout()
-            return False
-
-        if body is not None:
-            body()
-            
-        if wait_interval > 0:
-            time.sleep(wait_interval)
-
-    return True
 
 
 class ToolsScene(TyefiScene):

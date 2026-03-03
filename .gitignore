@@ -6,9 +6,10 @@ __pycache__/
 __bak
 __build
 bin/beget
+bin/cache
 carplay.appimage
 build_time
-
+.logs
 # C extensions
 *.so
 

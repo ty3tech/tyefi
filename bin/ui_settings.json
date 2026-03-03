@@ -5,7 +5,7 @@
     "default_scene": "home",
     "max_log_entries": 1000,
     "color_theme": "darkly",
-    "show_eq_response": false,
+    "show_eq_response": true,
     "auto_save_profiles": true,
     "hide_disabled_eq": true
 }
