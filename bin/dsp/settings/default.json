@@ -1,41 +1,8 @@
 {
     "name": "default",
     "description": "Default DSP Profile",
-    "checksum": "8258D92D6C08784C024C86A86850B5CF",
+    "checksum": "2B56B105F031AE1EE25E4FC5C41E75A1",
     "params": {
-        "tyefi.IC 1.master_eq.master_eq.ALG0.Channel0": {
-            "fs": 48000,
-            "type": "ParametricEq",
-            "biquad": {
-                "a0": 1.2197748616535846,
-                "a1": -1.7398512879313393,
-                "a2": 0.7802251383464154,
-                "b0": 1.276680158209245,
-                "b1": -1.7398512879313393,
-                "b2": 0.7233198417907549
-            },
-            "is_enabled": true,
-            "f": 3940.0,
-            "db": 2.0,
-            "q": 1.0
-        },
-        "tyefi.IC 1.master_eq.master_eq.ALG0.Channel1": {
-            "fs": 48000,
-            "type": "ParametricEq",
-            "biquad": {
-                "a0": 1.4694446060134547,
-                "a1": 0.2090569265353071,
-                "a2": 0.5305553939865453,
-                "b0": 1.5267255112196108,
-                "b1": 0.2090569265353071,
-                "b2": 0.47327448878038925
-            },
-            "is_enabled": true,
-            "f": 12800.0,
-            "db": 1.0,
-            "q": 1.0
-        },
-        "tyefi.IC 1.speaker1_delay.ALG0.delay": 51,
-        "tyefi.IC 1.speaker2_delay.ALG0.delay": 90
+        
     }
 }

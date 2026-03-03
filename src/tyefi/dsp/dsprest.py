@@ -768,14 +768,10 @@ class DspRest:
                 raise ValueError(f"invalid volume format: {return_format}")
             
         try:
-            vol_param = self.schema.find_module_param("master_level", "target")
-            if vol_param is None:
-                error("Volume parameter not found in DSP schema.")
-                return None
-
-            # TODO: need to figure out how to dynamically determine the address, 0x008D is hardcoded for now
-            # because you can see it in sigma studio
-            vol_addr = ENV.get_int("VOLUME_REG_ADDR")
+            vol_mod_name = ENV.get_str("VOLUME_MODULE_NAME", "ReadBackVolStepWrite")
+            vol_param = self.schema.find_module_param(vol_mod_name, "Value")
+            
+            vol_addr = vol_param.address
             return self.read_memory(vol_addr, 1, MemoryFormat.HEX, response_value_handler=__parse_value)
         except Exception as ex:
             error(f"Failed to get volume", ex)

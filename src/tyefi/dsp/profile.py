@@ -6,7 +6,7 @@ import json
 class DspProfile:
     def __init__(self, schemas: DspSchemas, checksum: str, event_mgr: TyefiEventManager, 
                 auto_save: TyefiSetting, name: str=None, description: str=None, file_path: PathType=None, 
-                log: LogWriter = None, log_level=DEF_LOG_LEVEL):
+                log: LogWriter = None, log_level=DEF_LOG_LEVEL, auto_migrate=True):
         self.__schemas = schemas
         self.__name = name
         self.__auto_save = auto_save
@@ -23,9 +23,12 @@ class DspProfile:
             self.load_from_file(self.__file_path)
             
             if self.checksum != checksum:
-                self.__checksum = checksum
-                self.__params = {}
-                raise ValueError(f"DspProfile: Checksum mismatch when loading profile from {self.__file_path}. DSP checksum: {checksum}, Profile checksum: {self.checksum}. refusing to apply profile as it may have unexpected consequences.")
+                # TODO: attempt to merge the existing profile into the new schema
+                # keep any params that exist in the new schema and discard any params that don't exist in the new schema
+                if auto_migrate:
+                    self.migrate_to_schema(schemas, checksum, remove_missing_params=True)
+                else:
+                    raise ValueError(f"DspProfile: Checksum mismatch when loading profile from {self.__file_path}. DSP checksum: {checksum}, Profile checksum: {self.checksum}. refusing to apply profile as it may have unexpected consequences.")
         elif self.__file_path is not None:
             self.__checksum = checksum
             self.save_to_file(self.__file_path)
@@ -69,6 +72,43 @@ class DspProfile:
     @property
     def log(self):
         return self.__log
+    
+    def migrate_to_schema(self, new_schemas: DspSchemas, new_checksum: str, new_file_path: PathType=None, remove_missing_params=True):
+        for key in list(self.__params.keys()):
+            node = new_schemas.orig.find_node(key)
+            # TODO: type check the node? might need to track node type on the way in,
+            # right now we only have params and filter channels, so we can just
+            # check if the param is a dictionary (filter channel) or not (param), 
+            # but if we add more node types in the future this might get more complicated
+            if node is None:
+                if remove_missing_params:
+                    del self.__params[key]
+                    self.log.warn(f"DspProfile: migrate_to_schema: Removing param {key} from profile because it does not exist in the new schema.")
+                else:
+                    self.log.error(f"DspProfile: migrate_to_schema: Param {key} does not exist in the new schema, but remove_missing_params is False so keeping it in the profile. This may cause issues when applying the profile to the DSP.")
+            else:
+                if isinstance(node, DspFilterChannel):
+                    if not isinstance(self.__params[key], dict):
+                        if remove_missing_params:
+                            self.log.warn(f"DspProfile: migrate_to_schema: Removing param {key} from profile because it is a filter channel in the new schema, but the value in the profile is not a dictionary. This may cause issues when applying the profile to the DSP.")
+                            del self.__params[key]
+                        else:
+                            self.log.error(f"DspProfile: migrate_to_schema: Param {key} is a filter channel in the new schema, but the value in the profile is not a dictionary. This may cause issues when applying the profile to the DSP.")
+                    else:
+                        self.log.info(f"DspProfile: migrate_to_schema: Keeping param {key} in profile because it exists in the new schema.")
+                elif isinstance(node, DspModuleParam):
+                    if isinstance(self.__params[key], dict):
+                        if remove_missing_params:
+                            self.log.warn(f"DspProfile: migrate_to_schema: Removing param {key} from profile because it is a module param in the new schema, but the value in the profile is a dictionary. This may cause issues when applying the profile to the DSP.")
+                            del self.__params[key]
+                        else:
+                            self.log.error(f"DspProfile: migrate_to_schema: Param {key} is a module param in the new schema, but the value in the profile is a dictionary. This may cause issues when applying the profile to the DSP.")
+                    else:
+                        self.log.info(f"DspProfile: migrate_to_schema: Keeping param {key} in profile because it exists in the new schema.")
+        
+        self.__schemas = new_schemas
+        self.__checksum = new_checksum
+        self.save_to_file(new_file_path)
     
     def load_from_file(self, file_path: PathType=None):
         if file_path is None:

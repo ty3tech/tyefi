@@ -757,9 +757,10 @@ class TyefiUI(TyefiEngine):
                                         file_path=TYEFI_DSP_SETTINGS_DIR["default.json"])
         except Exception as ex:
             self.log.error(f"Failed to load default DSP profile:\n{ex}", ex)
-            self.__dsp_profile = DspProfile(self.dsprest.schemas, checksum, self.__event_mgr, 
-                                        self.__settings.get_setting(TyefiUISettings.AUTO_SAVE_PROFILES),
-                                        name="default", description="Default DSP Profile")
+            self.__dsp_profile = None
+            # self.__dsp_profile = DspProfile(self.dsprest.schemas, checksum, self.__event_mgr, 
+            #                             self.__settings.get_setting(TyefiUISettings.AUTO_SAVE_PROFILES),
+            #                             name="default", description="Default DSP Profile")
             self.show_message("Error", f"Failed to load default DSP profile:\n{ex}", type=TyefiMessageType.ERROR)
             
         if self.dsp_profile is not None:
