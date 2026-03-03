@@ -1265,10 +1265,12 @@ FILTER_FIELD_MAPPING: dict[str, DspFilterChannelField | FilterFieldMapper] = {
 }
 
 
-class DspMonoChannel(DspModuleChannel):
-    def __init__(self, parent: "DspModuleAlgo", index: int, fields: list[str], name: str = None, ch_str: str = None):
+class DspMuxChannel(DspModuleChannel):
+    def __init__(self, parent: "DspModuleAlgo", mux_type: DspMuxType, ch_count: int, index: int, fields: list[str], name: str = None, ch_str: str = None):
         super().__init__(parent, index, name, ch_str)
         self.__selected_index = -1
+        self.__mux_type = mux_type
+        self.__ch_count = ch_count
         
         for ifield, field_str in enumerate(fields):
             field = self.parse_field(ifield, field_str)
@@ -1283,6 +1285,14 @@ class DspMonoChannel(DspModuleChannel):
     @property
     def selected_index(self):
         return self.__selected_index
+    
+    @property
+    def mux_type(self):
+        return self.__mux_type
+
+    @property
+    def ch_count(self):
+        return self.__ch_count
 
     def apply_params(self, params: list[DspModuleParam]):
         self._verify_writeable()
@@ -1291,25 +1301,31 @@ class DspMonoChannel(DspModuleChannel):
         param_count = len(params)
         
         if param_count != 1:
-            raise ValueError(f"Mono channel {self.name} expects exactly 1 parameter, got {param_count}.")
+            raise ValueError(f"{self.mux_type.value} channel {self.name} expects exactly 1 parameter, got {param_count}.")
 
         self.__selected_index = params[0].get_int()
     
     def __repr__(self):
-        return f"DspMonoChannel(name={self.name}, selected_index={self.selected_index}, fields={self.fields})"
+        return f"DspMuxChannel(name={self.name}, mux_type={self.mux_type.value}, ch_count={self.ch_count}, selected_index={self.selected_index}, fields={self.fields})"
 
     def __eq__(self, other):
         if not super().__eq__(other):
             return False
 
-        if not isinstance(other, DspMonoChannel):
+        if not isinstance(other, DspMuxChannel):
+            return False
+        
+        if self.mux_type != other.mux_type:
+            return False
+        
+        if self.ch_count != other.ch_count:
             return False
         
         if self.selected_index != other.selected_index:
             return False
         
         return True
-
+    
 
 class DspSignalMixerChannel(DspModuleChannel):
     def __init__(self, parent: "DspModuleAlgo", index: int, name: str = None, ch_str: str = None):
@@ -1562,7 +1578,11 @@ class DspModuleAlgo(DspSchemaNode):
             cnt_end = description.find(")", cnt_start)
             # self.__field_count = int(cnt_str)
             self.__description = self.__description[:cnt_end + 1].strip()
-            self.__algo_type = DspAlgoType(self.__description[:cnt_start].strip())
+            try:
+                self.__algo_type = DspAlgoType(self.__description[:cnt_start].strip())
+            except Exception as ex:
+                self.__algo_type = DspAlgoType.UNKNOWN
+                error(f"Failed to parse algorithm type from description: {self.__description}. Defaulting to UNKNOWN. Exception: {ex}", ex)
         else:
             try:
                 self.__algo_type = DspAlgoType(description)
@@ -1581,7 +1601,11 @@ class DspModuleAlgo(DspSchemaNode):
         
         if self.algo_type == DspAlgoType.MONO:
             # only one channel on mono algo even though there are 'n' fields, 1 for each selectable options
-            ch = DspMonoChannel(self, 0, channel_strs)
+            ch = DspMuxChannel(self, DspMuxType.MONO, 1, 0, channel_strs)
+            self.__channels.append(ch)
+            self.__field_count = 1
+        elif self.algo_type == DspAlgoType.STEREO:
+            ch = DspMuxChannel(self, DspMuxType.STEREO, 2, 0, channel_strs)
             self.__channels.append(ch)
             self.__field_count = 1
         elif self.algo_type == DspAlgoType.SIGNAL_MIXER_C:

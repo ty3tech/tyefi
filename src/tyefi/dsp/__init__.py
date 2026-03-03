@@ -11,6 +11,7 @@ class DspAlgoType(Enum):
     GROWABLE_DELAY = "Growable Delay"
     MULTI_CHANNEL_SINGLE_PRECISION = "Multi-Channel - Single Precision"
     MONO = "Mono"
+    STEREO = "Stereo"
     INVERT = "Invert"
     SIGNAL_MIXER_C = "Signal MixerC"
     DC_INPUT = "DC-Input"
@@ -30,6 +31,11 @@ class DspAlgoType(Enum):
     SIN_TONE_INITIAL_PHASE = "Sin Tone with Initial Phase"
     SW_INTERFACE_INPUT = "SW Interface Input"
     DATA_REGISTER_READBACK = "Data/Register Readback"
+
+class DspMuxType(Enum):
+    MONO = "Mono"
+    STEREO = "Stereo"
+    MULTI_CHANNEL = "MultiChannel"
 
 class DspParamType(Enum):
     FIXED_POINT = "FixedPoint"

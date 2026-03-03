@@ -5,6 +5,7 @@ from tyefi.ui.home import HomeScene
 from tyefi.ui.channels import ChannelsScene
 from tyefi.ui.eq import EqScene
 from tyefi.ui.delay import DelayScene
+from tyefi.ui.fx import FxScene
 from tyefi.ui.logs import LogsScene
 from tyefi.ui.settings import SettingsScene
 from tyefi.ui.dsp import DspScene
@@ -23,6 +24,7 @@ def main():
     eq_spdif1 = EqScene(ui, "mid", "spdif_eq.spdif1_eq", parent_scene=main_scene)
     eq_spdif2 = EqScene(ui, "low", "spdif_eq.spdif2_eq", parent_scene=main_scene)
     delay = DelayScene(ui, parent_scene=main_scene)
+    fx = FxScene(ui, parent_scene=main_scene)
     
     
     # EQ_TARGET_MASTER = "master_eq.master_eq"
@@ -46,6 +48,7 @@ def main():
     main_scene.add_tab(eq_spdif1)
     main_scene.add_tab(eq_spdif2)
     main_scene.add_tab(delay)
+    main_scene.add_tab(fx)
     ui.run()
     
     info("Main thread exiting, UI and service shutting down...")
