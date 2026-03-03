@@ -34,6 +34,8 @@
             "f": 12800.0,
             "db": 1.0,
             "q": 1.0
-        }
+        },
+        "tyefi.IC 1.speaker1_delay.ALG0.delay": 51,
+        "tyefi.IC 1.speaker2_delay.ALG0.delay": 90
     }
 }

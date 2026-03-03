@@ -151,7 +151,7 @@ class MixerControlParams(Params):
                 param_type: MixerParamType = MixerParamType.GENERIC, size: int = None, curve: MixerCurve = MixerCurve.LIN, on_change: callable = None, 
                 bootstyle: str = DEFAULT, get_param_value: callable = None, value=None, unit: MixerUnit = MixerUnit.NONE, frame_params: dict = None, 
                 auto_pack=False, pack_params: dict = None, use_dsp_param_value = True, sync_dsp_param = False, ctrl_index: int = -1, log: LogWriter = None, label: str=None, 
-                show_field_label=True, is_visible: bool | Callable[["MixerControl"], bool]=True, require_transaction=False,
+                show_field_label=True, is_visible: bool | Callable[["MixerControl"], bool]=True, require_transaction=False, update_dsp=True,
                 refresh_channel=False, **kwargs):
         self.ctrl_type = ctrl_type
         self.dsp_param = dsp_param
@@ -180,6 +180,7 @@ class MixerControlParams(Params):
         self.is_visible = is_visible
         self.refresh_channel = refresh_channel
         self.require_transaction = require_transaction
+        self.update_dsp = update_dsp
         self.kwargs = kwargs
 
         if kwargs is not None and len(kwargs) > 0:
@@ -219,6 +220,7 @@ class MixerControl(tk.Frame):
         self.__refresh_channel = params.refresh_channel
         self.__sync_dsp_param = params.sync_dsp_param
         self.__require_transaction = params.require_transaction
+        self.__update_dsp = params.update_dsp
         if isinstance(params.is_visible, bool):
             self.__is_visible = params.is_visible
             self.__is_visible_callback = None
@@ -506,11 +508,18 @@ class MixerControl(tk.Frame):
             return f"{self.value:.0f} Hz"
         elif self.unit == MixerUnit.KILOHERTZ:
             return f"{self.value:.0f} kHz"
-        elif self.unit == MixerUnit.NONE:
+        
+        if isinstance(self.value, str):
+            return self.value
+        elif isinstance(self.value, float):
             return f"{self.value:.2f}"
+        elif isinstance(self.value, int):
+            return f"{self.value}"
+        elif isinstance(self.value, bool):
+            return "On" if self.value else "Off"
         else:
-            self.log.warn(f"{self.__class__.__name__}[{self.name}]: Unsupported unit {self.unit} for value text formatting.")
-            return f"{self.value:.2f}"
+            self.log.warn(f"{self.__class__.__name__}[{self.name}]: Unsupported value type {type(self.value)} for value text formatting.")
+            return str(self.value)
     
     @property
     def value_text_var(self):
@@ -551,6 +560,10 @@ class MixerControl(tk.Frame):
     @property
     def require_transaction(self):
         return self.__require_transaction
+    
+    @property
+    def update_dsp(self):
+        return self.__update_dsp
     
     def refresh(self):
         # re-evaluate visibility
@@ -613,7 +626,7 @@ class MixerControl(tk.Frame):
         if self.on_change_handler is not None and self.on_change_handler != self.__on_value_changed:
             result = self.on_change_handler(self)
             
-        if not result:
+        if not result and self.update_dsp:
             try:
                 # if self.on_change_handler and self.on_change_handler != self.__on_value_changed:
                 #     self.log.info(f"MixerControl [{self.name}] update not handled by on_change_handler, writing to DSP.")

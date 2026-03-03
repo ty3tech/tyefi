@@ -589,6 +589,53 @@ class DspModuleChannel(DspSchemaNode):
 
         return fields
 
+    def get_field(self, field_name: str):
+        return self.fields.get(field_name)
+
+    def get_field_float(self, field_name: str, default_value: float = None):
+        try:
+            field = self.get_field(field_name)
+            if field is None:
+                error(f"field {field_name} not found in channel {self.full_name}")
+                return default_value
+            return field.get_float(default_value)
+        except Exception as ex:
+            error(ex)
+            return default_value
+    
+    def get_field_int(self, field_name: str, default_value: int = None):
+        try:
+            field = self.get_field(field_name)
+            if field is None:
+                error(f"Field {field_name} not found in channel {self.full_name}")
+                return default_value
+            return field.get_int(default_value)
+        except Exception as ex:
+            error(ex)
+            return default_value
+    
+    def get_field_bool(self, field_name: str, default_value: bool = None):
+        try:
+            field = self.get_field(field_name)
+            if field is None:
+                error(f"Field {field_name} not found in channel {self.full_name}")
+                return None
+            return field.get_bool(default_value)
+        except Exception as ex:
+            error(ex)
+            return default_value
+    
+    def get_field_str(self, field_name: str, default_value: str = None):
+        try:
+            field = self.get_field(field_name)
+            if field is None:
+                error(f"Field {field_name} not found in channel {self.full_name}")
+                return None
+            return field.get_str(default_value)
+        except Exception as ex:
+            error(ex)
+            return default_value
+
     def apply_params(self, params: list[DspModuleParam]):
         self._verify_writeable()
         param_count = len(params)
@@ -808,6 +855,15 @@ class DspFilterChannel(DspModuleChannel):
         else:
             return None
         
+    def set_field(self, field_name: str | DspFilterChannelField | DspModuleField, value: float | int | bool):
+        self._verify_writeable()
+        if isinstance(field_name, DspModuleField):
+            field_name = field_name.name
+        elif isinstance(field_name, DspFilterChannelField):
+            field_name = field_name.value
+            
+        return super().set_field(field_name, value)
+        
     def get_type_options(self):
         return list(map(lambda t: t.name, DspFilterType.get_valid_options()))
         
@@ -830,62 +886,6 @@ class DspFilterChannel(DspModuleChannel):
         if field.name == DspFilterChannelField.GENERAL_TYPE.value:
             self.__gen_type = DspGeneralFilterType(field.value)
         return super()._apply_field(field)
-    
-    def get_field(self, field_name: str):
-        return self.fields.get(field_name)
-
-    def get_field_float(self, field_name: str, default_value: float = None):
-        try:
-            field = self.get_field(field_name)
-            if field is None:
-                error(f"field {field_name} not found in channel {self.full_name}")
-                return default_value
-            return field.get_float(default_value)
-        except Exception as ex:
-            error(ex)
-            return default_value
-    
-    def get_field_int(self, field_name: str, default_value: int = None):
-        try:
-            field = self.get_field(field_name)
-            if field is None:
-                error(f"Field {field_name} not found in channel {self.full_name}")
-                return default_value
-            return field.get_int(default_value)
-        except Exception as ex:
-            error(ex)
-            return default_value
-    
-    def get_field_bool(self, field_name: str, default_value: bool = None):
-        try:
-            field = self.get_field(field_name)
-            if field is None:
-                error(f"Field {field_name} not found in channel {self.full_name}")
-                return None
-            return field.get_bool(default_value)
-        except Exception as ex:
-            error(ex)
-            return default_value
-    
-    def get_field_str(self, field_name: str, default_value: str = None):
-        try:
-            field = self.get_field(field_name)
-            if field is None:
-                error(f"Field {field_name} not found in channel {self.full_name}")
-                return None
-            return field.get_str(default_value)
-        except Exception as ex:
-            error(ex)
-            return default_value
-        
-    def set_field(self, field_name: str | DspFilterChannelField | DspModuleField, value: float | int | bool):
-        self._verify_writeable()
-        if isinstance(field_name, DspModuleField):
-            field_name = field_name.name
-        elif isinstance(field_name, DspFilterChannelField):
-            field_name = field_name.value
-            
-        return super().set_field(field_name, value)
         
     def update_biquad(self):
         self._verify_writeable()
@@ -1643,6 +1643,12 @@ class DspModuleAlgo(DspSchemaNode):
         return self.__channels
     
     @property
+    def channel(self):
+        if len(self.__channels) != 1:
+            raise ValueError(f"Algorithm {self.name} has {len(self.__channels)} channels, expected exactly 1.")
+        return self.__channels[0]
+    
+    @property
     def params(self):
         return self.__params
     
@@ -1751,7 +1757,7 @@ class DspModuleAlgo(DspSchemaNode):
 class DspModule(DspSchemaNode):
     def __init__(self, parent: "DspIC", cell_name: str):
         super().__init__(parent, cell_name)
-        self.__algos: dict[str, DspModuleAlgo] = {}
+        self.__algos: list[DspModuleAlgo] = []
         
     @property
     def parent(self) -> "DspIC":
@@ -1759,11 +1765,17 @@ class DspModule(DspSchemaNode):
     
     @property
     def child_nodes(self) -> list[DspModuleAlgo]:
-        return list(self.algos.values())
+        return self.algos
     
     @property
     def algos(self):
         return self.__algos
+    
+    @property
+    def algo(self):
+        if len(self.__algos) != 1:
+            raise ValueError(f"Module {self.name} has {len(self.__algos)} algorithms, expected exactly 1.")
+        return self.__algos[0]
     
     @property
     def algo_count(self):
@@ -1772,15 +1784,13 @@ class DspModule(DspSchemaNode):
     def add_algo(self, algo: DspModuleAlgo):
         self._verify_writeable()
 
-        if algo.name in self.__algos:
-            existing = self.__algos[algo.name]
-
-            if existing != algo:
-                error(ValueError(f"Channel {algo.name} in module {self.name} has different type or address than existing channel. Existing: {existing}, New: {algo}."))
-            else:
-                warn(f"Channel {algo.name} in module {self.name} already exists with the same type and address. Ignoring new channel.")
-        else:
-            self.__algos[algo.name] = algo
+        for existing in self.__algos:
+            if existing.name == algo.name:
+                error(ValueError(f"Algorithm {algo.name} already exists in module {self.name}."))
+                return False
+            
+        self.__algos.append(algo)
+        return True
 
     def __eq__(self, other):
         if not super().__eq__(other):
@@ -1792,11 +1802,8 @@ class DspModule(DspSchemaNode):
         if len(self.algos) != len(other.algos):
             return False
         
-        for key in self.algos:
-            if key not in other.algos:
-                return False
-            
-            if self.algos[key] != other.algos[key]:
+        for ich in range(len(self.algos)):
+            if self.algos[ich] != other.algos[ich]:
                 return False
         
         return True
@@ -2038,8 +2045,7 @@ class DspSchema(DspSchemaNode):
         
         module = self.find_module(mod_name)
         if module:
-            for _, key in enumerate(module.algos):
-                algo = module.algos.get(key)
+            for algo in module.algos:
                 params = algo.params.get(param_name)
                 if params is not None:
                     if isinstance(params, list):
@@ -2076,12 +2082,12 @@ class DspSchema(DspSchemaNode):
                 if cell_name and module.name.lower().find(cell_name) < 0:
                     continue
                 if algo_name or detailed_name or description:
-                    for ch in module.algos.values():
-                        if algo_name and ch.name.lower().find(algo_name) < 0:
+                    for algo in module.algos:
+                        if algo_name and algo.name.lower().find(algo_name) < 0:
                             continue
-                        if detailed_name and ch.detailed_name.lower().find(detailed_name) < 0:
+                        if detailed_name and algo.detailed_name.lower().find(detailed_name) < 0:
                             continue
-                        if description and ch.description.lower().find(description) < 0:
+                        if description and algo.description.lower().find(description) < 0:
                             continue
                 results.append(module)
         

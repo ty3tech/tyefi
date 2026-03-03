@@ -23,12 +23,12 @@ class DelayScene(TyefiScene):
         
         sr = self.ui.dspschema.sample_rate
         
-        spk1 = self.ui.dspschema.find_module_param("speaker1_delay", "delay")
-        max = spk1.field.value
-        ms_max = (max / sr) * 1000
+        spk1 = self.ui.dspschema.find_module("speaker1_delay").algo.channel
+        max_samples = spk1.get_field_float("DelaySamples.max")
+        ms_max = (max_samples / sr) * 1000
         
         self.__mixer.create_channel(MixerChannelParams("SPK1", header_bg="#2f5024", body_bg="#406c31"), [
-                                        MixerSpinboxParams(min_value=0, max_value=ms_max, step=10, base_params=
+                                        MixerSpinboxParams(min_value=0, max_value=max_samples, step=10, base_params=
                                             MixerControlParams(
                                                 name="spk1_delay_samples", 
                                                 pack_params={ "padx": padx },
@@ -43,6 +43,7 @@ class DelayScene(TyefiScene):
                                                 pack_params={ "padx": padx },
                                                 dsp_param=DspParamRef("speaker1_delay", "delay"),
                                                 use_dsp_param_value=True,
+                                                update_dsp=False,
                                                 param_type=MixerParamType.DELAY),
                                             trigger_ctrl="spk1_delay_samples",
                                             command=lambda ctrl: f"{(ctrl.get_dsp_param_value(use_dsp_param_value=True) / sr) * 1000:.2f} ms"
@@ -50,7 +51,7 @@ class DelayScene(TyefiScene):
                                         suppress_refresh=True)
         
         self.__mixer.create_channel(MixerChannelParams("SPK2", header_bg="#2f5024", body_bg="#406c31"), [
-                                        MixerSpinboxParams(min_value=0, max_value=ms_max, step=10, base_params=
+                                        MixerSpinboxParams(min_value=0, max_value=max_samples, step=10, base_params=
                                             MixerControlParams(
                                                 name="spk2_delay_samples", 
                                                 pack_params={ "padx": padx },
@@ -65,6 +66,7 @@ class DelayScene(TyefiScene):
                                                 pack_params={ "padx": padx },
                                                 dsp_param=DspParamRef("speaker2_delay", "delay"),
                                                 use_dsp_param_value=True,
+                                                update_dsp=False,
                                                 param_type=MixerParamType.DELAY),
                                             trigger_ctrl="spk2_delay_samples",
                                             command=lambda ctrl: f"{(ctrl.get_dsp_param_value(use_dsp_param_value=True) / sr) * 1000:.2f} ms"
@@ -72,7 +74,7 @@ class DelayScene(TyefiScene):
                                         suppress_refresh=True)
         
         self.__mixer.create_channel(MixerChannelParams("SPK3", header_bg="#661f1f", body_bg="#883232"), [
-                                        MixerSpinboxParams(min_value=0, max_value=ms_max, step=10, base_params=
+                                        MixerSpinboxParams(min_value=0, max_value=max_samples, step=10, base_params=
                                             MixerControlParams(
                                                 name="spk3_delay_samples", 
                                                 pack_params={ "padx": padx },
@@ -87,6 +89,7 @@ class DelayScene(TyefiScene):
                                                 pack_params={ "padx": padx },
                                                 dsp_param=DspParamRef("speaker3_delay", "delay"),
                                                 use_dsp_param_value=True,
+                                                update_dsp=False,
                                                 param_type=MixerParamType.DELAY),
                                             trigger_ctrl="spk3_delay_samples",
                                             command=lambda ctrl: f"{(ctrl.get_dsp_param_value(use_dsp_param_value=True) / sr) * 1000:.2f} ms"
@@ -94,7 +97,7 @@ class DelayScene(TyefiScene):
                                         suppress_refresh=True)
 
         self.__mixer.create_channel(MixerChannelParams("SPK4", header_bg="#661f1f", body_bg="#883232"), [
-                                        MixerSpinboxParams(min_value=0, max_value=ms_max, step=10, base_params=
+                                        MixerSpinboxParams(min_value=0, max_value=max_samples, step=10, base_params=
                                             MixerControlParams(
                                                 name="spk4_delay_samples", 
                                                 pack_params={ "padx": padx },
@@ -109,6 +112,7 @@ class DelayScene(TyefiScene):
                                                 pack_params={ "padx": padx },
                                                 dsp_param=DspParamRef("speaker4_delay", "delay"),
                                                 use_dsp_param_value=True,
+                                                update_dsp=False,
                                                 param_type=MixerParamType.DELAY),
                                             trigger_ctrl="spk4_delay_samples",
                                             command=lambda ctrl: f"{(ctrl.get_dsp_param_value(use_dsp_param_value=True) / sr) * 1000:.2f} ms"
@@ -116,7 +120,7 @@ class DelayScene(TyefiScene):
                                         suppress_refresh=True)
         
         self.__mixer.create_channel(MixerChannelParams("MID", header_bg="#60430f", body_bg="#926617"), [
-                                        MixerSpinboxParams(min_value=0, max_value=ms_max, step=10, base_params=
+                                        MixerSpinboxParams(min_value=0, max_value=max_samples, step=10, base_params=
                                             MixerControlParams(
                                                 name="mid_delay_samples", 
                                                 pack_params={ "padx": padx },
@@ -131,6 +135,7 @@ class DelayScene(TyefiScene):
                                                 pack_params={ "padx": padx },
                                                 dsp_param=DspParamRef("spdif1_delay", "delay"),
                                                 use_dsp_param_value=True,
+                                                update_dsp=False,
                                                 param_type=MixerParamType.DELAY),
                                             trigger_ctrl="mid_delay_samples",
                                             command=lambda ctrl: f"{(ctrl.get_dsp_param_value(use_dsp_param_value=True) / sr) * 1000:.2f} ms"
@@ -138,7 +143,7 @@ class DelayScene(TyefiScene):
                                         suppress_refresh=True)
         
         self.__mixer.create_channel(MixerChannelParams("SUB", header_bg="#601792", body_bg="#7d1ebd"), [
-                                        MixerSpinboxParams(min_value=0, max_value=ms_max, step=10, base_params=
+                                        MixerSpinboxParams(min_value=0, max_value=max_samples, step=10, base_params=
                                             MixerControlParams(
                                                 name="sub_delay_samples", 
                                                 pack_params={ "padx": padx },
@@ -153,6 +158,7 @@ class DelayScene(TyefiScene):
                                                 pack_params={ "padx": padx },
                                                 dsp_param=DspParamRef("spdif2_delay", "delay"),
                                                 use_dsp_param_value=True,
+                                                update_dsp=False,
                                                 param_type=MixerParamType.DELAY),
                                             trigger_ctrl="sub_delay_samples",
                                             command=lambda ctrl: f"{(ctrl.get_dsp_param_value(use_dsp_param_value=True) / sr) * 1000:.2f} ms"

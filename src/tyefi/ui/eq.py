@@ -22,7 +22,7 @@ class EqScene(TyefiScene):
         if dsp_mod is None:
             raise ValueError(f"Invalid EQ target: {eq_target}")
         
-        self.__algo = dsp_mod.algos["ALG0"]
+        self.__algo = dsp_mod.algo
 
     def create_widgets(self):
         # self.__mixer = EqMixer(self, self.__algo.channels)
