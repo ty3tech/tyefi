@@ -996,6 +996,13 @@ class DspRest:
         elif dsp_profile != self.profile:
             info("DspRest updating internal profile reference to provided dsp_profile")
             self.__dsp_profile = dsp_profile
+        
+        if self.__dsp_profile is None:
+            error("No DSP profile provided or set on DspRest instance to apply")
+            return False
+        elif self.__dsp_profile.params is None or len(self.__dsp_profile.params) == 0:
+            info("DSP profile has no parameters to apply")
+            return True
             
         self.__applying_profile = True
         results = []

@@ -36,6 +36,10 @@ class DspMuxType(Enum):
     MONO = "Mono"
     STEREO = "Stereo"
     MULTI_CHANNEL = "MultiChannel"
+    
+class DspRegisterAccessType(Enum):
+    READ = "Read"
+    WRITE = "Write"
 
 class DspParamType(Enum):
     FIXED_POINT = "FixedPoint"
