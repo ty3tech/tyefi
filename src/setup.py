@@ -64,6 +64,7 @@ setup(name='tyefi',
         'bin/selfboot',
         'bin/tyefi',
         'bin/tyefi_ui',
+        'tyefi/tools/update_profile.py',
     ],
     
     keywords='audio raspberrypi dsp',

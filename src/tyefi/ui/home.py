@@ -5,6 +5,7 @@ from tkinter import Canvas
 import ttkbootstrap as ttk
 from ttkbootstrap.toast import ToastNotification
 from tyefi.dsp.schema import *
+from tyefi.ui.widgets import *
 
 
 # speakers
@@ -65,9 +66,38 @@ class VolumeBar(ttk.Frame):
 
 
 class VolumeDial(ttk.Meter):
-    def __init__(self, parent: TyefiScene, **kwargs):
-        super().__init__(parent, metersize=350, meterthickness=30, padding=20, amounttotal=100.0, subtext="VOLUME", textright="%", bootstyle=SUCCESS, **kwargs)
-        self.__scene = parent
+    RANGE_LOW = 0.0
+    RANGE_MID = 50.0
+    RANGE_HIGH = 80.0
+    
+    def __init__(self, parent: TyefiScene | Widget, scene: TyefiScene=None, meter_params: MeterParams = None,
+                low_style=SUCCESS, mid_style=WARNING, high_style=DANGER):
+        if scene is None:
+            if isinstance(parent, TyefiScene):
+                scene = parent
+            else:
+                raise ValueError("VolumeDial must be initialized with a parent that is either a TyefiScene or a Widget, or with an explicit scene parameter.")
+
+        self.__scene = scene
+        self.__low_style = low_style
+        self.__mid_style = mid_style
+        self.__high_style = high_style
+
+        meter_params = meter_params.clone() if meter_params else MeterParams()
+        # if self.min_value is not None and self.max_value is not None:
+        #     meter_params.set("arcrange", (self.min_value, self.max_value))
+        meter_params.set("bootstyle", DARK)
+        meter_params.set("amountused", 0.0)
+        meter_params.set("amounttotal", 100.0)
+        meter_params.set("interactive", True)
+        meter_params.set("metersize", 400)
+        meter_params.set("meterthickness", 50)
+        meter_params.set("padding", 10)
+        meter_params.set("textright", "%")
+        meter_params.set("textfont", ("Helvetica", 64, "bold"))
+        meter_params.set("subtextfont", ("Helvetica", 24))
+        
+        super().__init__(parent, **meter_params.kwargs)
         
     @property
     def ui(self):
@@ -86,16 +116,26 @@ class VolumeDial(ttk.Meter):
             else:
                 self.__scene.log.error("No volume data available to update dial.")
     
-    def update_volume(self, volume: VolumeValues):
-        self.amountusedvar.set(volume.pct)
+    def update_volume(self, volume: VolumeValues | float | int):
+        if isinstance(volume, VolumeValues):
+            pct = volume.pct
+        elif isinstance(volume, float):
+            pct = volume * 100
+        elif isinstance(volume, int):
+            pct = volume
+        else:
+            self.__scene.log.error(f"Invalid volume type: {type(volume)}, expected VolumeValues or float.")
+            return
+        
+        self.amountusedvar.set(pct)
         
         if not self.ui.is_muted:
-            if volume.pct <= VolumeBar.GREEN_RANGE * 100:
-                self.configure(bootstyle="success")
-            elif volume.pct <= VolumeBar.YELLOW_RANGE * 100:
-                self.configure(bootstyle="warning")
+            if pct <= VolumeDial.RANGE_MID:
+                self.configure(bootstyle=self.__low_style)
+            elif pct <= VolumeDial.RANGE_HIGH:
+                self.configure(bootstyle=self.__mid_style)
             else:
-                self.configure(bootstyle="danger")
+                self.configure(bootstyle=self.__high_style)
         
 
 
@@ -108,11 +148,20 @@ class HomeScene(TyefiScene):
         self.__module_fields_list = None
         self.__module_params_list = None
         self.__volume_dial = None
+        self.__adc0_value = 0.0
+        self.__adc1_value = 0.0
+        self.__adc2_value = 0.0
+        self.__adc0_readback: DspModuleParam = self.dspschema.find_algo("ReadBackADC0").params[0]
+        self.__adc1_readback: DspModuleParam = self.dspschema.find_algo("ReadBackADC1").params[0]
+        self.__adc2_readback: DspModuleParam = self.dspschema.find_algo("ReadBackADC2").params[0]
+        
+        self.__adc_dials_timed_action = None
 
     def create_widgets(self):
         root = self.root
         
-        root.grid_rowconfigure(0, weight=1)
+        root.grid_rowconfigure(0, weight=100)
+        root.grid_rowconfigure(1, weight=1)
         root.grid_columnconfigure(0, weight=1)
         root.grid_columnconfigure(1, weight=1)
 
@@ -122,10 +171,61 @@ class HomeScene(TyefiScene):
             self.__volume_dial.set_mute(True)
         if self.ui.controls.volume is not None:
             self.__volume_dial.update_volume(self.ui.controls.volume)
-        self.__volume_dial.grid(row=0, column=0, pady=10, padx=10)
+        self.__volume_dial.grid(row=0, column=0, pady=0, padx=10)
+        
+        self.__adc_dials_frame = ttk.Frame(root)
+        self.__adc_dials_frame.grid(row=1, column=0, pady=0, padx=0)
+        self.__adc_dials_frame.grid_columnconfigure(0, weight=1)
+        self.__adc_dials_frame.grid_columnconfigure(1, weight=1)
+        self.__adc_dials_frame.grid_columnconfigure(2, weight=1)
+        
+        self.__low_dial = VolumeDial(self.__adc_dials_frame, scene=self,
+                                    low_style=DANGER, mid_style=DANGER, high_style=DANGER,
+                                    meter_params=MeterParams(
+                                        interactive=False,
+                                        arcrange=270,
+                                        arcoffset=135,
+                                        metersize=120, 
+                                        meterthickness=20, 
+                                        padding=(20, 0), 
+                                        amounttotal=100.0, 
+                                        textfont=("Helvetica", 24, "bold"),
+                                        subtext="LOW", 
+                                        subtextfont=("Helvetica", 12)))
+        self.__low_dial.grid(row=0, column=0, pady=0, padx=10)
+        
+        self.__mid_dial = VolumeDial(self.__adc_dials_frame, scene=self,
+                                    low_style=SUCCESS, mid_style=SUCCESS, high_style=SUCCESS,
+                                    meter_params=MeterParams(
+                                        interactive=False,
+                                        arcrange=270,
+                                        arcoffset=135,
+                                        metersize=120, 
+                                        meterthickness=20, 
+                                        padding=(20, 0), 
+                                        amounttotal=100.0, 
+                                        textfont=("Helvetica", 24, "bold"),
+                                        subtext="MID", 
+                                        subtextfont=("Helvetica", 12)))
+        self.__mid_dial.grid(row=0, column=1, pady=0, padx=10)
+        
+        self.__high_dial = VolumeDial(self.__adc_dials_frame, scene=self,
+                                    low_style=PRIMARY, mid_style=PRIMARY, high_style=PRIMARY,
+                                    meter_params=MeterParams(
+                                        interactive=False,
+                                        arcrange=270,
+                                        arcoffset=135,
+                                        metersize=120, 
+                                        meterthickness=20, 
+                                        padding=(20, 0), 
+                                        amounttotal=100.0, 
+                                        textfont=("Helvetica", 24, "bold"),
+                                        subtext="HIGH", 
+                                        subtextfont=("Helvetica", 12)))
+        self.__high_dial.grid(row=0, column=2, pady=0, padx=10)
         
         frame = ttk.Frame(root)
-        frame.grid(row=0, column=1, pady=10, padx=10, sticky="nsew")
+        frame.grid(row=0, column=1, rowspan=2, pady=10, padx=10, sticky="nsew")
 
         self.__tools_icon = fa("screwdriver-wrench", fill="#f0f0f0", scale_to_height=BUTTON_ICON_SIZE)
         self.__tools_btn = ttk.Button(frame, image=self.__tools_icon, text="TOOLS", compound=ttk.LEFT, bootstyle=INFO, command=lambda: self.ui.show_scene("tools"))
@@ -146,6 +246,8 @@ class HomeScene(TyefiScene):
         self.__exit_icon = fa("right-from-bracket", fill="#f0f0f0", scale_to_height=BUTTON_ICON_SIZE)
         self.__exit_btn = ttk.Button(frame, image=self.__exit_icon, text="EXIT", compound=ttk.LEFT, bootstyle=DANGER, command=self.ui.quit)
         self.__exit_btn.pack(side=tk.TOP, pady=20, padx=10, fill=tk.X)
+
+
 
         # self.__label_volume = ttk.Label(self, text="VOLUME" if self.ui.last_volume is None else f"Volume: {int(self.ui.last_volume.pct)}%", font=("Helvetica", 16))
         # self.__label_volume.pack(pady=10)
@@ -183,6 +285,31 @@ class HomeScene(TyefiScene):
 
         # self.quit_button = ttk.Button(self, text="Quit", command=self.quit)
         # self.quit_button.pack(pady=5)
+    
+    def __update_adc_dials(self):
+        self.__low_dial.update_volume(self.__adc2_value)
+        self.__mid_dial.update_volume(self.__adc1_value)
+        self.__high_dial.update_volume(self.__adc0_value)
+    
+    def __update_adc_values(self):
+        self.__adc0_value = self.dsprest.read_param_float(self.__adc0_readback).value
+        self.__adc1_value = self.dsprest.read_param_float(self.__adc1_readback).value
+        self.__adc2_value = self.dsprest.read_param_float(self.__adc2_readback).value
+        # TODO: not sure if the overhead of invoking here is worth the smoother updates 
+        # we get from the timed action running in a background thread, need to test and profile this
+        self.ui.invoke(self.__update_adc_dials)
+        
+    def _on_activated(self):
+        super()._on_activated()
+        if self.__adc_dials_timed_action is None:
+            self.__adc_dials_timed_action = TimedAction(self.__update_adc_values, 1.0, 
+                                                repeat=TimedAction.REPEAT_FOREVER, run_immediately=True)
+        self.ui.add_timed_action(self.__adc_dials_timed_action, run_on_ui_thread=False)
+    
+    def _on_deactivated(self):
+        super()._on_deactivated()
+        if self.__adc_dials_timed_action is not None:
+            self.ui.remove_timed_action(self.__adc_dials_timed_action)
         
     def __on_schema_module_selected(self, event):
         selected_value = self.__schema_dropdown.get()

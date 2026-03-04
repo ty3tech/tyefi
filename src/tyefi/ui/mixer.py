@@ -86,65 +86,6 @@ class MixerUnit(Enum):
             return MixerUnit.NONE
 
 
-        
-class MeterParams(Params):
-    def __init__(self,
-            bootstyle=None, arcrange=None, arcoffset=None, amounttotal=100,
-            amountused=0, amountformat="{:.0f}", wedgesize=0, metersize=None, metertype=FULL,
-            meterthickness=10, showtext=True, interactive=None, stripethickness=0, textleft=None,
-            textright=None, textfont="-size 16 -weight bold", subtext=None, subtextstyle=DEFAULT,
-            subtextfont="-size 10", stepsize=1, **kwargs):
-        super().__init__(**kwargs)
-        self.bootstyle = bootstyle
-        self.arcrange = arcrange
-        self.arcoffset = arcoffset
-        self.amounttotal = amounttotal
-        self.amountused = amountused
-        self.amountformat = amountformat
-        self.wedgesize = wedgesize
-        self.metersize = metersize
-        self.metertype = metertype
-        self.meterthickness = meterthickness
-        self.showtext = showtext
-        self.interactive = interactive
-        self.stripethickness = stripethickness
-        self.textleft = textleft
-        self.textright = textright
-        self.textfont = textfont
-        self.subtext = subtext
-        self.subtextstyle = subtextstyle
-        self.subtextfont = subtextfont
-        self.stepsize = stepsize
-
-
-class ScaleParams(Params):
-    def __init__(self,
-            bootstyle=None, class_: str = None, command: str | Callable = None,
-            cursor = None, from_: float = None, length = None, name: str = None,
-            orient: LayoutOrientation = None, state: str = None,
-            style: str = None, takefocus=None, to: float = None, value: float = None,
-            variable: ttk.IntVar | ttk.DoubleVar = None, **kwargs):
-        super().__init__(**kwargs)
-        self.bootstyle = bootstyle
-        self.class_ = class_
-        self.command = command
-        self.cursor = cursor
-        self.from_ = from_
-        self.length = length
-        self.name = name
-        self.orient = orient
-        self.state = state
-        self.style = style
-        self.takefocus = takefocus
-        self.to = to
-        self.value = value
-        self.variable = variable
-        
-        
-class LabelParams(Params):
-    def __init__(self,  **kwargs):
-        super().__init__(**kwargs)
-
 
 class MixerControlParams(Params):
     def __init__(self, ctrl_type: MixerControlType = MixerControlType.UNKNOWN, name: str = None, names: list[str]=None, dsp_param: DspValueNode | DspParamRef = None,
@@ -153,6 +94,8 @@ class MixerControlParams(Params):
                 auto_pack=False, pack_params: dict = None, use_dsp_param_value = True, sync_dsp_param = False, ctrl_index: int = -1, log: LogWriter = None, label: str=None, 
                 show_field_label=True, is_visible: bool | Callable[["MixerControl"], bool]=True, require_transaction=False, update_dsp=True,
                 refresh_channel=False, **kwargs):
+        super().__init__(**kwargs)
+        
         self.ctrl_type = ctrl_type
         self.dsp_param = dsp_param
         self.param_type = param_type
@@ -181,12 +124,7 @@ class MixerControlParams(Params):
         self.refresh_channel = refresh_channel
         self.require_transaction = require_transaction
         self.update_dsp = update_dsp
-        self.kwargs = kwargs
 
-        if kwargs is not None and len(kwargs) > 0:
-            for key in kwargs:
-                setattr(self, key, kwargs[key])
-        
     def extract_dsp_params(self, schema: DspSchema) -> list[DspValueNode]:
         """Extract DSP parameters from the schema based on the provided references."""
         if self.dsp_param is None:
@@ -694,7 +632,7 @@ class MixerToggleParams(MixerControlParams):
     def __init__(self, base_params: MixerControlParams = None):
         base_params = base_params if base_params else MixerControlParams()
         base_params.ctrl_type = MixerControlType.TOGGLE
-        super().__init__(**base_params.__dict__)
+        super().__init__(**base_params.kwargs)
 
 class MixerToggle(MixerControl):
     def __init__(self, parent: "MixerChannel", params: MixerToggleParams):
@@ -711,7 +649,7 @@ class MixerButtonParams(MixerControlParams):
     def __init__(self, base_params: MixerControlParams = MixerControlParams(ctrl_type=MixerControlType.BUTTON), 
                 command: Callable[["MixerButton"], None]=None):
         base_params.ctrl_type = MixerControlType.BUTTON
-        super().__init__(**base_params.__dict__)
+        super().__init__(**base_params.kwargs)
         self.command = command
 
 class MixerButton(MixerControl):
@@ -734,7 +672,7 @@ class MixerLabelParams(MixerControlParams):
                 text: str = None, command: Callable[["MixerLabel"], None]=None, trigger_ctrl: MixerControl | list[MixerControl] | str | list[str] = None,
                 trigger_event: Event | list[Event] = None, label_params: dict = None):
         base_params.ctrl_type = MixerControlType.LABEL
-        super().__init__(**base_params.__dict__)
+        super().__init__(**base_params.kwargs)
         self.text = text
         self.command = command
         self.trigger_ctrl = trigger_ctrl
@@ -815,7 +753,7 @@ class MixerSpinboxParams(MixerControlParams):
                 min_value: float = 0, max_value: float = 12, step=1.0):
         base_params = base_params if base_params else MixerControlParams()
         base_params.ctrl_type = MixerControlType.SPINBOX
-        super().__init__(**base_params.__dict__)
+        super().__init__(**base_params.kwargs)
         self.min_value = min_value
         self.max_value = max_value
         self.step = step
@@ -893,7 +831,7 @@ class MixerKnobParams(MixerControlParams):
                 meter_params: MeterParams = None):
         base_params = base_params if base_params else MixerControlParams()
         base_params.ctrl_type = MixerControlType.KNOB
-        super().__init__(**base_params.__dict__)
+        super().__init__(**base_params.kwargs)
         self.meter_params = meter_params if meter_params else MeterParams()
         self.min_value = min_value
         self.max_value = max_value
@@ -927,7 +865,7 @@ class MixerKnob(MixerControl):
         meter_params.set("metersize", self.size)
         meter_params.set("meterthickness", 20)
 
-        self.__meter = ttk.Meter(self, **meter_params.__dict__)
+        self.__meter = ttk.Meter(self, **meter_params.kwargs)
         self.__meter.pack(side=TOP, fill=BOTH, expand=True)
         
         self.value_var.trace_add("write", self._on_value_changed)
@@ -965,7 +903,7 @@ class MixerOptionsParams(MixerControlParams):
     def __init__(self, base_params: MixerControlParams = None, options: list[tuple[str,int]] = None):
         base_params = base_params if base_params else MixerControlParams()
         base_params.ctrl_type = MixerControlType.OPTIONS
-        super().__init__(**base_params.__dict__)
+        super().__init__(**base_params.kwargs)
         self.options = options if options else []
 
 
@@ -998,7 +936,7 @@ class MixerSliderParams(MixerControlParams):
                 increase_dir_up=True, show_header_label=True, header_text: str=None, scale_params: ScaleParams = None):
         base_params = base_params if base_params else MixerControlParams(size="MixerSlider.DEFAULT_SIZE")
         base_params.ctrl_type = MixerControlType.SLIDER
-        super().__init__(**base_params.__dict__)
+        super().__init__(**base_params.kwargs)
         self.increase_dir_up = increase_dir_up
         self.scale_params = scale_params if scale_params else ScaleParams()
         self.show_header_label = show_header_label
@@ -1053,7 +991,7 @@ class MixerSlider(MixerControl):
         scale_params.set("from_", 1.0 if self.__increase_dir_up else 0.0)
         scale_params.set("variable", self.value_var)
 
-        self.__scale = TyefiScale(master=self, **scale_params.__dict__)
+        self.__scale = TyefiScale(master=self, **scale_params.kwargs)
         self.__scale.pack(side=ttk.TOP, **(params.pack_params if params.pack_params else {}))
         
         self.__val_label = ttk.Label(master=self, textvariable=self.value_text_var)
@@ -1468,7 +1406,7 @@ class EqMixerChannelParams(MixerChannelParams):
         base_params.dsp_ch = filter_ch
         base_params.scrollable = True
             
-        super().__init__(**base_params.__dict__)
+        super().__init__(**base_params.kwargs)
         self.filter_ch = filter_ch
         self.show_response = show_response
 

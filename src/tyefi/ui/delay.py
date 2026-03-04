@@ -23,7 +23,7 @@ class DelayScene(TyefiScene):
         
         sr = self.ui.dspschema.sample_rate
         
-        spk1 = self.ui.dspschema.find_module("speaker1_delay").algo.channel
+        spk1 = self.ui.dspschema.find_module("speaker1_delay").algo
         max_samples = spk1.get_field_float("DelaySamples.max")
         ms_max = (max_samples / sr) * 1000
         

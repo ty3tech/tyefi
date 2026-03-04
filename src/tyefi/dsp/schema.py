@@ -340,32 +340,19 @@ class DspModuleField(DspValueNode):
         return super().parent
     
     @property
-    def full_name(self):
-        name = super().name
-        if self.prop_name:
-            name = f"{name}.{self.prop_name}"
-        return name
-    
-    @property
-    def value(self):
-        return super().value if super().value is not None else self.prop.value if self.prop is not None else None
-    @value.setter
-    def value(self, new_value):
-        self._verify_writeable()
-        super(DspModuleField, self.__class__).value.fset(self, new_value)
-        if self.__prop is not None:
-            self.__prop.value = new_value
-    
-    @property
     def index(self):
         return self.__index
     
     @property
+    def props(self):
+        return self.__props
+    
+    @property
     def has_props(self):
-        return self.__prop is not None
+        return self.props is not None and len(self.props) > 0
     
     def get_prop(self, name: str):
-        for prop in self.__props:
+        for prop in self.props:
             if prop.name.casefold() == name.casefold():
                 return prop
         return None
@@ -376,12 +363,10 @@ class DspModuleField(DspValueNode):
 
     def set_value(self, value):
         self.value = value
-        if self.__prop is not None:
-            self.__prop.value = value
     
     def add_prop(self, prop_name: str, value):
         prop = DspModuleFieldProp(self, prop_name, value)
-        self.__props.append(prop)
+        self.props.append(prop)
         setattr(self, prop_name, value)
         return prop
 
@@ -391,6 +376,13 @@ class DspModuleField(DspValueNode):
     def __eq__(self, other):
         if not super().__eq__(other):
             return False
+        
+        if len(self.props) != len(other.props):
+            return False
+        
+        for i in range(len(self.props)):
+            if self.props[i] != other.props[i]:
+                return False
         
         if self.prop != other.prop:
             return False
@@ -1785,7 +1777,11 @@ class DspMuxAlgo(DspModuleAlgo):
         self.__selected_index = -1
         self.__mux_type = mux_type
         self.__ch_count = ch_count
-        
+    
+    @property
+    def uses_channels(self):
+        return False
+    
     @property
     def selected_index(self):
         return self.__selected_index
@@ -1847,6 +1843,10 @@ class DspSignalMixerAlgo(DspModuleAlgo):
         self.__data: list[int] = []
 
     @property
+    def uses_channels(self):
+        return False
+    
+    @property
     def data(self):
         return self.__data
     
@@ -1876,6 +1876,10 @@ class DspZeroCompareAlgo(DspModuleAlgo):
         super().__init__(parent, name, detailed_name, description)
         self.__value: int = 0
 
+    @property
+    def uses_channels(self):
+        return False
+    
     @property
     def value(self):
         return self.__value
@@ -1907,6 +1911,10 @@ class DspRegisterAccessAlgo(DspModuleAlgo):
         self.__access_type = access_type
         self.__address: int = 0
 
+    @property
+    def uses_channels(self):
+        return False
+    
     @property
     def address(self):
         return self.__address
@@ -1948,7 +1956,11 @@ class DspReadbackAlgo(DspModuleAlgo):
     def __init__(self, parent: "DspModule", name: str, detailed_name: str, description: str):
         super().__init__(parent, name, detailed_name, description)
         self.__value_param: DspModuleParam = None
-
+    
+    @property
+    def uses_channels(self):
+        return False
+    
     @property
     def value_int(self):
         return self.__value_param.get_int() if self.__value_param is not None else None
@@ -2331,6 +2343,18 @@ class DspSchema(DspSchemaNode):
         error(ValueError(f"Module {cell_name} not found in schema."))
         return None
     
+    def find_algo(self, cell_name: str, ic_name: str = None, ic_num: int = None) -> DspModuleAlgo:
+        i = 0
+        for ic in self.__ics.values():
+            if ic_name is not None and ic.name != ic_name:
+                continue
+            if ic_num is None or i == ic_num:
+                if cell_name in ic.modules:
+                    return ic.modules[cell_name].algo
+            i += 1
+        error(ValueError(f"Module {cell_name} not found in schema."))
+        return None
+    
     def find_module_params(self, mod_name: str, param_name: str, max_results=0) -> list[DspModuleParam]:
         results = []
         iresult = 0
@@ -2344,15 +2368,19 @@ class DspSchema(DspSchemaNode):
                 params = algo.get_params(param_name)
                 if params is not None:
                     if isinstance(params, list):
-                        results.extend(params)
+                        for param in params:
+                            results.append(param)
+                            iresult += 1           
+                            if max_results > 0 and iresult >= max_results:
+                                break
                     elif isinstance(params, DspModuleParam):
                         results.append(params)
+                        iresult += 1
                     else:
                         error(TypeError(f"Expected list or DspModuleParam, got {type(params)} for parameter {param_name} in module {mod_name}."))
                         continue
                         
                     # TODO: should multi-field params coult as 1 for max_results, or should each field be counted separately?
-                    iresult += 1           
                     # if max_results > 0 and len(results) >= max_results:
                     if max_results > 0 and iresult >= max_results:
                         break

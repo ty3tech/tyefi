@@ -6,6 +6,68 @@ import platform
 
 
 
+
+        
+class MeterParams(Params):
+    def __init__(self,
+            bootstyle=None, arcrange=None, arcoffset=None, amounttotal=None,
+            amountused=None, amountformat:str=None, wedgesize:float=None, metersize=None, metertype=None,
+            meterthickness=None, showtext:bool=None, interactive=None, stripethickness:float=None, textleft=None,
+            textright=None, textfont=None, subtext=None, subtextstyle=None,
+            subtextfont=None, stepsize:float=None, **kwargs):
+        super().__init__(**kwargs)
+        self.bootstyle = bootstyle
+        self.arcrange = arcrange
+        self.arcoffset = arcoffset
+        self.amounttotal = amounttotal
+        self.amountused = amountused
+        self.amountformat = amountformat
+        self.wedgesize = wedgesize
+        self.metersize = metersize
+        self.metertype = metertype
+        self.meterthickness = meterthickness
+        self.showtext = showtext
+        self.interactive = interactive
+        self.stripethickness = stripethickness
+        self.textleft = textleft
+        self.textright = textright
+        self.textfont = textfont
+        self.subtext = subtext
+        self.subtextstyle = subtextstyle
+        self.subtextfont = subtextfont
+        self.stepsize = stepsize
+
+
+class ScaleParams(Params):
+    def __init__(self,
+            bootstyle=None, class_: str = None, command: str | Callable = None,
+            cursor = None, from_: float = None, length = None, name: str = None,
+            orient: LayoutOrientation = None, state: str = None,
+            style: str = None, takefocus=None, to: float = None, value: float = None,
+            variable: ttk.IntVar | ttk.DoubleVar = None, **kwargs):
+        super().__init__(**kwargs)
+        self.bootstyle = bootstyle
+        self.class_ = class_
+        self.command = command
+        self.cursor = cursor
+        self.from_ = from_
+        self.length = length
+        self.name = name
+        self.orient = orient
+        self.state = state
+        self.style = style
+        self.takefocus = takefocus
+        self.to = to
+        self.value = value
+        self.variable = variable
+        
+        
+class LabelParams(Params):
+    def __init__(self,  **kwargs):
+        super().__init__(**kwargs)
+
+
+
 class TyefiScale(ttk.Scale):
     def __init__(self, master=None, orient: LayoutOrientation=LayoutOrientation.HORIZONTAL, style_name="tyefi", **kwargs):
         style = create_custom_scale_style(style_name, orient, colorname=kwargs.get("bootstyle", DEFAULT))

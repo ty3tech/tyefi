@@ -1,12 +1,10 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <ROM IC="ADAU1451" IC_Address="1" Address_byte_length="2">
 	<beometa>
 		<metadata type="balanceRegister">3812</metadata>
 		<metadata type="muteRegister">3815</metadata>
-		<metadata type="checksum">3FED0FB1A8115F149BAB2E46E1287666</metadata>
-		<metadata type="checksum_sha1">B7A6698187B091923676DC89FB8CA38439A49F08</metadata>
-	</beometa>
-	<dateTime>2026-03-03T14:06:23.5678497Z</dateTime>
+	<metadata type="checksum">3FED0FB1A8115F149BAB2E46E1287666</metadata><metadata type="checksum_sha1">B7A6698187B091923676DC89FB8CA38439A49F08</metadata></beometa>
+	<dateTime>2026-03-04T18:10:37.3734665Z</dateTime>
 	<version>4.7.0.1831</version>
 	<page modetype="Mode 0">
 		<action instr="writeXbytes" len="4" addr="63632" AddrIncr="0" ParamName="IC 1.SOFT_RESET" DspName="IC 1">00 00</action>
@@ -36,8 +34,8 @@
 		<action instr="writeXbytes" len="4" addr="62355" AddrIncr="0" ParamName="IC 1.FTDM_OUT19" DspName="IC 1">00 FF</action>
 		<action instr="writeXbytes" len="4" addr="62370" AddrIncr="0" ParamName="IC 1.FTDM_OUT34" DspName="IC 1">00 FF</action>
 		<action instr="writeXbytes" len="4" addr="62385" AddrIncr="0" ParamName="IC 1.FTDM_OUT49" DspName="IC 1">00 FF</action>
-		<action instr="writeXbytes" len="4" addr="62742" AddrIncr="0" ParamName="IC 1.MP6_MODE" DspName="IC 1">00 31</action>
-		<action instr="writeXbytes" len="4" addr="62743" AddrIncr="0" ParamName="IC 1.MP7_MODE" DspName="IC 1">00 31</action>
+		<action instr="writeXbytes" len="4" addr="62742" AddrIncr="0" ParamName="IC 1.MP6_MODE" DspName="IC 1">00 01</action>
+		<action instr="writeXbytes" len="4" addr="62743" AddrIncr="0" ParamName="IC 1.MP7_MODE" DspName="IC 1">00 01</action>
 		<action instr="writeXbytes" len="4" addr="62744" AddrIncr="0" ParamName="IC 1.MP8_MODE" DspName="IC 1">00 0C</action>
 		<action instr="writeXbytes" len="4" addr="62745" AddrIncr="0" ParamName="IC 1.MP9_MODE" DspName="IC 1">07 71</action>
 		<action instr="writeXbytes" len="4" addr="62749" AddrIncr="0" ParamName="IC 1.MP13_MODE" DspName="IC 1">00 07</action>
@@ -119,4 +117,3 @@
 		<action instr="writeXbytes" len="4" addr="62464" AddrIncr="0" ParamName="IC 1.HIBERNATE" DspName="IC 1">00 00</action>
 	</page>
 </ROM>
-
