@@ -240,13 +240,13 @@
                 <Link pin="O_C62_A0_P6_out" dir="out" link="Link54" />
                 <Link pin="O_C62_A0_P8_out" dir="out" link="Link55" />
             </Algorithm>
-            <Algorithm name="SuperBassAlgStereoS3001" friendlyname="Super Bass SWSlewG3 " cell="SuperBass " location="{X=-294, Y=178} " Growth="0 " GrowthB="0">
+            <Algorithm name="SuperBassAlgStereoS3001" friendlyname="Super Bass SWSlewG3 " cell="super_bass " location="{X=-294, Y=178} " Growth="0 " GrowthB="0">
                 <Link pin="I_C168_A0_P1_in" dir="in" link="Link54" />
                 <Link pin="I_C168_A0_P2_in" dir="in" link="Link55" />
                 <Link pin="O_C168_A0_P3_out" dir="out" link="Link114" />
                 <Link pin="O_C168_A0_P4_out" dir="out" link="Link115" />
             </Algorithm>
-            <Algorithm name="ReadBackAlgNewSigma3001" friendlyname="Data/Register Readback " cell="ReadBackVolStepWrite " location="{X=-298, Y=73} " Growth="0 " GrowthB="0">
+            <Algorithm name="ReadBackAlgNewSigma3001" friendlyname="Data/Register Readback " cell="readback_vol_ix " location="{X=-298, Y=73} " Growth="0 " GrowthB="0">
                 <Link pin="I_C182_A0_P1_in" dir="in" link="Link56" />
                 <Link pin="O_C182_A0_P2_out" dir="out" link="Link57" />
             </Algorithm>

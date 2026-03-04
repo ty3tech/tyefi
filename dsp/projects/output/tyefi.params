@@ -5313,7 +5313,7 @@ Parameter Data :
 
 
 
-Cell Name         = ReadBackVolStepWrite
+Cell Name         = readback_vol_ix
 Parameter Name    = ReadBackAlgNewSigma3001Value
 Parameter Address = 207
 Parameter Value   = 0
@@ -5376,7 +5376,7 @@ Parameter Data :
 
 
 
-Cell Name         = SuperBass
+Cell Name         = super_bass
 Parameter Name    = SuperBassAlgStereoS3001bypass
 Parameter Address = 24597
 Parameter Value   = 0
@@ -5385,7 +5385,7 @@ Parameter Data :
 
 
 
-Cell Name         = SuperBass
+Cell Name         = super_bass
 Parameter Name    = SuperBassAlgStereoS3001Post_Gain
 Parameter Address = 24595
 Parameter Value   = 1.19999998807907
@@ -5394,7 +5394,7 @@ Parameter Data :
 
 
 
-Cell Name         = SuperBass
+Cell Name         = super_bass
 Parameter Name    = SuperBassAlgStereoS3001k
 Parameter Address = 24586
 Parameter Value   = 1.30000001192093
@@ -5403,7 +5403,7 @@ Parameter Data :
 
 
 
-Cell Name         = SuperBass
+Cell Name         = super_bass
 Parameter Name    = SuperBassAlgStereoS3001bs_2
 Parameter Address = 184
 Parameter Data :
@@ -5426,7 +5426,7 @@ Parameter Data :
 
 
 
-Cell Name         = SuperBass
+Cell Name         = super_bass
 Parameter Name    = SuperBassAlgStereoS3001comp_base
 Parameter Address = 151
 Parameter Data :
@@ -5466,7 +5466,7 @@ Parameter Data :
 
 
 
-Cell Name         = SuperBass
+Cell Name         = super_bass
 Parameter Name    = SuperBassAlgStereoS3001RMS
 Parameter Address = 24589
 Parameter Value   = 0.00138795375823975
@@ -5475,7 +5475,7 @@ Parameter Data :
 
 
 
-Cell Name         = SuperBass
+Cell Name         = super_bass
 Parameter Name    = SuperBassAlgStereoS3001decay
 Parameter Address = 24593
 Parameter Value   = 7.51018524169922E-06
@@ -5484,7 +5484,7 @@ Parameter Data :
 
 
 
-Cell Name         = SuperBass
+Cell Name         = super_bass
 Parameter Name    = SuperBassAlgStereoS3001G_out
 Parameter Address = 206
 Parameter Value   = 0.5
@@ -5493,7 +5493,7 @@ Parameter Data :
 
 
 
-Cell Name         = SuperBass
+Cell Name         = super_bass
 Parameter Name    = SuperBassAlgStereoS3001sat
 Parameter Address = 203
 Parameter Value   = 12
@@ -5502,7 +5502,7 @@ Parameter Data :
 
 
 
-Cell Name         = SuperBass
+Cell Name         = super_bass
 Parameter Name    = SuperBassAlgStereoS3001a0
 Parameter Address = 24588
 Parameter Value   = 0.5
@@ -5511,7 +5511,7 @@ Parameter Data :
 
 
 
-Cell Name         = SuperBass
+Cell Name         = super_bass
 Parameter Name    = SuperBassAlgStereoS3001xl
 Parameter Address = 204
 Parameter Value   = 1.34800612926483
@@ -5520,7 +5520,7 @@ Parameter Data :
 
 
 
-Cell Name         = SuperBass
+Cell Name         = super_bass
 Parameter Name    = SuperBassAlgStereoS3001xoff
 Parameter Address = 202
 Parameter Value   = 2.69601231813431
@@ -5529,7 +5529,7 @@ Parameter Data :
 
 
 
-Cell Name         = SuperBass
+Cell Name         = super_bass
 Parameter Name    = SuperBassAlgStereoS3001DC
 Parameter Address = 205
 Parameter Value   = 0.699999988079071
@@ -5538,7 +5538,7 @@ Parameter Data :
 
 
 
-Cell Name         = SuperBass
+Cell Name         = super_bass
 Parameter Name    = SuperBassAlgStereoS3001a6
 Parameter Address = 24587
 Parameter Value   = 0.699999988079071
@@ -5547,7 +5547,7 @@ Parameter Data :
 
 
 
-Cell Name         = SuperBass
+Cell Name         = super_bass
 Parameter Name    = SuperBassAlgStereoS3001alpha
 Parameter Address = 200
 Parameter Data :

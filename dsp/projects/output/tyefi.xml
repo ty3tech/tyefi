@@ -6020,7 +6020,7 @@
             </Algorithm>
         </Module>
         <Module>
-            <CellName>ReadBackVolStepWrite</CellName>
+            <CellName>readback_vol_ix</CellName>
             <Algorithm>
                 <AlgoName>ALG0</AlgoName>
                 <DetailedName>ReadBackAlgNewSigma3001</DetailedName>
@@ -6132,7 +6132,7 @@
             </Algorithm>
         </Module>
         <Module>
-            <CellName>SuperBass</CellName>
+            <CellName>super_bass</CellName>
             <Algorithm>
                 <AlgoName>ALG0</AlgoName>
                 <DetailedName>SuperBassAlgStereoS3001</DetailedName>
