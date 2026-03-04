@@ -1,7 +1,7 @@
 /*
  * File:           C:\src\tyefi\dsp\projects\output\tyefi_IC_1_REG.h
  *
- * Created:        Wednesday, March 4, 2026 6:51:41 PM
+ * Created:        Wednesday, March 4, 2026 7:10:45 PM
  * Description:    tyefi:IC 1 control register definitions.
  *
  * This software is distributed in the hope that it will be useful,
@@ -1253,12 +1253,12 @@
 /* MP6_MODE  - Registers (IC 1) */
 #define REG_MP6_MODE_IC_1_ADDR                    0xF516
 #define REG_MP6_MODE_IC_1_BYTE                    2
-#define REG_MP6_MODE_IC_1_VALUE                   0x31
+#define REG_MP6_MODE_IC_1_VALUE                   0x1
 
 /* MP7_MODE  - Registers (IC 1) */
 #define REG_MP7_MODE_IC_1_ADDR                    0xF517
 #define REG_MP7_MODE_IC_1_BYTE                    2
-#define REG_MP7_MODE_IC_1_VALUE                   0x31
+#define REG_MP7_MODE_IC_1_VALUE                   0x1
 
 /* MP8_MODE  - Registers (IC 1) */
 #define REG_MP8_MODE_IC_1_ADDR                    0xF518
@@ -5994,7 +5994,7 @@
 /* MP6_MODE (IC 1) */
 #define R246_MP6_MODE_MP_ENABLE_IC_1              0x1    /* 1b	[0] */
 #define R246_MP6_MODE_MP_MODE_IC_1                0x0    /* 000b	[3:1] */
-#define R246_MP6_MODE_DEBOUNCE_VALUE_IC_1         0x3    /* 0011b	[7:4] */
+#define R246_MP6_MODE_DEBOUNCE_VALUE_IC_1         0x0    /* 0000b	[7:4] */
 #define R246_MP6_MODE_SS_SELECT_IC_1              0x0    /* 000b	[10:8] */
 #define R246_MP6_MODE_MP_ENABLE_IC_1_MASK         0x1
 #define R246_MP6_MODE_MP_ENABLE_IC_1_SHIFT        0
@@ -6008,7 +6008,7 @@
 /* MP7_MODE (IC 1) */
 #define R247_MP7_MODE_MP_ENABLE_IC_1              0x1    /* 1b	[0] */
 #define R247_MP7_MODE_MP_MODE_IC_1                0x0    /* 000b	[3:1] */
-#define R247_MP7_MODE_DEBOUNCE_VALUE_IC_1         0x3    /* 0011b	[7:4] */
+#define R247_MP7_MODE_DEBOUNCE_VALUE_IC_1         0x0    /* 0000b	[7:4] */
 #define R247_MP7_MODE_SS_SELECT_IC_1              0x0    /* 000b	[10:8] */
 #define R247_MP7_MODE_MP_ENABLE_IC_1_MASK         0x1
 #define R247_MP7_MODE_MP_ENABLE_IC_1_SHIFT        0

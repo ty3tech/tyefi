@@ -233,14 +233,14 @@
             <Address>62742</Address>
             <AddrIncr>0</AddrIncr>
             <Size>2</Size>
-            <Data>0x00, 0x31, </Data>
+            <Data>0x00, 0x01, </Data>
         </Register>
         <Register>
             <Name>IC 1.MP7_MODE</Name>
             <Address>62743</Address>
             <AddrIncr>0</AddrIncr>
             <Size>2</Size>
-            <Data>0x00, 0x31, </Data>
+            <Data>0x00, 0x01, </Data>
         </Register>
         <Register>
             <Name>IC 1.MP8_MODE</Name>

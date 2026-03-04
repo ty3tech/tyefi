@@ -1,7 +1,7 @@
 /*
  * File:           C:\src\tyefi\dsp\projects\output\tyefi_IC_1.h
  *
- * Created:        Wednesday, March 4, 2026 6:51:41 PM
+ * Created:        Wednesday, March 4, 2026 7:10:45 PM
  * Description:    tyefi:IC 1 program data.
  *
  * This software is distributed in the hope that it will be useful,
@@ -9287,12 +9287,12 @@ ADI_REG_TYPE R26_FTDM_OUT49_IC_1_Default[REG_FTDM_OUT49_IC_1_BYTE] = {
 
 /* Register Default - IC 1.MP6_MODE */
 ADI_REG_TYPE R27_MP6_MODE_IC_1_Default[REG_MP6_MODE_IC_1_BYTE] = {
-0x00, 0x31
+0x00, 0x01
 };
 
 /* Register Default - IC 1.MP7_MODE */
 ADI_REG_TYPE R28_MP7_MODE_IC_1_Default[REG_MP7_MODE_IC_1_BYTE] = {
-0x00, 0x31
+0x00, 0x01
 };
 
 /* Register Default - IC 1.MP8_MODE */
