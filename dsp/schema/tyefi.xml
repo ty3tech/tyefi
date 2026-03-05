@@ -233,14 +233,14 @@
             <Address>62742</Address>
             <AddrIncr>0</AddrIncr>
             <Size>2</Size>
-            <Data>0x00, 0x31, </Data>
+            <Data>0x00, 0x01, </Data>
         </Register>
         <Register>
             <Name>IC 1.MP7_MODE</Name>
             <Address>62743</Address>
             <AddrIncr>0</AddrIncr>
             <Size>2</Size>
-            <Data>0x00, 0x31, </Data>
+            <Data>0x00, 0x01, </Data>
         </Register>
         <Register>
             <Name>IC 1.MP8_MODE</Name>
@@ -6020,7 +6020,7 @@
             </Algorithm>
         </Module>
         <Module>
-            <CellName>ReadBackVolStepWrite</CellName>
+            <CellName>readback_vol_ix</CellName>
             <Algorithm>
                 <AlgoName>ALG0</AlgoName>
                 <DetailedName>ReadBackAlgNewSigma3001</DetailedName>
@@ -6132,7 +6132,7 @@
             </Algorithm>
         </Module>
         <Module>
-            <CellName>SuperBass</CellName>
+            <CellName>super_bass</CellName>
             <Algorithm>
                 <AlgoName>ALG0</AlgoName>
                 <DetailedName>SuperBassAlgStereoS3001</DetailedName>

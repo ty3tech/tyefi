@@ -28,7 +28,7 @@
 		],
 		"python.analysis.includeExtraPathSymbolsInSymbolSearch": false,
 		"python.analysis.languageServerMode": "default",
-		"python.analysis.logLevel": "Trace",
+		"python.analysis.logLevel": "Warning",
 		"python.analysis.supportAllPythonDocuments": false,
 		"python.analysis.aiHoverSummaries": true,
 		"python.analysis.autoFormatStrings": true,

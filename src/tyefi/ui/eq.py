@@ -243,7 +243,7 @@ class EqScene(TyefiScene):
         )
 
         self.__mixer.resize()
-        self.__mixer.refresh()
+        self.__mixer.refresh(force=True)
         
     def on_add_filter_clicked(self, ctrl):
         # enable the first available filter channel that isn't already enabled
@@ -263,8 +263,7 @@ class EqScene(TyefiScene):
                 self.ui.handle_dsp_api_result(result, success_msg=f"Committed transaction: {ch.name}", failure_msg=f"Failed to commit transaction: {ch.name}")
             
                 self.__mixer.resize()
-                self.__mixer.refresh()
-                self.update_idletasks()
+                self.__mixer.refresh(force=True)
                 return
         
         # if all channels are enabled, show a message

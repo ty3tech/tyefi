@@ -49,6 +49,7 @@ TYEFI_UI_SETTINGS_FILE = TYEFI_BIN["ui_settings.json"]
 TYEFI_DSP_SCHEMA_DIR = TYEFI_ROOT["dsp/schema"]
 TYEFI_DSP_SCHEMA_FILE = TYEFI_DSP_SCHEMA_DIR["tyefi.xml"]
 TYEFI_DSP_PROFILES_DIR = TYEFI_ROOT["dsp/profiles"]
+TYEFI_DSP_PROJECT_DIR = TYEFI_ROOT["dsp/projects"]
 TYEFI_LOG_FILE = TYEFI_BIN["tyefi.log"]
 TYEFI_CACHE_DIR = TYEFI_BIN["cache"]
 
@@ -160,10 +161,34 @@ def now():
 
 
 class Params:
-    def __init__(self, **kwargs):
+    INTERNAL_FIELDS = ["_Params__omit_nulls"]
+    
+    def __init__(self, omit_nulls=True, **kwargs):
+        self.__omit_nulls = omit_nulls
+        
         if kwargs:
             for key in kwargs:
-                setattr(self, key, kwargs[key])
+                if not self.__omit_nulls or kwargs[key] is not None:
+                    setattr(self, key, kwargs[key])
+    
+    @property
+    def omit_nulls(self):
+        return self.__omit_nulls
+    
+    @property
+    def kwargs(self):
+        if self.omit_nulls:
+            kwargs = {k: v for k, v in self.__dict__.items() if k not in self.INTERNAL_FIELDS and v is not None}
+        else:
+            kwargs = {k: v for k, v in self.__dict__.items() if k not in self.INTERNAL_FIELDS}
+        return kwargs
+
+    @kwargs.setter
+    def kwargs(self, value: dict):
+        if value is not None:
+            for key in value:
+                if not self.__omit_nulls or value[key] is not None:
+                    setattr(self, key, value[key])
 
     def get(self, key, default=None):
         """Get a parameter value by key, with a default fallback."""
@@ -178,7 +203,8 @@ class Params:
         """Ensure a valid value exists for parameter value by key. if the value exists, do nothing. if not, set it to the default fallback."""
         value = self.get(key)
         if value is None:
-            setattr(self, key, default_value)
+            if not self.__omit_nulls or default_value is not None:
+                setattr(self, key, default_value)
             
     def rem(self, key, match_value = None):
         """remove a parameter by key, if it exists. if match_value is provided, only remove if the value matches."""
@@ -192,14 +218,46 @@ class Params:
         """Copy all parameters to another Params object, with optional override keys."""
         for key in self.__dict__:
             if override_keys is None or key not in override_keys:
-                setattr(target, key, getattr(self, key))
+                if not target.omit_nulls or getattr(self, key) is not None:
+                    setattr(target, key, getattr(self, key))
 
     def clone(self, **overrides):
         """Create a copy of this Params object, with optional overrides."""
         params_dict = self.__dict__.copy()
         params_dict.update(overrides)
-        return Params(**params_dict)
+        return Params(omit_nulls=self.omit_nulls, **params_dict)
 
+
+class ChecksumPair:
+    @staticmethod
+    def from_dict(dict):
+        if dict is None:
+            raise ValueError(f"dictionary for creating ChecksumPair is null.")
+        
+        if "md5" in dict and "sha1" in dict:
+            return ChecksumPair(dict["md5"], dict["sha1"])
+        else:
+            raise ValueError(f"Invalid dictionary for creating ChecksumPair: {dict}")
+    
+    def __init__(self, md5: str, sha1: str):
+        self.md5 = md5
+        self.sha1 = sha1
+
+    @property
+    def json(self):
+        return self.__dict__
+    
+    def __eq__(self, other):
+        if isinstance(other, ChecksumPair):
+            return self.md5 == other.md5 and self.sha1 == other.sha1
+        elif isinstance(other, tuple) and len(other) == 2:
+            return self.md5 == other[0] or self.sha1 == other[1]
+        elif isinstance(other, list) and len(other) == 2:
+            return self.md5 == other[0] or self.sha1 == other[1]
+        elif isinstance(other, dict) and "md5" in other and "sha1" in other:
+            return self.md5 == other["md5"] and self.sha1 == other["sha1"]
+        else:
+            return False
 
 class TyefiEngine:
     instance: "TyefiEngine" = None

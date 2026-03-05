@@ -4,7 +4,7 @@ import json
 
 
 class DspProfile:
-    def __init__(self, schemas: DspSchemas, checksum: str, event_mgr: TyefiEventManager, 
+    def __init__(self, schemas: DspSchemas, checksum: ChecksumPair, event_mgr: TyefiEventManager, 
                 auto_save: TyefiSetting, name: str=None, description: str=None, file_path: PathType=None, 
                 log: LogWriter = None, log_level=DEF_LOG_LEVEL, auto_migrate=True):
         self.__schemas = schemas
@@ -42,7 +42,7 @@ class DspProfile:
         return self.__description
     
     @property
-    def checksum(self) -> str:
+    def checksum(self) -> ChecksumPair:
         return self.__checksum
     
     @property
@@ -129,7 +129,7 @@ class DspProfile:
             
             self.__name = data.get("name", self.__name)
             self.__description = data.get("description", self.__description)
-            self.__checksum = data.get("checksum", None)
+            self.__checksum = ChecksumPair.from_dict(data.get("checksum", None))
             self.__params = data.get("params", {})
             
             self.__file_path = file_path
@@ -146,7 +146,7 @@ class DspProfile:
         data = {
             "name": self.name,
             "description": self.description,
-            "checksum": self.checksum,
+            "checksum": self.checksum.json,
             "params": self.params
         }
         

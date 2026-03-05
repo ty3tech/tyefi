@@ -113,6 +113,15 @@ class WriteResponse:
         return f"WriteMemoryResponse(address={self.address}, values={self.values}, status='{self.status}')"
 
 
+class DspChecksumsResponse:
+    def __init__(self, response: dict):
+        # {'format': 'checksums', 'checksum': '8258D92D6C08784C024C86A86850B5CF', 'signature': {'md5': '8258D92D6C08784C024C86A86850B5CF', 'sha1': '34CB0E4B3A68D148A82FC57A56C0D40B588ABDD1'}, 'length': {'md5': '05418725D60A4F33B358F7EB89AB5690', 'sha1': '78AA5D88CA39C19CAB35C7410B2E198F518BB6D9'}}
+        self.format = response.get("format")
+        self.checksum = response.get("checksum")
+        self.signature = ChecksumPair(**response.get("signature", {}))
+        self.length = ChecksumPair(**response.get("length", {}))
+
+
 class FilterBypassStatus:
     def __init__(self, filter_key: str, offset: int, bypassed: bool):
         self.filter_key = filter_key
@@ -344,6 +353,16 @@ class DspApiResult:
                     self.error = [self.error, ex] if not isinstance(self.error, list) else self.error + [ex]
 
         return self._value
+    
+    def print_errors(self):
+        if self.error is not None:
+            if not isinstance(self.error, list):
+                errors = [self.error]
+            else:
+                errors = self.error
+            
+            for ex in errors:
+                error(ex)
     
     @staticmethod
     def from_error(error: str | Exception):
@@ -638,7 +657,7 @@ class DspRest:
         self.__transaction = None
         return result
 
-    def read_memory(self, addr: int, len = 1, format = MemoryFormat.HEX, response_value_handler: DspApiResponseHandler = None) -> DspApiResult:
+    def read_memory(self, addr: int, len: int = 1, format = MemoryFormat.HEX, response_value_handler: DspApiResponseHandler = None) -> DspApiResult:
         def __parse_value(result):
             if result is None:
                 raise ValueError("No response from DSP REST API for read_memory")
@@ -652,7 +671,7 @@ class DspRest:
         if len < 1:
             return DspApiResult.from_error("Length must be at least 1")
         
-        return self.get("memory", path_args=[hex(addr), str(len)], query_args=[("format", format.value)], 
+        return self.get("memory", path_args=[hex(addr), str(int(len))], query_args=[("format", format.value)], 
                         response_value_handler=__parse_value if response_value_handler is None else DspApiMultiResponseHandler([__parse_value, response_value_handler]))
 
     def read_memory_float(self, addr: int, len = 1):
@@ -702,6 +721,15 @@ class DspRest:
         
         return self.post("memory", data={"address": hex(address), "value": data})
             
+    def read_param(self, param: DspModuleParam) -> DspApiResult:
+        return self.read_memory(param.address, param.size / 4)
+    
+    def read_param_float(self, param: DspModuleParam) -> DspApiResult:
+        return self.read_memory_float(param.address, param.size / 4)
+    
+    def read_param_int(self, param: DspModuleParam) -> DspApiResult:
+        return self.read_memory_int(param.address, param.size / 4)
+    
     def write_param(self, param: DspModuleParam, value = None, update_profile=True) -> DspApiResult:
         if value is None:
             value = param.value
@@ -861,7 +889,7 @@ class DspRest:
     def get_checksum(self):
         # success response format:
         # {'format': 'checksums', 'checksum': '8258D92D6C08784C024C86A86850B5CF', 'signature': {'md5': '8258D92D6C08784C024C86A86850B5CF', 'sha1': '34CB0E4B3A68D148A82FC57A56C0D40B588ABDD1'}, 'length': {'md5': '05418725D60A4F33B358F7EB89AB5690', 'sha1': '78AA5D88CA39C19CAB35C7410B2E198F518BB6D9'}}
-        return self.get("checksum", response_value_handler=lambda r: r.get("checksum", None) if isinstance(r, dict) else None)
+        return self.get("checksum", response_value_handler=lambda r: DspChecksumsResponse(r) if isinstance(r, dict) else None)
     
     def get_filters(self, use_current_profile=True, target_checksum: str=None):
         query_args = [("current", "true" if use_current_profile else "false")]

@@ -23,8 +23,8 @@ class DelayScene(TyefiScene):
         
         sr = self.ui.dspschema.sample_rate
         
-        spk1 = self.ui.dspschema.find_module("speaker1_delay").algo.channel
-        max_samples = spk1.get_field_float("DelaySamples.max")
+        spk1 = self.ui.dspschema.find_algo("speaker1_delay")
+        max_samples = spk1.get_prop_value("DelaySamples.max")
         ms_max = (max_samples / sr) * 1000
         
         self.__mixer.create_channel(MixerChannelParams("SPK1", header_bg="#2f5024", body_bg="#406c31"), [

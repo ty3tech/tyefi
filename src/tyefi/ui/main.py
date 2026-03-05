@@ -6,7 +6,7 @@ from tyefi.ui.styling import *
 from tyefi.ipc import TyefiIpc
 # from tkinter import *
 # from ttkthemes import ThemedTk
-from ty3.time import Stopwatch, TimedAction
+from ty3.time import *
 
 from ttkbootstrap.toast import ToastNotification
 import tkinter.messagebox as mb
@@ -52,13 +52,13 @@ class TyefiWidget(tk.Frame):
         
         if is_null_or_empty(name):
             name = f"widget_{id(self)}"
-        elif name[0].isupper():
-            name = name[0].lower() + name[1:]
+        # elif name[0].isupper():
+        #     name = name[0].lower() + name[1:]
         elif name[0].isnumeric():
             name = f"widget_{name}"
             
-        self.__name = name
-        super().__init__(parent, name=name, **kwargs)
+        self.__name = name.lower()
+        super().__init__(parent, name=self.__name, **kwargs)
         
     @property
     def parent(self) -> "TyefiWidget | ttk.Widget":
@@ -370,6 +370,7 @@ class TyefiTabScene(TyefiSceneContainer):
         super().__init__(f"{name}_root" if add_tab_for_self else name, ui, subscribed_events=subscribed_events)
 
         self.__current_scene: TyefiScene = None
+        self.__selectd_scene: TyefiScene = None
         self.__tab_scenes: dict[str, TyefiScene] = {}
         self.__tabs: ttk.Notebook = ttk.Notebook(self)
         self.__root_frame = self
@@ -397,11 +398,22 @@ class TyefiTabScene(TyefiSceneContainer):
         return self.__tabs
     
     @property
+    def current_scene(self):
+        """Get the currently active scene, according to the UI framework state.
+        This may differ from selected_scene if the tab change event has not yet fired or been processed, 
+        but under normal circumstances this should be the same as selected_scene."""
+        return self.__current_scene
+    
+    @property
     def selected_scene(self):
+        """Gets the scene associated with the currently selected tab, or None if no tabs are available.
+        This may differ from current_scene if the tab change event has not yet fired or been processed,
+        but under normal circumstances this should be the same as current_scene."""
         if self.__tabs is None:
             return None
         
-        scene_name = self.__tabs.select().split(".")[-1]
+        selected = self.__tabs.select()
+        scene_name = selected.split(".")[-1]
         
         if is_null_or_empty(scene_name):
             return None
@@ -530,15 +542,23 @@ class TyefiTabScene(TyefiSceneContainer):
         
         if current_tab_name in self.__tab_scenes:
             new_scene = self.__tab_scenes[current_tab_name]
+            from_scene = self.current_scene
 
-            if self.__current_scene is not None and self.__current_scene.name == new_scene.name:
-                self.log.info(f"Current scene {self.__current_scene.name} is already the selected scene. No change made.")
-                return
+            if from_scene is not None:
+                if from_scene.name == new_scene.name:
+                    self.log.info(f"Current scene {from_scene.name} is already the selected scene. No change made.")
+                    return
+                elif from_scene.is_active:
+                    from_scene.change_state(TyefiSceneState.INACTIVE)
+                
+                from_scene.on_nav_from(new_scene)
             
             self.log.info(f"tab changed to index={self.current_index}, scene: {new_scene.name}")
             # self.load_scene(new_scene)
             self.__current_scene = new_scene
             self.ui.activate_scene(new_scene)
+            
+            new_scene.on_nav_to(from_scene)
             
             # self.__current_index = self.__tabs.index(new_scene)
             # if ix >= 0:
@@ -558,8 +578,17 @@ class TyefiTabScene(TyefiSceneContainer):
         """Called when the scene is activated."""
         super()._on_activated()
         
-        if self.__current_scene is not None and self.selected_scene != self.__current_scene:
-            self.select_tab(self.__current_scene)
+        if self.current_scene is not None and self.selected_scene != self.__current_scene:
+            self.select_tab(self.current_scene)
+        elif self.current_scene is not None and not self.current_scene.is_active:
+            self.ui.activate_scene(self.current_scene)
+
+    def _on_deactivated(self):
+        """Called when the scene is deactivated."""
+        super()._on_deactivated()
+        
+        if self.current_scene is not None:
+            self.current_scene.change_state(TyefiSceneState.INACTIVE)
 
     def show_scene(self, name: str | TyefiScene):
         scene: TyefiScene = None
@@ -658,8 +687,8 @@ class TyefiTabScene(TyefiSceneContainer):
     def update_components(self, elapsed: float):
         super().update_components(elapsed)
         
-        if self.selected_scene is not None:
-            self.selected_scene.update_components(elapsed)
+        if self.current_scene is not None:
+            self.current_scene.update_components(elapsed)
         else:
             for scene in self.__tab_scenes.values():
                 scene.update_components(elapsed)
@@ -751,7 +780,7 @@ class TyefiUI(TyefiEngine):
         checksum = self.__dsprest.get_checksum().value
         
         try:
-            self.__dsp_profile = DspProfile(self.dsprest.schemas, checksum, self.__event_mgr, 
+            self.__dsp_profile = DspProfile(self.dsprest.schemas, checksum.length, self.__event_mgr, 
                                         self.__settings.get_setting(TyefiUISettings.AUTO_SAVE_PROFILES),
                                         name="default", description="Default DSP Profile", 
                                         file_path=TYEFI_DSP_SETTINGS_DIR["default.json"])
@@ -952,10 +981,12 @@ class TyefiUI(TyefiEngine):
     def toast(self, title: str, message: str, duration: float = 5.0, alert: bool = False, position: tuple[int, int, str] = None, bootstyle: str = "info", icon: str = None):
         """Display a toast notification."""
         pos = position if position else (30, 30 + (self.__toast_count * 100), 'ne')
+        
         toast = ToastNotification(
             title=title,
             message=message,
-            duration=duration,
+            # toast duration is in milliseconds, but we want to specify it in seconds for easier use, so we multiply by 1000
+            duration=duration * 1000,
             alert=alert,
             position=pos,
             bootstyle=bootstyle,
@@ -996,7 +1027,7 @@ class TyefiUI(TyefiEngine):
         
         if self.current_scene is not None:
             self.log.info(f"Navigating back from scene {self.current_scene.name} to previous scene.")
-            self.current_scene.on_nav_from(previous_scene)
+            # self.current_scene.on_nav_from(previous_scene)
         else:
             self.log.info(f"Navigating back to previous scene: {previous_scene.name}")
             
@@ -1018,7 +1049,7 @@ class TyefiUI(TyefiEngine):
         
         if self.current_scene is not None:
             self.log.info(f"Navigating forward from scene {self.current_scene.name} to scene: {scene.name}")
-            self.current_scene.on_nav_from(scene)
+            # self.current_scene.on_nav_from(scene)
         else:
             self.log.info(f"Navigating forward to scene: {scene.name}")
             
@@ -1094,14 +1125,19 @@ class TyefiUI(TyefiEngine):
             self.log.error("Cannot change to None scene.")
             return
         
-        if self.__current_scene is not None:
-            if self.__current_scene == new_scene:
+        from_scene = self.__current_scene
+        
+        if from_scene is not None:
+            if from_scene == new_scene:
                 self.log.info(f"Scene {new_scene.name} is already the current scene. No change made.")
                 return False
-            if self.__current_scene.state == TyefiSceneState.ACTIVE:
-                self.log.info(f"Deactivating current scene: {self.__current_scene.name}")
-                self.__current_scene.pack_forget()
-                self.__current_scene.change_state(TyefiSceneState.INACTIVE)
+            else:
+                from_scene.on_nav_from(new_scene)
+                
+            if from_scene.state == TyefiSceneState.ACTIVE:
+                self.log.info(f"Deactivating current scene: {from_scene.name}")
+                from_scene.pack_forget()
+                from_scene.change_state(TyefiSceneState.INACTIVE)
             else:
                 self.log.warn(f"Current scene {self.__current_scene.name} is not active, cannot deactivate.")
         
@@ -1129,12 +1165,16 @@ class TyefiUI(TyefiEngine):
         self.__current_scene.pack(fill=tk.BOTH, expand=True)
         self.__status_bar.lift(self.__current_scene)
         
+        if from_scene is not None:
+            self.log.info(f"Navigating from scene {from_scene.name} to scene {new_scene.name}")
+        else:
+            self.log.info(f"Showing scene {new_scene.name}")
+        new_scene.on_nav_to(from_scene)
+        
         if add_to_nav_stack:
             if len(self.__nav_stack) == 0 or self.__nav_stack[-1] != new_scene:
-                from_scene = self.current_scene
                 self.__nav_stack.append(new_scene)
                 self.log.info(f"Added scene {new_scene.name} to navigation stack.")
-                new_scene.on_nav_to(from_scene)
             else:
                 self.log.warn(f"Scene {new_scene.name} is already the last scene in navigation stack. No change made.")
         
@@ -1175,7 +1215,41 @@ class TyefiUI(TyefiEngine):
             if failure_msg is not None:
                 self.show_message(failure_msg, type=TyefiMessageType.ERROR)
             return False
+    
+    def add_timed_action(self, ta: TimedAction, run_on_ui_thread: bool = True):
+        if ta in self.__timed_actions:
+            self.log.warn(f"Timed action with callback {ta.callback} already exists. Not adding duplicate.")
+            return False
         
+        if not run_on_ui_thread:
+            ta.executor = self.__executor
+        
+        self.__timed_actions.append(ta)
+        return True
+        
+    def create_timed_action(self, action: TimedActionHandler | ActionHandler, interval: float, repeat=0, 
+                run_immediately=False, name=None, run_on_ui_thread: bool = True, *args, **kwargs):
+        """Add a timed action to be executed after a delay. If repeat is True, the action will be executed repeatedly at the given interval."""
+        if run_on_ui_thread:
+            executor = None
+        else:
+            executor = self.__executor
+            
+        ta = TimedAction(action, interval, repeat=repeat, run_immediately=run_immediately, name=name, 
+                         executor=executor, *args, **kwargs)
+        if self.add_timed_action(ta):
+            return ta
+        return None
+    
+    def remove_timed_action(self, ta: TimedAction):
+        """Remove a timed action."""
+        if ta in self.__timed_actions:
+            self.__timed_actions.remove(ta)
+            return True
+        else:
+            self.log.warn(f"Timed action {ta} not found in timed actions list.")
+            return False
+    
     def __process_events(self):
         if self.__current_scene is None and self.__event_mgr.queue_size > 0:
             self.log.warn("No current scene to handle event.")
@@ -1306,32 +1380,22 @@ class TyefiUI(TyefiEngine):
                     now_time = now()
                     elapsed = now_time - prev_frame
                     prev_frame = now_time
+                    timed_action_expired=None
                     
                     if len(self.__timed_actions) > 0:
                         # update all timed actions
-                        for action in list(self.__timed_actions):
+                        for action in self.__timed_actions:
                             action.update() 
                             if action.is_expired:
-                                self.log.info(f"Removing expired TimedAction: {action.name}")
-                                self.__timed_actions.remove(action)
+                                if timed_action_expired is None:
+                                    timed_action_expired = []
+                                timed_action_expired.append(action)
+                                
                     self.__process_events()
                     self.__root.update()
+                    
                     if self.current_scene is not None:
                         self.current_scene.update_components(elapsed)
-                    # if self.__idle_tasks_timer.update(now_time):
-                    #     self.__root.update_idletasks()
-                    #     if self.current_scene is not None:
-                    #         self.current_scene.update_components(elapsed)
-                    # if self.__user_tasks_timer.update(now_time):
-                    #     self.__root.update()
-                    #     if self.current_scene is not None:
-                    #         self.current_scene.update_components(elapsed)
-                    # if self.__tyefi_events_timer.update(now_time):
-                    #     self.__process_events()
-                    # if self.__tyefi_components_timer.update(now_time):
-                        # TODO: should there be a background update for inactive scenes on a lower interval?
-                    # if self.current_scene is not None:
-                    #     self.current_scene.update_components(elapsed)
                         
                     if self.__current_ping is not None:
                         # check for ping timeout
@@ -1342,6 +1406,12 @@ class TyefiUI(TyefiEngine):
                     
                     if self.__dsp_profile_delayed_save_timer.update(now_time):
                         self.dsp_profile.save_to_file()
+                        
+                    if timed_action_expired is not None:
+                        for action in timed_action_expired:
+                            if action in self.__timed_actions:
+                                self.log.info(f"removing expired TimedAction: {action}")
+                                self.__timed_actions.remove(action)
                     
                     if DEBUG:
                         time.sleep(0.01)

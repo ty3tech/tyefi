@@ -31,6 +31,14 @@ class DspAlgoType(Enum):
     SIN_TONE_INITIAL_PHASE = "Sin Tone with Initial Phase"
     SW_INTERFACE_INPUT = "SW Interface Input"
     DATA_REGISTER_READBACK = "Data/Register Readback"
+    SUPER_BASS = "Super Bass SWSlewG3"
+    PHAT_STEREO = "Phat Stereo"
+    SUB_HARMONICS = "SubHarmonics"
+    
+class DspAlgoName(Enum):
+    SUPER_BASS = "SuperBassAlgStereoS3001"
+    PHAT_STEREO = "PhatStereoAlgS3001"
+    SUB_HARMONICS = "SubHarmonicAlg3001"
 
 class DspMuxType(Enum):
     MONO = "Mono"

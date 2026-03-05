@@ -7,6 +7,7 @@ import ttkbootstrap as ttk
 from ttkbootstrap.constants import *
 from tyefi.dsp.schema import *
 from tyefi.ui.color import *
+from tyefi.ui.meter import TyefiMeter
 
 import matplotlib
 matplotlib.use('TkAgg')
@@ -37,6 +38,7 @@ class MixerChannelType(Enum):
 
 class MixerCurve(Enum):
     LIN = "lin"
+    LOG = "log"
     AMP = "amp"
     INT = "int"
     BOOL = "bool"
@@ -86,65 +88,6 @@ class MixerUnit(Enum):
             return MixerUnit.NONE
 
 
-        
-class MeterParams(Params):
-    def __init__(self,
-            bootstyle=None, arcrange=None, arcoffset=None, amounttotal=100,
-            amountused=0, amountformat="{:.0f}", wedgesize=0, metersize=None, metertype=FULL,
-            meterthickness=10, showtext=True, interactive=None, stripethickness=0, textleft=None,
-            textright=None, textfont="-size 16 -weight bold", subtext=None, subtextstyle=DEFAULT,
-            subtextfont="-size 10", stepsize=1, **kwargs):
-        super().__init__(**kwargs)
-        self.bootstyle = bootstyle
-        self.arcrange = arcrange
-        self.arcoffset = arcoffset
-        self.amounttotal = amounttotal
-        self.amountused = amountused
-        self.amountformat = amountformat
-        self.wedgesize = wedgesize
-        self.metersize = metersize
-        self.metertype = metertype
-        self.meterthickness = meterthickness
-        self.showtext = showtext
-        self.interactive = interactive
-        self.stripethickness = stripethickness
-        self.textleft = textleft
-        self.textright = textright
-        self.textfont = textfont
-        self.subtext = subtext
-        self.subtextstyle = subtextstyle
-        self.subtextfont = subtextfont
-        self.stepsize = stepsize
-
-
-class ScaleParams(Params):
-    def __init__(self,
-            bootstyle=None, class_: str = None, command: str | Callable = None,
-            cursor = None, from_: float = None, length = None, name: str = None,
-            orient: LayoutOrientation = None, state: str = None,
-            style: str = None, takefocus=None, to: float = None, value: float = None,
-            variable: ttk.IntVar | ttk.DoubleVar = None, **kwargs):
-        super().__init__(**kwargs)
-        self.bootstyle = bootstyle
-        self.class_ = class_
-        self.command = command
-        self.cursor = cursor
-        self.from_ = from_
-        self.length = length
-        self.name = name
-        self.orient = orient
-        self.state = state
-        self.style = style
-        self.takefocus = takefocus
-        self.to = to
-        self.value = value
-        self.variable = variable
-        
-        
-class LabelParams(Params):
-    def __init__(self,  **kwargs):
-        super().__init__(**kwargs)
-
 
 class MixerControlParams(Params):
     def __init__(self, ctrl_type: MixerControlType = MixerControlType.UNKNOWN, name: str = None, names: list[str]=None, dsp_param: DspValueNode | DspParamRef = None,
@@ -153,6 +96,8 @@ class MixerControlParams(Params):
                 auto_pack=False, pack_params: dict = None, use_dsp_param_value = True, sync_dsp_param = False, ctrl_index: int = -1, log: LogWriter = None, label: str=None, 
                 show_field_label=True, is_visible: bool | Callable[["MixerControl"], bool]=True, require_transaction=False, update_dsp=True,
                 refresh_channel=False, **kwargs):
+        super().__init__(**kwargs)
+        
         self.ctrl_type = ctrl_type
         self.dsp_param = dsp_param
         self.param_type = param_type
@@ -181,12 +126,7 @@ class MixerControlParams(Params):
         self.refresh_channel = refresh_channel
         self.require_transaction = require_transaction
         self.update_dsp = update_dsp
-        self.kwargs = kwargs
 
-        if kwargs is not None and len(kwargs) > 0:
-            for key in kwargs:
-                setattr(self, key, kwargs[key])
-        
     def extract_dsp_params(self, schema: DspSchema) -> list[DspValueNode]:
         """Extract DSP parameters from the schema based on the provided references."""
         if self.dsp_param is None:
@@ -397,12 +337,12 @@ class MixerControl(tk.Frame):
                 self.__value_var = ttk.DoubleVar(self, value=float(new_value))
             else:
                 self.value_var.set(float(new_value))
-        elif self.ctrl_type == MixerControlType.OPTIONS:
+        elif self.ctrl_type == MixerControlType.OPTIONS or self.ctrl_type == MixerControlType.TOGGLE:
             if self.value_var is None:
                 self.__value_var = ttk.IntVar(self, value=int(new_value))
             else:
                 self.value_var.set(int(new_value))
-        elif self.ctrl_type == MixerControlType.BUTTON or self.ctrl_type == MixerControlType.TOGGLE:
+        elif self.ctrl_type == MixerControlType.BUTTON:
             if self.value_var is None:
                 self.__value_var = ttk.BooleanVar(self, value=bool(new_value))
             else:
@@ -565,14 +505,14 @@ class MixerControl(tk.Frame):
     def update_dsp(self):
         return self.__update_dsp
     
-    def refresh(self):
+    def refresh(self, force=False):
         # re-evaluate visibility
         # if self.sync_dsp_param and self.dsp_param is not None:
         #     if self.dsp_param.value != self.value or (self.value_var is not None and self.value_var.get() != self.dsp_param.value):
         #         self.log.info(f"MixerControl[{self.name}] detected external DSP param change, updating control value to {self.dsp_param.value}")
         #         self._value = self.dsp_param.value
         #         self.__update_value_var_from_dsp()
-        self.__change_visibility(self.is_visible, force=True)
+        self.__change_visibility(self.is_visible, force=force)
         
     def __on_dsp_param_changed(self, eargs):
         if self.sync_dsp_param and self.dsp_param is not None:
@@ -623,7 +563,7 @@ class MixerControl(tk.Frame):
         self.log.info(f"{self.__class__.__name__}[{self.name}] changed to {self.value}.")
 
         result = False
-        if self.on_change_handler is not None and self.on_change_handler != self.__on_value_changed:
+        if self.on_change_handler is not None and self.on_change_handler != self._on_value_changed:
             result = self.on_change_handler(self)
             
         if not result and self.update_dsp:
@@ -691,19 +631,38 @@ def get_one(*args):
 
 
 class MixerToggleParams(MixerControlParams):
-    def __init__(self, base_params: MixerControlParams = None):
+    def __init__(self, base_params: MixerControlParams = None, active_text: str = None, inactive_text: str=None,
+                invert_value=False):
         base_params = base_params if base_params else MixerControlParams()
         base_params.ctrl_type = MixerControlType.TOGGLE
-        super().__init__(**base_params.__dict__)
+        super().__init__(**base_params.kwargs)
+        self.active_text = active_text
+        self.inactive_text = inactive_text
+        self.invert_value = invert_value
 
 class MixerToggle(MixerControl):
     def __init__(self, parent: "MixerChannel", params: MixerToggleParams):
+        self.__active_text = params.active_text
+        self.__inactive_text = params.inactive_text
+
         super().__init__(parent, params)
         
-        self.__toggle_btn = ttk.Checkbutton(self, text=self.label if params.show_field_label else "", variable=self.value_var, bootstyle="success-outline-toolbutton")
+        # TODO: implement invert_value
+        
+        self.__toggle_btn = ttk.Checkbutton(self, 
+                                            textvariable=self.value_text_var if params.show_field_label else None, 
+                                            variable=self.value_var, 
+                                            bootstyle="success-outline-toolbutton")
         self.__toggle_btn.pack(side=TOP, padx=5, pady=5)
-
-
+    
+    @property
+    def value_text(self):
+        if self.value and self.__active_text is not None:
+            return self.__active_text
+        elif not self.value and self.__inactive_text is not None:
+            return self.__inactive_text
+        else:
+            return self.label if self.label else (self.name if self.name else "On" if self.value else "Off")
 
 
 
@@ -711,7 +670,7 @@ class MixerButtonParams(MixerControlParams):
     def __init__(self, base_params: MixerControlParams = MixerControlParams(ctrl_type=MixerControlType.BUTTON), 
                 command: Callable[["MixerButton"], None]=None):
         base_params.ctrl_type = MixerControlType.BUTTON
-        super().__init__(**base_params.__dict__)
+        super().__init__(**base_params.kwargs)
         self.command = command
 
 class MixerButton(MixerControl):
@@ -734,7 +693,7 @@ class MixerLabelParams(MixerControlParams):
                 text: str = None, command: Callable[["MixerLabel"], None]=None, trigger_ctrl: MixerControl | list[MixerControl] | str | list[str] = None,
                 trigger_event: Event | list[Event] = None, label_params: dict = None):
         base_params.ctrl_type = MixerControlType.LABEL
-        super().__init__(**base_params.__dict__)
+        super().__init__(**base_params.kwargs)
         self.text = text
         self.command = command
         self.trigger_ctrl = trigger_ctrl
@@ -815,7 +774,7 @@ class MixerSpinboxParams(MixerControlParams):
                 min_value: float = 0, max_value: float = 12, step=1.0):
         base_params = base_params if base_params else MixerControlParams()
         base_params.ctrl_type = MixerControlType.SPINBOX
-        super().__init__(**base_params.__dict__)
+        super().__init__(**base_params.kwargs)
         self.min_value = min_value
         self.max_value = max_value
         self.step = step
@@ -893,7 +852,7 @@ class MixerKnobParams(MixerControlParams):
                 meter_params: MeterParams = None):
         base_params = base_params if base_params else MixerControlParams()
         base_params.ctrl_type = MixerControlType.KNOB
-        super().__init__(**base_params.__dict__)
+        super().__init__(**base_params.kwargs)
         self.meter_params = meter_params if meter_params else MeterParams()
         self.min_value = min_value
         self.max_value = max_value
@@ -927,7 +886,7 @@ class MixerKnob(MixerControl):
         meter_params.set("metersize", self.size)
         meter_params.set("meterthickness", 20)
 
-        self.__meter = ttk.Meter(self, **meter_params.__dict__)
+        self.__meter = TyefiMeter(self, **meter_params.kwargs)
         self.__meter.pack(side=TOP, fill=BOTH, expand=True)
         
         self.value_var.trace_add("write", self._on_value_changed)
@@ -965,7 +924,7 @@ class MixerOptionsParams(MixerControlParams):
     def __init__(self, base_params: MixerControlParams = None, options: list[tuple[str,int]] = None):
         base_params = base_params if base_params else MixerControlParams()
         base_params.ctrl_type = MixerControlType.OPTIONS
-        super().__init__(**base_params.__dict__)
+        super().__init__(**base_params.kwargs)
         self.options = options if options else []
 
 
@@ -998,7 +957,7 @@ class MixerSliderParams(MixerControlParams):
                 increase_dir_up=True, show_header_label=True, header_text: str=None, scale_params: ScaleParams = None):
         base_params = base_params if base_params else MixerControlParams(size="MixerSlider.DEFAULT_SIZE")
         base_params.ctrl_type = MixerControlType.SLIDER
-        super().__init__(**base_params.__dict__)
+        super().__init__(**base_params.kwargs)
         self.increase_dir_up = increase_dir_up
         self.scale_params = scale_params if scale_params else ScaleParams()
         self.show_header_label = show_header_label
@@ -1053,7 +1012,7 @@ class MixerSlider(MixerControl):
         scale_params.set("from_", 1.0 if self.__increase_dir_up else 0.0)
         scale_params.set("variable", self.value_var)
 
-        self.__scale = TyefiScale(master=self, **scale_params.__dict__)
+        self.__scale = TyefiScale(master=self, **scale_params.kwargs)
         self.__scale.pack(side=ttk.TOP, **(params.pack_params if params.pack_params else {}))
         
         self.__val_label = ttk.Label(master=self, textvariable=self.value_text_var)
@@ -1403,16 +1362,16 @@ class MixerChannel(TyefiWidget):
         if self.__hdr_label is not None:
             self.__hdr_label.config(text=self.__name)
     
-    def refresh(self):
+    def refresh(self, force=False):
         if self.__refresh_suppressed:
             self.log.info(f"MixerChannel[{self.name}] refresh is currently suppressed, skipping refresh.")
             return
         # re-evaluate visibility
-        self.__change_visibility(self.is_visible, force=True)
+        self.__change_visibility(self.is_visible, force=force)
         
         if self.is_visible:
             for ctrl in self.__ctrls:
-                ctrl.refresh()
+                ctrl.refresh(force=force)
                 
     def suppress_refresh(self):
         if not self.__refresh_suppressed:
@@ -1468,7 +1427,7 @@ class EqMixerChannelParams(MixerChannelParams):
         base_params.dsp_ch = filter_ch
         base_params.scrollable = True
             
-        super().__init__(**base_params.__dict__)
+        super().__init__(**base_params.kwargs)
         self.filter_ch = filter_ch
         self.show_response = show_response
 
@@ -1689,31 +1648,40 @@ class EqMixerChannel(MixerChannel):
                 self.log.error(f"EQ MixerChannel control {ctrl.name} has unsupported DSP parameter for update: {ctrl.dsp_param.name}")
                 return False
             
-            if ctrl.dsp_param.name == DspFilterChannelField.FILTER_ENABLE.value:
-                is_enabled = bool(ctrl.value)
-                if not is_enabled:
-                    # if we're disabling the filter, we need update the filter on our local profile,
-                    # but to actually disable it we need to explicitely set the enabled param since
-                    # the biquad API only handles changes to filter values, not the enabled state
-                    self.dsprest.begin_transaction(mute_during=True)
-                    result = self.dsprest.set_filter_enabled(self.filter_ch, enabled=False)
-                    if self.ui.handle_dsp_api_result(result, 
-                        success_msg=f"Disabled EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}",
-                        failure_msg=f"Failed to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}"):
-                        result = self.dsprest.commit_transaction()
+            transaction = self.dsprest.begin_transaction(mute_during=True)
+
+            try:
+                if ctrl.dsp_param.name == DspFilterChannelField.FILTER_ENABLE.value:
+                    is_enabled = bool(ctrl.value)
+                    if not is_enabled:
+                        # if we're disabling the filter, we need update the filter on our local profile,
+                        # but to actually disable it we need to explicitely set the enabled param since
+                        # the biquad API only handles changes to filter values, not the enabled state
+                        result = self.dsprest.set_filter_enabled(self.filter_ch, enabled=False)
                         if not self.ui.handle_dsp_api_result(result, 
-                            success_msg=f"Commit transaction to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}",
-                            failure_msg=f"Failed to commit transaction to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}"):
+                            success_msg=f"Disabled EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}",
+                            failure_msg=f"Failed to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}"):
                             return False
                     else:
-                        return False
+                        self.log.warn(f"Enabling EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name} may not work as expected because the biquad API does not handle enabling/disabling filters, only changes to filter parameters. You may need to manually set the filter parameters to re-enable the filter after it has been disabled.")
                 else:
-                    self.log.warn(f"Enabling EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name} may not work as expected because the biquad API does not handle enabling/disabling filters, only changes to filter parameters. You may need to manually set the filter parameters to re-enable the filter after it has been disabled.")
-            else:
-                result = self.dsprest.set_biquad(self.filter_ch)
-                if not self.ui.handle_dsp_api_result(result, 
-                                                    success_msg=f"update EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}",
-                                                    failure_msg=f"Failed to update EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}"):
+                    result = self.dsprest.set_biquad(self.filter_ch)
+                    if not self.ui.handle_dsp_api_result(result, 
+                            success_msg=f"update EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}",
+                            failure_msg=f"Failed to update EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}"):
+                        return False
+
+                if transaction is not None:
+                    result = self.dsprest.commit_transaction()
+                    if not self.ui.handle_dsp_api_result(result, 
+                        success_msg=f"Commit transaction to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}",
+                        failure_msg=f"Failed to commit transaction to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}"):
+                        return False
+            except Exception as ex:
+                self.log.error(f"Failed to write filter {self.filter_ch.full_name} DSP value {ctrl.value} to {ctrl.name}: {ex}", ex)
+                if transaction is not None:
+                    self.dsprest.rollback_transaction()
+                    transaction.print_errors()
                     return False
 
             if self.__filter_response is not None:
@@ -2093,10 +2061,10 @@ class Mixer(ScrollFrame):
         
         return channels
     
-    def refresh(self):
+    def refresh(self, force=False):
         for ch in self.channels:
-            ch.refresh()
-        self.update_idletasks()
+            ch.refresh(force=force)
+        self.update()
 
     def update_value(self, ctrl: MixerControl):
         # cur_val = self.getvar(ctrl.name)

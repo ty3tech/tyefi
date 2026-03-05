@@ -13,9 +13,116 @@ class FxScene(TyefiScene):
     def create_widgets(self):
         self.__mixer = Mixer(self)
         
-        superbass = self.dspschema.find_module("SuperBass")
+        superbass = self.dspschema.find_algo("super_bass")
+        spdif1_subharm = self.dspschema.find_algo("spdif1_subharm")
+        spdif2_subharm = self.dspschema.find_algo("spdif2_subharm")
+        spk12_stereo = self.dspschema.find_algo("spk12_stereo")
+        spk34_stereo = self.dspschema.find_algo("spk34_stereo")
+        phat_stereo_spk12 = self.dspschema.find_algo("phat_stereo_spk12")
+        phat_stereo_spk34 = self.dspschema.find_algo("phat_stereo_spk34")
         
         padx = 40
+        
+        self.__mixer.create_channel(
+            MixerChannelParams("SUPER BASS", header_bg="#2f5024", body_bg="#406c31"), [
+                MixerKnobParams(
+                    min_value=1.0,
+                    max_value=10.0,
+                    base_params = MixerControlParams(
+                        name="Decay",
+                        dsp_param=superbass.decay,
+                        pack_params={"padx": padx, "pady": 10}
+                )),
+                MixerKnobParams(
+                    min_value=0.0,
+                    max_value=4.0,
+                    base_params = MixerControlParams(
+                        name="PostGain",
+                        dsp_param=superbass.post_gain,
+                        curve=MixerCurve.AMP,
+                        pack_params={"padx": padx, "pady": 10}
+                )),
+                MixerToggleParams(
+                    active_text="BYPASSED",
+                    inactive_text="ENABLED",
+                    base_params = MixerControlParams(
+                        name="Bypass",
+                        dsp_param=superbass.bypass,
+                        pack_params={"pady": 10}
+                )),
+            ])
+        
+        self.__mixer.create_channel(
+            MixerChannelParams("SUBHARM", header_bg="#2f5024", body_bg="#406c31"), [
+                MixerToggleParams(
+                    base_params = MixerControlParams(
+                        name="MIDS",
+                        dsp_param=spdif2_subharm.selected_index,
+                        pack_params={"pady": 10}
+                )),
+                MixerToggleParams(
+                    base_params = MixerControlParams(
+                        name="SUB",
+                        dsp_param=spdif1_subharm.selected_index,
+                        pack_params={"pady": 10}
+                )),
+            ])
+        
+        self.__mixer.create_channel(
+            MixerChannelParams("PHAT STEREO 1-2", header_bg="#2f5024", body_bg="#406c31"), [
+                MixerKnobParams(
+                    min_value=0.0,
+                    max_value=1.0,
+                    base_params = MixerControlParams(
+                        name="Alpha",
+                        dsp_param=phat_stereo_spk12.get_param("alpha_spread"),
+                        pack_params={"padx": padx, "pady": 10}
+                )),
+                MixerKnobParams(
+                    min_value=0.0,
+                    max_value=1.0,
+                    base_params = MixerControlParams(
+                        name="Spread",
+                        dsp_param=phat_stereo_spk12.get_param("spread_level"),
+                        pack_params={"padx": padx, "pady": 10}
+                )),
+                MixerToggleParams(
+                    active_text="ENABLED",
+                    inactive_text="DISABLED",
+                    base_params = MixerControlParams(
+                        name="ENABLED",
+                        dsp_param=spk12_stereo.selected_index,
+                        pack_params={"pady": 10}
+                )),
+            ])
+        
+        self.__mixer.create_channel(
+            MixerChannelParams("PHAT STEREO 3-4", header_bg="#2f5024", body_bg="#406c31"), [
+                MixerKnobParams(
+                    min_value=0.0,
+                    max_value=1.0,
+                    base_params = MixerControlParams(
+                        name="Alpha",
+                        dsp_param=phat_stereo_spk34.get_param("alpha_spread"),
+                        pack_params={"padx": padx, "pady": 10}
+                )),
+                MixerKnobParams(
+                    min_value=0.0,
+                    max_value=1.0,
+                    base_params = MixerControlParams(
+                        name="Spread",
+                        dsp_param=phat_stereo_spk34.get_param("spread_level"),
+                        pack_params={"padx": padx, "pady": 10}
+                )),
+                MixerToggleParams(
+                    active_text="ENABLED",
+                    inactive_text="DISABLED",
+                    base_params = MixerControlParams(
+                        name="ENABLED",
+                        dsp_param=spk34_stereo.selected_index,
+                        pack_params={"pady": 10}
+                )),
+            ])
         
 
         # self.__mixer.pack(side=tk.TOP, fill=tk.BOTH, expand=True)
@@ -23,4 +130,3 @@ class FxScene(TyefiScene):
         
         # added = self.__mixer.add_bands(level_params, BandType.VOLUME)
         
-        self.log.info("Successfully added volume channels to the equalizer.")
