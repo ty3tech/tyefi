@@ -377,15 +377,15 @@ class DspModuleField(DspValueNode):
         if not super().__eq__(other):
             return False
         
+        if self.index != other.index:
+            return False
+        
         if len(self.props) != len(other.props):
             return False
         
         for i in range(len(self.props)):
             if self.props[i] != other.props[i]:
                 return False
-        
-        if self.prop != other.prop:
-            return False
         
         return True
 
@@ -688,11 +688,18 @@ class DspModuleChannel(DspSchemaNode):
         if self.index != other.index:
             return False
         
+        if len(self.params) != len(other.params):
+            return False
+        
+        for i in range(len(self.params)):
+            if self.params[i] != other.params[i]:
+                return False
+        
         if len(self.fields) != len(other.fields):
             return False
         
-        for key in self.fields:
-            if self.fields[key] != other.fields[key]:
+        for i in range(len(self.fields)):
+            if self.fields[i] != other.fields[i]:
                 return False
         
         return True
@@ -1258,13 +1265,13 @@ def map_filter_type(ch: DspFilterChannel, filter: Filter):
     
 def map_filter_subtype(ch: DspFilterChannel, filter: Filter):
     if filter.type == FilterType.HIGH_PASS.value:
-        return (DspFilterChannelField.GENERAL_TYPE, DspGeneralFilterType.HIGH_PASS.value)
+        return (DspFilterChannelField.GENERAL_TYPE, DspGeneralFilterType.HIGHPASS.value)
     elif filter.type == FilterType.LOW_PASS.value:
-        return (DspFilterChannelField.GENERAL_TYPE, DspGeneralFilterType.LOW_PASS.value)
+        return (DspFilterChannelField.GENERAL_TYPE, DspGeneralFilterType.LOWPASS.value)
     elif filter.type == FilterType.BAND_PASS.value:
-        return (DspFilterChannelField.GENERAL_TYPE, DspGeneralFilterType.BAND_PASS.value)
+        return (DspFilterChannelField.GENERAL_TYPE, DspGeneralFilterType.BANDPASS.value)
     elif filter.type == FilterType.BAND_STOP.value:
-        return (DspFilterChannelField.GENERAL_TYPE, DspGeneralFilterType.BAND_STOP.value)
+        return (DspFilterChannelField.GENERAL_TYPE, DspGeneralFilterType.BANDSTOP.value)
     elif filter.type == FilterType.HIGH_SHELF.value:
         return (DspFilterChannelField.SHELVING_TYPE, DspShelvingFilterType.HIGH_SHELF.value)
     elif filter.type == FilterType.LOW_SHELF.value:

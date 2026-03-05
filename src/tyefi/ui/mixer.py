@@ -505,14 +505,14 @@ class MixerControl(tk.Frame):
     def update_dsp(self):
         return self.__update_dsp
     
-    def refresh(self):
+    def refresh(self, force=False):
         # re-evaluate visibility
         # if self.sync_dsp_param and self.dsp_param is not None:
         #     if self.dsp_param.value != self.value or (self.value_var is not None and self.value_var.get() != self.dsp_param.value):
         #         self.log.info(f"MixerControl[{self.name}] detected external DSP param change, updating control value to {self.dsp_param.value}")
         #         self._value = self.dsp_param.value
         #         self.__update_value_var_from_dsp()
-        self.__change_visibility(self.is_visible, force=False)
+        self.__change_visibility(self.is_visible, force=force)
         
     def __on_dsp_param_changed(self, eargs):
         if self.sync_dsp_param and self.dsp_param is not None:
@@ -631,7 +631,7 @@ def get_one(*args):
 
 
 class MixerToggleParams(MixerControlParams):
-    def __init__(self, base_params: MixerControlParams = None, active_text: str = None, inactive_text: str=None
+    def __init__(self, base_params: MixerControlParams = None, active_text: str = None, inactive_text: str=None,
                 invert_value=False):
         base_params = base_params if base_params else MixerControlParams()
         base_params.ctrl_type = MixerControlType.TOGGLE
@@ -1362,16 +1362,16 @@ class MixerChannel(TyefiWidget):
         if self.__hdr_label is not None:
             self.__hdr_label.config(text=self.__name)
     
-    def refresh(self):
+    def refresh(self, force=False):
         if self.__refresh_suppressed:
             self.log.info(f"MixerChannel[{self.name}] refresh is currently suppressed, skipping refresh.")
             return
         # re-evaluate visibility
-        self.__change_visibility(self.is_visible, force=True)
+        self.__change_visibility(self.is_visible, force=force)
         
         if self.is_visible:
             for ctrl in self.__ctrls:
-                ctrl.refresh()
+                ctrl.refresh(force=force)
                 
     def suppress_refresh(self):
         if not self.__refresh_suppressed:
@@ -1648,31 +1648,40 @@ class EqMixerChannel(MixerChannel):
                 self.log.error(f"EQ MixerChannel control {ctrl.name} has unsupported DSP parameter for update: {ctrl.dsp_param.name}")
                 return False
             
-            if ctrl.dsp_param.name == DspFilterChannelField.FILTER_ENABLE.value:
-                is_enabled = bool(ctrl.value)
-                if not is_enabled:
-                    # if we're disabling the filter, we need update the filter on our local profile,
-                    # but to actually disable it we need to explicitely set the enabled param since
-                    # the biquad API only handles changes to filter values, not the enabled state
-                    self.dsprest.begin_transaction(mute_during=True)
-                    result = self.dsprest.set_filter_enabled(self.filter_ch, enabled=False)
-                    if self.ui.handle_dsp_api_result(result, 
-                        success_msg=f"Disabled EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}",
-                        failure_msg=f"Failed to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}"):
-                        result = self.dsprest.commit_transaction()
+            transaction = self.dsprest.begin_transaction(mute_during=True)
+
+            try:
+                if ctrl.dsp_param.name == DspFilterChannelField.FILTER_ENABLE.value:
+                    is_enabled = bool(ctrl.value)
+                    if not is_enabled:
+                        # if we're disabling the filter, we need update the filter on our local profile,
+                        # but to actually disable it we need to explicitely set the enabled param since
+                        # the biquad API only handles changes to filter values, not the enabled state
+                        result = self.dsprest.set_filter_enabled(self.filter_ch, enabled=False)
                         if not self.ui.handle_dsp_api_result(result, 
-                            success_msg=f"Commit transaction to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}",
-                            failure_msg=f"Failed to commit transaction to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}"):
+                            success_msg=f"Disabled EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}",
+                            failure_msg=f"Failed to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}"):
                             return False
                     else:
-                        return False
+                        self.log.warn(f"Enabling EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name} may not work as expected because the biquad API does not handle enabling/disabling filters, only changes to filter parameters. You may need to manually set the filter parameters to re-enable the filter after it has been disabled.")
                 else:
-                    self.log.warn(f"Enabling EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name} may not work as expected because the biquad API does not handle enabling/disabling filters, only changes to filter parameters. You may need to manually set the filter parameters to re-enable the filter after it has been disabled.")
-            else:
-                result = self.dsprest.set_biquad(self.filter_ch)
-                if not self.ui.handle_dsp_api_result(result, 
-                                                    success_msg=f"update EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}",
-                                                    failure_msg=f"Failed to update EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}"):
+                    result = self.dsprest.set_biquad(self.filter_ch)
+                    if not self.ui.handle_dsp_api_result(result, 
+                            success_msg=f"update EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}",
+                            failure_msg=f"Failed to update EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}"):
+                        return False
+
+                if transaction is not None:
+                    result = self.dsprest.commit_transaction()
+                    if not self.ui.handle_dsp_api_result(result, 
+                        success_msg=f"Commit transaction to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}",
+                        failure_msg=f"Failed to commit transaction to disable EQ filter {self.filter_ch.full_name} through MixerChannel control {ctrl.name}"):
+                        return False
+            except Exception as ex:
+                self.log.error(f"Failed to write filter {self.filter_ch.full_name} DSP value {ctrl.value} to {ctrl.name}: {ex}", ex)
+                if transaction is not None:
+                    self.dsprest.rollback_transaction()
+                    transaction.print_errors()
                     return False
 
             if self.__filter_response is not None:
@@ -2052,10 +2061,10 @@ class Mixer(ScrollFrame):
         
         return channels
     
-    def refresh(self):
+    def refresh(self, force=False):
         for ch in self.channels:
-            ch.refresh()
-        self.update_idletasks()
+            ch.refresh(force=force)
+        self.update()
 
     def update_value(self, ctrl: MixerControl):
         # cur_val = self.getvar(ctrl.name)

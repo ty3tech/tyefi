@@ -15,6 +15,13 @@ from ttkbootstrap.style import Bootstyle, Style
 M = 3  # meter image scale, higher number increases resolution
 
 
+class MeterCurve(Enum):
+    LINEAR = 0
+    LOGARITHMIC = 1
+    EXPONENTIAL = 2
+    CUSTOM = 3
+
+
 class TyefiMeter(ttk.Frame):
     """A radial meter that can be used to show progress of long
     running operations or the amount of work completed; can also be
@@ -106,6 +113,7 @@ class TyefiMeter(ttk.Frame):
             subtextstyle=DEFAULT,
             subtextfont="-size 10",
             stepsize=1,
+            curve: MeterCurve = MeterCurve.LINEAR,
             **kwargs,
     ):
         """
@@ -114,17 +122,17 @@ class TyefiMeter(ttk.Frame):
             master (Widget):
                 The parent widget.
 
-            arcrange (int):
+            arcrange (int | float):
                 The range of the arc if degrees from start to end.
 
-            arcoffset (int):
+            arcoffset (int | float):
                 The amount to offset the arc's starting position in degrees.
                 0 is at 3 o'clock.
 
-            amounttotal (int):
+            amounttotal (int | float):
                 The maximum value of the meter.
 
-            amountused (int):
+            amountused (int | float):
                 The current value of the meter; displayed in a center label
                 if the `showtext` property is set to True.
 
@@ -188,6 +196,10 @@ class TyefiMeter(ttk.Frame):
             stepsize (int):
                 Sets the amount by which to change the meter indicator
                 when incremented by mouse interaction.
+            
+            curve (MeterCurve):
+                The curve type to apply to the meter value. This can be used
+                to create non-linear meters.
 
             **kwargs:
                 Other keyword arguments that are passed directly to the
@@ -196,10 +208,17 @@ class TyefiMeter(ttk.Frame):
         super().__init__(master=master, **kwargs)
 
         # widget variables
-        self.amountusedvar = tk.IntVar(value=amountused)
+        if isinstance(amountused, float) or isinstance(amounttotal, float) or isinstance(stepsize, float):
+            var_class = tk.DoubleVar
+            self.__supports_decimal = True
+        else:
+            var_class = tk.IntVar
+            self.__supports_decimal = False
+
+        self.amountusedvar = var_class(value=amountused)
         self.amountusedvar.trace_add("write", self._update_meter)
         self.amountuseddisplayvar = tk.StringVar(value=amountformat.format(amountused))
-        self.amounttotalvar = tk.IntVar(value=amounttotal)
+        self.amounttotalvar = var_class(value=amounttotal)
         self.labelvar = tk.StringVar(value=subtext)
 
         # misc settings
@@ -220,9 +239,14 @@ class TyefiMeter(ttk.Frame):
         self._subtextstyle = subtextstyle
         self._bootstyle = bootstyle
         self._interactive = interactive
+        self._curve = curve
         self._bindids = {}
 
         self._setup_widget()
+
+    @property
+    def supports_decimal(self):
+        return self.__supports_decimal
 
     def _update_meter(self, *_):
         self._draw_meter()
@@ -456,10 +480,13 @@ class TyefiMeter(ttk.Frame):
     def _meter_value(self) -> int:
         """Calculate the value to be used to draw the arc length of the
         progress meter."""
-        value = int(
-            (self["amountused"] / self["amounttotal"]) * self._arcrange
-            + self._arcoffset
-        )
+        if self.supports_decimal:
+            value = (self["amountused"] / self["amounttotal"]) * self._arcrange + self._arcoffset
+        else:
+            value = int(
+                (self["amountused"] / self["amounttotal"]) * self._arcrange
+                + self._arcoffset
+            )
         return value
 
     def _on_theme_change(self, *_):
@@ -468,8 +495,8 @@ class TyefiMeter(ttk.Frame):
 
     def _on_dial_interact(self, e: tk.Event):
         """Callback for mouse drag motion on meter indicator"""
-        dx = e.x - self._metersize // 2
-        dy = e.y - self._metersize // 2
+        dx = e.x - self._metersize / 2
+        dy = e.y - self._metersize / 2
         rads = math.atan2(dy, dx)
         degs = math.degrees(rads)
 
@@ -484,8 +511,8 @@ class TyefiMeter(ttk.Frame):
         amountused = (amounttotal / self._arcrange * factor)
 
         # calculate amount used given stepsize
-        if amountused > self._stepsize // 2:
-            amountused = amountused // self._stepsize * self._stepsize + self._stepsize
+        if amountused > self._stepsize / 2:
+            amountused = amountused / self._stepsize * self._stepsize + self._stepsize
         else:
             amountused = 0
         # if the number is the name, then do not redraw
