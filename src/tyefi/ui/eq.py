@@ -264,7 +264,7 @@ class EqScene(TyefiScene):
             
                 self.__mixer.resize()
                 self.__mixer.refresh()
-                self.update_idletasks()
+                self.update()
                 return
         
         # if all channels are enabled, show a message

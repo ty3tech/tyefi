@@ -1,6 +1,11 @@
 {
     "name": "default",
     "description": "Default DSP Profile",
-    "checksum": "2B56B105F031AE1EE25E4FC5C41E75A1",
-    "params": {}
+    "checksum": {
+        "md5": "3FED0FB1A8115F149BAB2E46E1287666",
+        "sha1": "B7A6698187B091923676DC89FB8CA38439A49F08"
+    },
+    "params": {
+        "tyefi.IC 1.super_bass.ALG0.bypass": 1.0
+    }
 }

@@ -228,6 +228,37 @@ class Params:
         return Params(omit_nulls=self.omit_nulls, **params_dict)
 
 
+class ChecksumPair:
+    @staticmethod
+    def from_dict(dict):
+        if dict is None:
+            raise ValueError(f"dictionary for creating ChecksumPair is null.")
+        
+        if "md5" in dict and "sha1" in dict:
+            return ChecksumPair(dict["md5"], dict["sha1"])
+        else:
+            raise ValueError(f"Invalid dictionary for creating ChecksumPair: {dict}")
+    
+    def __init__(self, md5: str, sha1: str):
+        self.md5 = md5
+        self.sha1 = sha1
+
+    @property
+    def json(self):
+        return self.__dict__
+    
+    def __eq__(self, other):
+        if isinstance(other, ChecksumPair):
+            return self.md5 == other.md5 and self.sha1 == other.sha1
+        elif isinstance(other, tuple) and len(other) == 2:
+            return self.md5 == other[0] or self.sha1 == other[1]
+        elif isinstance(other, list) and len(other) == 2:
+            return self.md5 == other[0] or self.sha1 == other[1]
+        elif isinstance(other, dict) and "md5" in other and "sha1" in other:
+            return self.md5 == other["md5"] and self.sha1 == other["sha1"]
+        else:
+            return False
+
 class TyefiEngine:
     instance: "TyefiEngine" = None
     

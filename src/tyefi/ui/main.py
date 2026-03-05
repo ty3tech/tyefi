@@ -780,7 +780,7 @@ class TyefiUI(TyefiEngine):
         checksum = self.__dsprest.get_checksum().value
         
         try:
-            self.__dsp_profile = DspProfile(self.dsprest.schemas, checksum, self.__event_mgr, 
+            self.__dsp_profile = DspProfile(self.dsprest.schemas, checksum.length, self.__event_mgr, 
                                         self.__settings.get_setting(TyefiUISettings.AUTO_SAVE_PROFILES),
                                         name="default", description="Default DSP Profile", 
                                         file_path=TYEFI_DSP_SETTINGS_DIR["default.json"])
@@ -1393,22 +1393,9 @@ class TyefiUI(TyefiEngine):
                                 
                     self.__process_events()
                     self.__root.update()
+                    
                     if self.current_scene is not None:
                         self.current_scene.update_components(elapsed)
-                    # if self.__idle_tasks_timer.update(now_time):
-                    #     self.__root.update_idletasks()
-                    #     if self.current_scene is not None:
-                    #         self.current_scene.update_components(elapsed)
-                    # if self.__user_tasks_timer.update(now_time):
-                    #     self.__root.update()
-                    #     if self.current_scene is not None:
-                    #         self.current_scene.update_components(elapsed)
-                    # if self.__tyefi_events_timer.update(now_time):
-                    #     self.__process_events()
-                    # if self.__tyefi_components_timer.update(now_time):
-                        # TODO: should there be a background update for inactive scenes on a lower interval?
-                    # if self.current_scene is not None:
-                    #     self.current_scene.update_components(elapsed)
                         
                     if self.__current_ping is not None:
                         # check for ping timeout

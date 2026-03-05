@@ -81,6 +81,9 @@ class TyefiScale(ttk.Scale):
             ttk.Scale.__init__(self, master=master, orient=tk.HORIZONTAL, style=style, **kwargs)
         else:
             ttk.Scale.__init__(self, master=master, orient=tk.VERTICAL, style=style, **kwargs)
+            
+            
+
 
 
 class BackButton(ttk.Button):

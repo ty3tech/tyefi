@@ -1407,38 +1407,14 @@ class DspModuleAlgo(DspSchemaNode):
                 algo_type = DspAlgoType(description[:cnt_start].strip())
             except Exception as ex:
                 algo_type = DspAlgoType.UNKNOWN
-                error(f"Failed to parse algorithm type from description: {description}. Defaulting to UNKNOWN. Exception: {ex}", ex)
+                # warn(f"Failed to parse algorithm type from description: {description}. Defaulting to UNKNOWN. Exception: {ex}", ex)
         else:
             try:
                 algo_type = DspAlgoType(description)
             except ValueError:
                 algo_type = DspAlgoType.UNKNOWN
-                error(f"Failed to parse algorithm type from description: {description}. Defaulting to UNKNOWN.")
+                # warn(f"Failed to parse algorithm type from description: {description}. Defaulting to UNKNOWN.")
 
-        # UNKNOWN = "UNKNOWN"
-        # GROWABLE_DELAY = "Growable Delay"
-        # MULTI_CHANNEL_SINGLE_PRECISION = "Multi-Channel - Single Precision"
-        # MONO = "Mono"
-        # STEREO = "Stereo"
-        # INVERT = "Invert"
-        # SIGNAL_MIXER_C = "Signal MixerC"
-        # DC_INPUT = "DC-Input"
-        # DC_BLOCKING = "DC Blocking"
-        # ZERO_COMPARE = "ZeroCompare"
-        # ON_OFF_32_0_OUTPUT = "OnOff 32_0 Output"
-        # ON_OFF_8_24_OUTPUT = "OnOff 8_24 Output"
-        # L_BUFFER = "LBuffer"
-        # REGISTER_WRITE = "Register Write"
-        # REGISTER_READ = "Register Read"
-        # SIGNAL_DETECTION_ALGORITHM = "Signal Detection Algorihm"
-        # GAIN_HW_SLEW = "Gain (HW slew)"
-        # LOGIC_BIT = "LOGICbit"
-        # BIT_SHIFT = "BitShift"
-        # ROTARY_VOL = "RotaryVol"
-        # CHIME_FREQ_GAIN = "Chime Freq - Gain"
-        # SIN_TONE_INITIAL_PHASE = "Sin Tone with Initial Phase"
-        # SW_INTERFACE_INPUT = "SW Interface Input"
-        # DATA_REGISTER_READBACK = "Data/Register Readback"
         if algo_type == DspAlgoType.REGISTER_WRITE:
             return DspRegisterWriteAlgo
         elif algo_type == DspAlgoType.REGISTER_READ:
@@ -1455,6 +1431,22 @@ class DspModuleAlgo(DspSchemaNode):
             return DspZeroCompareAlgo
         elif algo_type == DspAlgoType.SIN_TONE_INITIAL_PHASE:
             return DspSinePhaseGainAlgo
+        elif algo_type == DspAlgoType.SUPER_BASS:
+            return DspSuperBassAlgo
+        else:
+            return DspModuleAlgo
+    
+    @staticmethod
+    def get_algo_class_from_detailed_name(detailed_name: str) -> type[DspAlgoType]:
+        try:
+            algo_type = DspAlgoName(detailed_name)
+        except:
+            algo_type = DspAlgoType.UNKNOWN
+            # warn(f"Failed to parse algorithm type from detailed name: {detailed_name}. Defaulting to UNKNOWN.")
+        
+        # TODO: support creation from detailed_name (probably more accurate than description)
+        if algo_type == DspAlgoType.SUPER_BASS:
+            return DspSuperBassAlgo
         else:
             return DspModuleAlgo
     
@@ -1477,13 +1469,13 @@ class DspModuleAlgo(DspSchemaNode):
                 self.__algo_type = DspAlgoType(self.__description[:cnt_start].strip())
             except Exception as ex:
                 self.__algo_type = DspAlgoType.UNKNOWN
-                error(f"Failed to parse algorithm type from description: {self.__description}. Defaulting to UNKNOWN. Exception: {ex}", ex)
+                # error(f"Failed to parse algorithm type from description: {self.__description}. Defaulting to UNKNOWN. Exception: {ex}", ex)
         else:
             try:
                 self.__algo_type = DspAlgoType(description)
             except ValueError:
                 self.__algo_type = DspAlgoType.UNKNOWN
-                error(f"Failed to parse algorithm type from description: {self.__description}. Defaulting to UNKNOWN.")
+                # error(f"Failed to parse algorithm type from description: {self.__description}. Defaulting to UNKNOWN.")
 
         channel_strs = []
         fields_start = description.find(":")
@@ -1705,6 +1697,12 @@ class DspModuleAlgo(DspSchemaNode):
         if self.uses_channels and ch_index is None:
             raise ValueError(f"Algorithm {self.name} uses channels, cannot get field by name without specifying channel index.")
         
+        if name.find(".") > 0:
+            warn(f"Accessing sub-property of field {name} in algorithm {self.name} of module {self.parent.name} is not supported. Ignoring sub-property and returning the main field.")
+            tokens = name.split(".")
+            prop_name = tokens[1]
+            name = tokens[0]
+            
         if self.uses_channels and ch_index is not None:
             if ch_index < 0 or ch_index >= self.channel_count:
                 raise ValueError(f"Channel index {ch_index} is out of range for algorithm {self.name} with channel count {self.channel_count}.")
@@ -1718,14 +1716,81 @@ class DspModuleAlgo(DspSchemaNode):
             for field in self.fields:
                 if field.name.casefold() == name.casefold():
                     return field
-        return None
+        
+        return found
 
     def get_field_value(self, name: str, ch_index: int = None):
         field = self.get_field(name, ch_index)
+        
         if field is not None:
+            if name.find(".") > 0:
+                tokens = name.split(".")
+                prop_name = tokens[1]
+                name = tokens[0]
+            else:
+                prop_name = None
+                
+            if prop_name is not None:
+                warn(f"Accessing sub-property {prop_name} of field {name} in algorithm {self.name} of module {self.parent.name} is not intended for get_field_value, use get_prop... methods instead.")
+                prop = field.get_prop(prop_name)
+                if prop is not None:
+                    return prop.value
+                else:
+                    error(f"Property {prop_name} not found in field {name} of algorithm {self.name} of module {self.parent.name}, returning field value instead.")
+            
             return field.value
         else:
             raise ValueError(f"Field {name} not found in algorithm {self.name} of module {self.parent.name}.")
+
+    def get_field_float(self, name: str, ch_index: int = None):
+        field = self.get_field(name, ch_index)
+        if field is not None:
+            return field.get_float()
+        else:
+            raise ValueError(f"Field {name} not found in algorithm {self.name} of module {self.parent.name}.")
+
+    def get_field_int(self, name: str, ch_index: int = None):
+        field = self.get_field(name, ch_index)
+        if field is not None:
+            return field.get_int()
+        else:
+            raise ValueError(f"Field {name} not found in algorithm {self.name} of module {self.parent.name}.")
+
+    def get_field_bool(self, name: str, ch_index: int = None):
+        field = self.get_field(name, ch_index)
+        if field is not None:
+            return field.get_bool()
+        else:
+            raise ValueError(f"Field {name} not found in algorithm {self.name} of module {self.parent.name}.")
+
+    def get_prop(self, field_or_full_name: str, prop_name: str = None):
+        if field_or_full_name.find(".") > 0:
+            if prop_name is not None:
+                warn(f"Both field name and property name specified in {field_or_full_name} for getting property in algorithm {self.name} of module {self.parent.name}. Ignoring provided prop_name argument and using the one from the field_or_full_name.")
+            tokens = field_or_full_name.split(".")
+            prop_name = tokens[1]
+            field_name = tokens[0]
+        elif prop_name is None:
+            raise ValueError(f"Property name must be specified for getting property {field_or_full_name} in algorithm {self.name} of module {self.parent.name}.")
+        else:
+            field_name = field_or_full_name
+        
+        field = self.get_field(field_name)
+        if field is not None:
+            prop = field.get_prop(prop_name)
+            if prop is not None:
+                return prop
+            else:
+                raise ValueError(f"Property {prop_name} not found in field {field_name} of algorithm {self.name} of module {self.parent.name}.")
+        else:
+            raise ValueError(f"Field {field_name} not found in algorithm {self.name} of module {self.parent.name} for getting property {prop_name}.")
+
+    def get_prop_value(self, field_or_full_name: str, prop_name: str = None):
+        prop = self.get_prop(field_or_full_name, prop_name)
+        if prop is not None:
+            return prop.value
+        else:
+            raise ValueError(f"Property {prop_name} not found in field {field_or_full_name} of algorithm {self.name} of module {self.parent.name} for getting property value.")
 
     def __repr__(self):
         return f"DspModuleAlgo(name={self.name}, detailed_name={self.__detailed_name}, description={self.__description}, params={self.__params})"
@@ -1774,7 +1839,7 @@ class DspModuleAlgo(DspSchemaNode):
 class DspMuxAlgo(DspModuleAlgo):
     def __init__(self, parent: "DspModule", mux_type: DspMuxType, ch_count: int, name: str, detailed_name: str, description: str):
         super().__init__(parent, name, detailed_name, description)
-        self.__selected_index = -1
+        self.__selected_index_param: DspModuleParam = None
         self.__mux_type = mux_type
         self.__ch_count = ch_count
     
@@ -1784,7 +1849,7 @@ class DspMuxAlgo(DspModuleAlgo):
     
     @property
     def selected_index(self):
-        return self.__selected_index
+        return self.__selected_index_param
     
     @property
     def mux_type(self):
@@ -1803,7 +1868,7 @@ class DspMuxAlgo(DspModuleAlgo):
         if param_count != 1:
             raise ValueError(f"{self.mux_type.value} channel {self.name} expects exactly 1 parameter, got {param_count}.")
 
-        self.__selected_index = self.params[0].get_int()
+        self.__selected_index_param = self.params[0]
     
     def __repr__(self):
         return f"DspMuxChannel(name={self.name}, mux_type={self.mux_type.value}, ch_count={self.ch_count}, selected_index={self.selected_index}, fields={self.fields})"
@@ -1812,7 +1877,7 @@ class DspMuxAlgo(DspModuleAlgo):
         if not super().__eq__(other):
             return False
 
-        if not isinstance(other, DspMuxChannel):
+        if not isinstance(other, DspMuxAlgo):
             return False
         
         if self.mux_type != other.mux_type:
@@ -1862,7 +1927,7 @@ class DspSignalMixerAlgo(DspModuleAlgo):
         if not super().__eq__(other):
             return False
 
-        if not isinstance(other, DspSignalMixerChannel):
+        if not isinstance(other, DspSignalMixerAlgo):
             return False
         
         if self.data != other.data:
@@ -1896,7 +1961,7 @@ class DspZeroCompareAlgo(DspModuleAlgo):
         if not super().__eq__(other):
             return False
 
-        if not isinstance(other, DspZeroCompareChannel):
+        if not isinstance(other, DspZeroCompareAlgo):
             return False
         
         if self.value != other.value:
@@ -1935,7 +2000,7 @@ class DspRegisterAccessAlgo(DspModuleAlgo):
         if not super().__eq__(other):
             return False
 
-        if not isinstance(other, DspRegisterWriteChannel):
+        if not isinstance(other, DspRegisterAccessAlgo):
             return False
         
         if self.address != other.address:
@@ -1985,7 +2050,7 @@ class DspReadbackAlgo(DspModuleAlgo):
         if not super().__eq__(other):
             return False
 
-        if not isinstance(other, DspRegisterWriteChannel):
+        if not isinstance(other, DspReadbackAlgo):
             return False
         
         if self.address != other.address:
@@ -2031,7 +2096,7 @@ class DspSinePhaseGainAlgo(DspModuleAlgo):
         if not super().__eq__(other):
             return False
 
-        if not isinstance(other, DspSinePhaseGainChannel):
+        if not isinstance(other, DspSinePhaseGainAlgo):
             return False
         
         if self.gain != other.gain:
@@ -2044,7 +2109,35 @@ class DspSinePhaseGainAlgo(DspModuleAlgo):
             return False
         
         return True
+    
+    
+class DspSuperBassAlgo(DspModuleAlgo):
+    def __init__(self, parent: "DspModule", name: str, detailed_name: str, description: str):
+        super().__init__(parent, name, detailed_name, description)
+        self.__decay_param: DspModuleParam = None
+        self.__post_gain_param: DspModuleParam = None
+        self.__bypass_param: DspModuleParam = None
 
+    @property
+    def uses_channels(self):
+        return False
+    
+    @property
+    def decay(self):
+        return self.__decay_param
+    
+    @property
+    def post_gain(self):
+        return self.__post_gain_param
+    
+    @property
+    def bypass(self):
+        return self.__bypass_param
+    
+    def _apply_params(self):
+        self.__decay_param = self.get_param("decay")
+        self.__post_gain_param = self.get_param("post_gain")
+        self.__bypass_param = self.get_param("bypass")        
 
 
 # DspModule represents a functional block within an IC, such as a filter, mixer, gain stage, etc. 

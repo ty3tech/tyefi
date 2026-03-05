@@ -7,6 +7,7 @@ import ttkbootstrap as ttk
 from ttkbootstrap.constants import *
 from tyefi.dsp.schema import *
 from tyefi.ui.color import *
+from tyefi.ui.meter import TyefiMeter
 
 import matplotlib
 matplotlib.use('TkAgg')
@@ -37,6 +38,7 @@ class MixerChannelType(Enum):
 
 class MixerCurve(Enum):
     LIN = "lin"
+    LOG = "log"
     AMP = "amp"
     INT = "int"
     BOOL = "bool"
@@ -335,12 +337,12 @@ class MixerControl(tk.Frame):
                 self.__value_var = ttk.DoubleVar(self, value=float(new_value))
             else:
                 self.value_var.set(float(new_value))
-        elif self.ctrl_type == MixerControlType.OPTIONS:
+        elif self.ctrl_type == MixerControlType.OPTIONS or self.ctrl_type == MixerControlType.TOGGLE:
             if self.value_var is None:
                 self.__value_var = ttk.IntVar(self, value=int(new_value))
             else:
                 self.value_var.set(int(new_value))
-        elif self.ctrl_type == MixerControlType.BUTTON or self.ctrl_type == MixerControlType.TOGGLE:
+        elif self.ctrl_type == MixerControlType.BUTTON:
             if self.value_var is None:
                 self.__value_var = ttk.BooleanVar(self, value=bool(new_value))
             else:
@@ -510,7 +512,7 @@ class MixerControl(tk.Frame):
         #         self.log.info(f"MixerControl[{self.name}] detected external DSP param change, updating control value to {self.dsp_param.value}")
         #         self._value = self.dsp_param.value
         #         self.__update_value_var_from_dsp()
-        self.__change_visibility(self.is_visible, force=True)
+        self.__change_visibility(self.is_visible, force=False)
         
     def __on_dsp_param_changed(self, eargs):
         if self.sync_dsp_param and self.dsp_param is not None:
@@ -561,7 +563,7 @@ class MixerControl(tk.Frame):
         self.log.info(f"{self.__class__.__name__}[{self.name}] changed to {self.value}.")
 
         result = False
-        if self.on_change_handler is not None and self.on_change_handler != self.__on_value_changed:
+        if self.on_change_handler is not None and self.on_change_handler != self._on_value_changed:
             result = self.on_change_handler(self)
             
         if not result and self.update_dsp:
@@ -629,19 +631,38 @@ def get_one(*args):
 
 
 class MixerToggleParams(MixerControlParams):
-    def __init__(self, base_params: MixerControlParams = None):
+    def __init__(self, base_params: MixerControlParams = None, active_text: str = None, inactive_text: str=None
+                invert_value=False):
         base_params = base_params if base_params else MixerControlParams()
         base_params.ctrl_type = MixerControlType.TOGGLE
         super().__init__(**base_params.kwargs)
+        self.active_text = active_text
+        self.inactive_text = inactive_text
+        self.invert_value = invert_value
 
 class MixerToggle(MixerControl):
     def __init__(self, parent: "MixerChannel", params: MixerToggleParams):
+        self.__active_text = params.active_text
+        self.__inactive_text = params.inactive_text
+
         super().__init__(parent, params)
         
-        self.__toggle_btn = ttk.Checkbutton(self, text=self.label if params.show_field_label else "", variable=self.value_var, bootstyle="success-outline-toolbutton")
+        # TODO: implement invert_value
+        
+        self.__toggle_btn = ttk.Checkbutton(self, 
+                                            textvariable=self.value_text_var if params.show_field_label else None, 
+                                            variable=self.value_var, 
+                                            bootstyle="success-outline-toolbutton")
         self.__toggle_btn.pack(side=TOP, padx=5, pady=5)
-
-
+    
+    @property
+    def value_text(self):
+        if self.value and self.__active_text is not None:
+            return self.__active_text
+        elif not self.value and self.__inactive_text is not None:
+            return self.__inactive_text
+        else:
+            return self.label if self.label else (self.name if self.name else "On" if self.value else "Off")
 
 
 
@@ -865,7 +886,7 @@ class MixerKnob(MixerControl):
         meter_params.set("metersize", self.size)
         meter_params.set("meterthickness", 20)
 
-        self.__meter = ttk.Meter(self, **meter_params.kwargs)
+        self.__meter = TyefiMeter(self, **meter_params.kwargs)
         self.__meter.pack(side=TOP, fill=BOTH, expand=True)
         
         self.value_var.trace_add("write", self._on_value_changed)

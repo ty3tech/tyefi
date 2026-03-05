@@ -6,6 +6,7 @@ import ttkbootstrap as ttk
 from ttkbootstrap.toast import ToastNotification
 from tyefi.dsp.schema import *
 from tyefi.ui.widgets import *
+from tyefi.ui.meter import *
 
 
 # speakers
@@ -65,7 +66,7 @@ class VolumeBar(ttk.Frame):
         
 
 
-class VolumeDial(ttk.Meter):
+class VolumeDial(TyefiMeter):
     RANGE_LOW = 0.0
     RANGE_MID = 50.0
     RANGE_HIGH = 80.0
@@ -94,6 +95,7 @@ class VolumeDial(ttk.Meter):
         meter_params.set("meterthickness", 50)
         meter_params.set("padding", 10)
         meter_params.set("textright", "%")
+        meter_params.set("subtext", "VOLUME")
         meter_params.set("textfont", ("Helvetica", 64, "bold"))
         meter_params.set("subtextfont", ("Helvetica", 24))
         

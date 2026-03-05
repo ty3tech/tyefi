@@ -114,17 +114,12 @@ class WriteResponse:
 
 
 class DspChecksumsResponse:
-    class ChecksumPair:
-        def __init__(self, md5, sha1):
-            self.md5 = md5
-            self.sha1 = sha1
-            
     def __init__(self, response: dict):
         # {'format': 'checksums', 'checksum': '8258D92D6C08784C024C86A86850B5CF', 'signature': {'md5': '8258D92D6C08784C024C86A86850B5CF', 'sha1': '34CB0E4B3A68D148A82FC57A56C0D40B588ABDD1'}, 'length': {'md5': '05418725D60A4F33B358F7EB89AB5690', 'sha1': '78AA5D88CA39C19CAB35C7410B2E198F518BB6D9'}}
         self.format = response.get("format")
         self.checksum = response.get("checksum")
-        self.signature = DspChecksumsResponse.ChecksumPair(**response.get("signature", {}))
-        self.length = DspChecksumsResponse.ChecksumPair(**response.get("length", {}))
+        self.signature = ChecksumPair(**response.get("signature", {}))
+        self.length = ChecksumPair(**response.get("length", {}))
 
 
 class FilterBypassStatus:
