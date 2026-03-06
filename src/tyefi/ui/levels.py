@@ -27,6 +27,7 @@ class LevelsScene(TyefiScene):
                                                 name="LIMIT", 
                                                 pack_params={ "padx": padx },
                                                 curve=MixerCurve.AMP, 
+                                                unit=MixerUnit.PERCENT,
                                                 dsp_param=DspParamRef("master_limits", "target"), 
                                                 param_type=MixerParamType.LIMITER)),
                                         suppress_refresh=True)
@@ -37,6 +38,7 @@ class LevelsScene(TyefiScene):
                                                 name="MASTER", 
                                                 pack_params={ "padx": padx },
                                                 curve=MixerCurve.AMP, 
+                                                unit=MixerUnit.PERCENT,
                                                 dsp_param=DspParamRef("master_level", "target"), 
                                                 param_type=MixerParamType.VOLUME)),
                                         suppress_refresh=True)
@@ -48,6 +50,7 @@ class LevelsScene(TyefiScene):
                                                 pack_params={ "padx": padx },
                                                 names=["FL", "FR", "RL", "RR"], 
                                                 curve=MixerCurve.AMP, 
+                                                unit=MixerUnit.PERCENT,
                                                 dsp_param=DspParamRef("speaker_levels", "target"), 
                                                 param_type=MixerParamType.VOLUME)),
                                         suppress_refresh=True)
@@ -58,6 +61,7 @@ class LevelsScene(TyefiScene):
                                                 name="SUB", 
                                                 pack_params={ "padx": padx },
                                                 curve=MixerCurve.AMP, 
+                                                unit=MixerUnit.PERCENT,
                                                 dsp_param=DspParamRef("spdif1_level", "target"), 
                                                 param_type=MixerParamType.VOLUME)),
                                         suppress_refresh=True)
@@ -67,6 +71,7 @@ class LevelsScene(TyefiScene):
                                                 name="MIDS", 
                                                 pack_params={ "padx": padx },
                                                 curve=MixerCurve.AMP, 
+                                                unit=MixerUnit.PERCENT,
                                                 dsp_param=DspParamRef("spdif2_level", "target"), 
                                                 param_type=MixerParamType.VOLUME)),
                                         suppress_refresh=True)

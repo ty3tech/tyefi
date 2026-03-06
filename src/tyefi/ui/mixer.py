@@ -884,13 +884,14 @@ class MixerSpinbox(MixerControl):
 
 class MixerKnobParams(MixerControlParams):
     def __init__(self, base_params: MixerControlParams = None, min_value: float = None, max_value: float = None,
-                meter_params: MeterParams = None):
+                update_on_release=True, meter_params: MeterParams = None):
         base_params = base_params if base_params else MixerControlParams()
         base_params.ctrl_type = MixerControlType.KNOB
         super().__init__(**base_params.kwargs)
         self.meter_params = meter_params if meter_params else MeterParams()
         self.min_value = min_value
         self.max_value = max_value
+        self.update_on_release = update_on_release
         
         
 class MixerKnob(MixerControl):
@@ -924,14 +925,18 @@ class MixerKnob(MixerControl):
         meter_params.set("textcenter", self.__get_meter_text)
         meter_params.set("textright", self.__get_meter_unit_text)
         
-        custom_events = [
-            MeterEvent("<Button-1>", self.__on_meter_press, insert_before=True),
-            MeterEvent("<B1-Motion>", self.__on_meter_move, insert_before=True),
-            MeterEvent("<ButtonRelease-1>", self.__on_meter_release, insert_before=True)
-        ]
+        if params.update_on_release:
+            # if update_on_release is set, we want to delay the value update until the user releases the knob,
+            # otherwise it will update in real-time as the user turns the knob which can be very choppy for 
+            # some parameters
+            custom_events = [
+                MeterEvent("<Button-1>", self.__on_meter_press, insert_before=True),
+                MeterEvent("<B1-Motion>", self.__on_meter_move, insert_before=True),
+                MeterEvent("<ButtonRelease-1>", self.__on_meter_release, insert_before=True)
+            ]
 
-        meter_params.set("custom_events", custom_events)
-        meter_params.set("update_on_release", True)
+            meter_params.set("custom_events", custom_events)
+            meter_params.set("update_on_release", True)
 
         self.__meter = TyefiMeter(self, **meter_params.kwargs)
         self.__meter.pack(side=TOP, fill=BOTH, expand=True)
@@ -971,7 +976,7 @@ class MixerKnob(MixerControl):
         self.__is_activated = True
         self.mixer.activate_hud(self, self.__meter.amountusedvar)
     
-    def __on_meter_press(self, e: tk.Event):
+    def __on_meter_move(self, e: tk.Event):
         # just in case the initial press event is missed, which seems to occasionally happen,
         # we want to make sure the control is activated so the value changes are processed correctly
         if not self.__is_activated:
@@ -1023,7 +1028,7 @@ class MixerOptions(MixerControl):
 
     
 class MixerSliderParams(MixerControlParams):
-    def __init__(self, base_params: MixerControlParams = None, 
+    def __init__(self, base_params: MixerControlParams = None, update_on_release=True,
                 increase_dir_up=True, show_header_label=True, header_text: str=None, scale_params: ScaleParams = None):
         base_params = base_params if base_params else MixerControlParams(size="MixerSlider.DEFAULT_SIZE")
         base_params.ctrl_type = MixerControlType.SLIDER
@@ -1032,6 +1037,7 @@ class MixerSliderParams(MixerControlParams):
         self.scale_params = scale_params if scale_params else ScaleParams()
         self.show_header_label = show_header_label
         self.header_text = header_text
+        self.update_on_release = update_on_release
     
     
 class MixerSlider(MixerControl):
@@ -1055,6 +1061,7 @@ class MixerSlider(MixerControl):
         params = params if params else MixerSliderParams()
         self.__increase_dir_up = params.increase_dir_up
         self.__scale = None
+        self.__is_activated = False
         super().__init__(channel, params)
         
         # header label/spacer
@@ -1084,9 +1091,32 @@ class MixerSlider(MixerControl):
 
         self.__scale = TyefiScale(master=self, **scale_params.kwargs)
         self.__scale.pack(side=ttk.TOP, **(params.pack_params if params.pack_params else {}))
+
+        self.__bind_ids = {}
+        if params.update_on_release:
+            # MeterEvent("<Button-1>", self.__on_meter_press, insert_before=True),
+            # MeterEvent("<B1-Motion>", self.__on_meter_move, insert_before=True),
+            # MeterEvent("<ButtonRelease-1>", self.__on_meter_release, insert_before=True)
+            self.__bind_ids["<Button-1>"] = self.__scale.bind("<Button-1>", self.__on_scale_press, add="+")
+            self.__bind_ids["<B1-Motion>"] = self.__scale.bind("<B1-Motion>", self.__on_scale_move, add="+")
+            self.__bind_ids["<ButtonRelease-1>"] = self.__scale.bind("<ButtonRelease-1>", self.__on_scale_release, add="+")
         
         self.__val_label = ttk.Label(master=self, textvariable=self.value_text_var)
         self.__val_label.pack(side=ttk.TOP, pady=10)
+
+    def __on_scale_press(self, *_):
+        self.__is_activated = True
+        self.mixer.activate_hud(self)
+    
+    def __on_scale_move(self, *_):
+        if not self.__is_activated:
+            self.__is_activated = True
+            self.mixer.activate_hud(self)
+
+    def __on_scale_release(self, *_):
+        self.__is_activated = False
+        self.mixer.deactivate_hud(self)
+        self._on_value_changed()
 
     @property
     def increase_dir_up(self):
@@ -1096,9 +1126,23 @@ class MixerSlider(MixerControl):
     def scale(self):
         return self.__scale
     
+    @property
+    def value(self):
+        if self.__is_activated and self.value_var is not None:
+            return self.value_var.get()
+        else:
+            return super().value
+    
     def get_style_name(self):
         return "mixer_slider"
     
+    def _on_value_changed(self, *args):
+        if self.__is_activated:
+            #update value text while dragging, but don't trigger DSP updates until release
+            self.value_text_var.set(self.value_text)
+            return
+        
+        super()._on_value_changed()
 
     
     
