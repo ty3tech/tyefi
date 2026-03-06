@@ -40,7 +40,7 @@ from .datatools import parse_decibel, parse_frequency
 class Biquad():
 
     def __init__(self, a0, a1, a2, b0, b1, b2, description,
-                 filtertype=None, f0=None, q=None, db=None):
+                filtertype=None, f0=None, q=None, gain_db=None):
         self.a0 = a0
         self.a1 = a1
         self.a2 = a2
@@ -52,20 +52,20 @@ class Biquad():
         self.filtertype = filtertype
         self.f0 = f0
         self.q = q
-        self.db = db
+        self.gain_db = gain_db
 
     def normalized(self):
         return Biquad(1,
-                      self.a1 / self.a0,
-                      self.a2 / self.a0,
-                      self.b0 / self.a0,
-                      self.b1 / self.a0,
-                      self.b2 / self.a0,
-                      self.description,
-                      self.filtertype,
-                      self.f0,
-                      self.q,
-                      self.db)
+                    self.a1 / self.a0,
+                    self.a2 / self.a0,
+                    self.b0 / self.a0,
+                    self.b1 / self.a0,
+                    self.b2 / self.a0,
+                    self.description,
+                    self.filtertype,
+                    self.f0,
+                    self.q,
+                    self.gain_db)
 
     def coefficients_a(self, a0=False):
         if a0:
@@ -104,8 +104,14 @@ class Biquad():
             "filtertype": self.filtertype,
             "f0": self.f0,
             "q": self.q,
-            "db": self.db,
+            "gain_db": self.gain_db,
         }
+        
+    def apply_gain(self, gain_db):
+        gain = Biquad.gain_linear(gain_db)
+        self.b0 *= gain
+        self.b1 *= gain
+        self.b2 *= gain
         
     @classmethod
     def from_dict(cls, data: dict):
@@ -129,138 +135,162 @@ class Biquad():
 
     def __str__(self):
         return ("Biquad {} ({},{},{},{},{},{})".format(self.description,
-                                                       self.a0, self.a1,
-                                                       self.a2, self.b0,
-                                                       self.b1, self.b2))
+                                                        self.a0, self.a1,
+                                                        self.a2, self.b0,
+                                                        self.b1, self.b2))
 
     @classmethod
-    def low_pass(cls, f0, q, fs):
+    def low_pass(cls, f0, q, gain_db, fs):
         w0 = Biquad.omega(f0, fs)
         alpha = Biquad.alpha(w0, q)
-        b0 = (1 - math.cos(w0)) / 2
-        b1 = 1 - math.cos(w0)
-        b2 = (1 - math.cos(w0)) / 2
+        gain = Biquad.gain_linear(gain_db)
+        b0 = (1 - math.cos(w0)) / 2 * gain
+        b1 = 1 - math.cos(w0) * gain
+        b2 = (1 - math.cos(w0)) / 2 * gain
         a0 = 1 + alpha
         a1 = -2 * math.cos(w0)
         a2 = 1 - alpha
         return Biquad(a0, a1, a2, b0, b1, b2,
-                      "Low pass {}Hz".format(f0),
-                      "lp", f0, q)
+                    "Low pass {}Hz".format(f0),
+                    "lp", f0, q)
 
     @classmethod
-    def high_pass(cls, f0, q, fs):
+    def high_pass(cls, f0, q, gain_db, fs):
         w0 = Biquad.omega(f0, fs)
         alpha = Biquad.alpha(w0, q)
-        b0 = (1 + math.cos(w0)) / 2
-        b1 = -(1 + math.cos(w0))
-        b2 = (1 + math.cos(w0)) / 2
+        gain = Biquad.gain_linear(gain_db)
+        b0 = (1 + math.cos(w0)) / 2 * gain
+        b1 = -(1 + math.cos(w0)) * gain
+        b2 = (1 + math.cos(w0)) / 2 * gain
         a0 = 1 + alpha
         a1 = -2 * math.cos(w0)
         a2 = 1 - alpha
         return Biquad(a0, a1, a2, b0, b1, b2,
-                      "High pass {}Hz".format(f0),
-                      "hp", f0, q)
+                    "High pass {}Hz".format(f0),
+                    "hp", f0, q)
 
     @classmethod
-    def band_pass_peak_q(cls, f0, q, fs):
+    def band_pass_peak_q(cls, f0, q, gain_db, fs):
         w0 = Biquad.omega(f0, fs)
         alpha = Biquad.alpha(w0, q)
-        b0 = math.sin(w0) / 2
+        gain = Biquad.gain_linear(gain_db)
+        b0 = math.sin(w0) / 2 * gain
         b1 = 0
-        b2 = -math.sin(w0) / 2
+        b2 = -math.sin(w0) / 2 * gain
         a0 = 1 + alpha
         a1 = -2 * math.cos(w0)
         a2 = 1 - alpha
         return Biquad(a0, a1, a2, b0, b1, b2,
-                      "Band pass peak {}Hz".format(f0),
-                      "bandpasspeak", f0, q)
+                    "Band pass peak {}Hz".format(f0),
+                    "bandpasspeak", f0, q)
 
     @classmethod
-    def band_pass(cls, f0, q, fs):
+    def band_pass(cls, f0, q, gain_db, fs):
         w0 = Biquad.omega(f0, fs)
         alpha = Biquad.alpha(w0, q)
-        b0 = alpha
+        gain = Biquad.gain_linear(gain_db)
+        b0 = alpha * gain
         b1 = 0
-        b2 = -alpha
+        b2 = -alpha * gain
         a0 = 1 + alpha
         a1 = -2 * math.cos(w0)
         a2 = 1 - alpha
         return Biquad(a0, a1, a2, b0, b1, b2,
-                      "Band pass {}Hz".format(f0),
-                      "bp", f0, q)
+                    "Band pass {}Hz".format(f0),
+                    "bp", f0, q)
 
     @classmethod
-    def notch(cls, f0, q, fs):
+    def notch(cls, f0, q, gain_db, fs):
         w0 = Biquad.omega(f0, fs)
         alpha = Biquad.alpha(w0, q)
-        b0 = 1
-        b1 = -2 * math.cos(w0)
-        b2 = 1
+        gain = Biquad.gain_linear(gain_db)
+        b0 = 1 * gain
+        b1 = -2 * math.cos(w0) * gain
+        b2 = 1 * gain
         a0 = 1 + alpha
         a1 = -2 * math.cos(w0)
         a2 = 1 - alpha
         return Biquad(a0, a1, a2, b0, b1, b2,
-                      "Notch pass {}Hz".format(f0),
-                      "notch", f0, q)
+                    "Notch pass {}Hz".format(f0),
+                    "notch", f0, q)
 
     @classmethod
-    def all_pass(cls, f0, q, fs):
+    def all_pass(cls, f0, q, gain_db, fs):
         w0 = Biquad.omega(f0, fs)
         alpha = Biquad.alpha(w0, q)
-        b0 = 1 - alpha
-        b1 = -2 * math.cos(w0)
-        b2 = 1 + alpha
+        gain = Biquad.gain_linear(gain_db)
+        b0 = 1 - alpha * gain
+        b1 = -2 * math.cos(w0) * gain
+        b2 = 1 + alpha * gain
         a0 = 1 + alpha
         a1 = -2 * math.cos(w0)
         a2 = 1 - alpha
         return Biquad(a0, a1, a2, b0, b1, b2,
-                      "All pass {}Hz".format(f0),
-                      "allpass", f0, q)
+                    "All pass {}Hz".format(f0),
+                    "allpass", f0, q)
 
     @classmethod
-    def peaking_eq(self, f0, q, dbgain, fs):
+    def peaking_eq(self, f0, q, gain_db, fs):
         w0 = Biquad.omega(f0, fs)
         alpha = Biquad.alpha(w0, q)
-        a = Biquad.a(dbgain)
-        b0 = 1 + alpha * a
-        b1 = -2 * math.cos(w0)
-        b2 = 1 - alpha * a
+        gain = Biquad.gain_linear(gain_db)
+        b0 = 1 + alpha * gain
+        b1 = -2 * math.cos(w0) * gain
+        b2 = 1 - alpha * gain
+        a0 = 1 + alpha
+        a1 = -2 * math.cos(w0)
+        a2 = 1 - alpha
+        return Biquad(a0, a1, a2, b0, b1, b2,
+                    "Peaking Eq {}Hz {}dB".format(f0, boost),
+                    "eq", f0, q, boost)
+        
+    @classmethod
+    def parametric_eq(self, f0, q, boost, gain_db, fs):
+        w0 = Biquad.omega(f0, fs)
+        alpha = Biquad.alpha(w0, q)
+        a = Biquad.a(boost)
+        gain = Biquad.gain_linear(gain_db)
+        b0 = (1 + alpha * a) * gain
+        b1 = (-2 * math.cos(w0)) * gain
+        b2 = (1 - alpha * a) * gain
         a0 = 1 + alpha / a
         a1 = -2 * math.cos(w0)
         a2 = 1 - alpha / a
         return Biquad(a0, a1, a2, b0, b1, b2,
-                      "Peaking Eq {}Hz {}dB".format(f0, dbgain),
-                      "eq", f0, q, dbgain)
+                    "Parametric Eq {}Hz {}dB".format(f0, boost),
+                    "eq", f0, q, boost)
 
     @classmethod
-    def low_shelf(self, f0, q, dbgain, fs):
+    def low_shelf(self, f0, q, boost, gain_db, fs):
         w0 = Biquad.omega(f0, fs)
         alpha = Biquad.alpha(w0, q)
-        a = Biquad.a(dbgain)
-        b0 = a * ((a + 1) - (a - 1) * math.cos(w0) + 2 * math.sqrt(a) * alpha)
-        b1 = 2 * a * ((a - 1) - (a + 1) * math.cos(w0))
-        b2 = a * ((a + 1) - (a - 1) * math.cos(w0) - 2 * math.sqrt(a) * alpha)
+        a = Biquad.a(boost)
+        gain = Biquad.gain_linear(gain_db)
+        b0 = a * ((a + 1) - (a - 1) * math.cos(w0) + 2 * math.sqrt(a) * alpha) * gain
+        b1 = 2 * a * ((a - 1) - (a + 1) * math.cos(w0)) * gain
+        b2 = a * ((a + 1) - (a - 1) * math.cos(w0) - 2 * math.sqrt(a) * alpha) * gain
         a0 = (a + 1) + (a - 1) * math.cos(w0) + 2 * math.sqrt(a) * alpha
         a1 = -2 * ((a - 1) + (a + 1) * math.cos(w0))
         a2 = (a + 1) + (a - 1) * math.cos(w0) - 2 * math.sqrt(a) * alpha
         return Biquad(a0, a1, a2, b0, b1, b2,
-                      "Low shelf {}Hz {}dB".format(f0, dbgain),
-                      "ls", f0, q, dbgain)
+                    "Low shelf {}Hz {}dB".format(f0, boost),
+                    "ls", f0, q, boost)
 
     @classmethod
-    def high_shelf(cls, f0, q, dbgain, fs):
+    def high_shelf(cls, f0, q, boost, gain_db, fs):
         w0 = Biquad.omega(f0, fs)
         alpha = Biquad.alpha(w0, q)
-        a = Biquad.a(dbgain)
-        b0 = a * ((a + 1) + (a - 1) * math.cos(w0) + 2 * math.sqrt(a) * alpha)
-        b1 = -2 * a * ((a - 1) + (a + 1) * math.cos(w0))
-        b2 = a * ((a + 1) + (a - 1) * math.cos(w0) - 2 * math.sqrt(a) * alpha)
+        a = Biquad.a(boost)
+        gain = Biquad.gain_linear(gain_db)
+        b0 = a * ((a + 1) + (a - 1) * math.cos(w0) + 2 * math.sqrt(a) * alpha) * gain
+        b1 = -2 * a * ((a - 1) + (a + 1) * math.cos(w0)) * gain
+        b2 = a * ((a + 1) + (a - 1) * math.cos(w0) - 2 * math.sqrt(a) * alpha) * gain
         a0 = (a + 1) - (a - 1) * math.cos(w0) + 2 * math.sqrt(a) * alpha
         a1 = 2 * ((a - 1) - (a + 1) * math.cos(w0))
         a2 = (a + 1) - (a - 1) * math.cos(w0) - 2 * math.sqrt(a) * alpha
         return Biquad(a0, a1, a2, b0, b1, b2,
-                      "High shelf {}Hz {}dB".format(f0, dbgain),
-                      "hs", f0, q, dbgain)
+                    "High shelf {}Hz {}dB".format(f0, boost),
+                    "hs", f0, q, boost)
 
     @classmethod
     def plain(self):
@@ -287,8 +317,8 @@ class Biquad():
         b1 = b0
         a1 = n * (w - 1)
         return Biquad(1, a1, 0, b0, b1, 0,
-                      "Low pass 1st {}Hz".format(f0),
-                      "lowpass1st", f0, 1.41)
+                    "Low pass 1st {}Hz".format(f0),
+                    "lowpass1st", f0, 1.41)
 
     @classmethod
     def high_pass_firstorder(cls, f0, fs):
@@ -298,8 +328,8 @@ class Biquad():
         b1 = -b0
         a1 = n * (w - 1)
         return Biquad(1, a1, 0, b0, b1, 0,
-                      "High pass 1st {}Hz".format(f0),
-                      "highpass1st", f0, 1.41)
+                    "High pass 1st {}Hz".format(f0),
+                    "highpass1st", f0, 1.41)
 
     @classmethod
     def cascade(cls, bq1, bq2):
@@ -312,11 +342,11 @@ class Biquad():
         # )
 
     @classmethod
-    def volume(cls, db):
-        b0 = pow(10, db / 20)
+    def volume(cls, gain_db):
+        b0 = Biquad.gain_linear(gain_db)
         return Biquad(1, 0, 0, b0, 0, 0,
-                      "Volume change {}db".format(db),
-                      "volumechange", None, None, db)
+                    "Volume change {}db".format(gain_db),
+                    "volumechange", None, None, gain_db)
 
     @classmethod
     def mute(cls):
@@ -335,8 +365,12 @@ class Biquad():
         return math.sin(omega) / (2 * q)
 
     @staticmethod
-    def a(dbgain):
-        return pow(10, dbgain / 40)
+    def a(boost):
+        return pow(10, boost / 40)
+    
+    @staticmethod
+    def gain_linear(gain_db):
+        return 1.0 if gain_db == 0 else pow(10, gain_db / 20)
 
     @classmethod
     def create_filter(cls, definition, fs):
@@ -364,29 +398,29 @@ class Biquad():
             return Biquad.high_pass(f, q, fs)
         elif definition.startswith("ls:"):
             try:
-                (_ls, f, dbgain, q) = definition.split(":")
+                (_ls, f, boost, q) = definition.split(":")
             except:
-                (_ls, f, dbgain) = definition.split(":")
+                (_ls, f, boost) = definition.split(":")
                 q = 0.707
             f = parse_frequency(f)
-            dbgain = parse_decibel(dbgain)
-            return Biquad.low_shelf(f, q, dbgain, fs)
+            boost = parse_decibel(boost)
+            return Biquad.low_shelf(f, q, boost, fs)
         elif definition.startswith("hs:"):
             try:
-                (_ls, f, dbgain, q) = definition.split(":")
+                (_ls, f, boost, q) = definition.split(":")
             except:
-                (_ls, f, dbgain) = definition.split(":")
+                (_ls, f, boost) = definition.split(":")
                 q = 0.707
             f = parse_frequency(f)
-            dbgain = parse_decibel(dbgain)
-            return Biquad.high_shelf(f, q, dbgain, fs)
+            boost = parse_decibel(boost)
+            return Biquad.high_shelf(f, q, boost, fs)
         elif definition.startswith("eq:"):
             try:
-                (_eq, f, q, dbgain) = definition.split(":")
+                (_eq, f, q, boost) = definition.split(":")
                 q = float(q)
                 f = parse_frequency(f)
-                dbgain = parse_decibel(dbgain)
-                return Biquad.peaking_eq(f, q, dbgain, fs)
+                boost = parse_decibel(boost)
+                return Biquad.peaking_eq(f, q, boost, fs)
             except:
                 logging.error("can't parse ea filter")
                 return None
@@ -408,12 +442,12 @@ class Biquad():
 
                 if len(numc) == 5:
                     return Biquad(1, numc[0], numc[1], numc[2],
-                                  numc[3], numc[4],
-                                  "biquad from coefficients")
+                                numc[3], numc[4],
+                                "biquad from coefficients")
                 elif len(numc) == 6:
                     return Biquad(numc[0], numc[1], numc[2], numc[3],
-                                  numc[4], numc[5],
-                                  "biquad from coefficients")
+                                numc[4], numc[5],
+                                "biquad from coefficients")
 
                 else:
                     logging.error("5 or 6 biquad coefficients expected")

@@ -88,8 +88,8 @@ class VolumeDial(TyefiMeter):
         # if self.min_value is not None and self.max_value is not None:
         #     meter_params.set("arcrange", (self.min_value, self.max_value))
         meter_params.set("bootstyle", DARK)
-        meter_params.set("amountused", 0.0)
-        meter_params.set("amounttotal", 100.0)
+        meter_params.set("amountused", 0)
+        meter_params.set("amounttotal", 100)
         meter_params.set("interactive", True)
         meter_params.set("metersize", 400)
         meter_params.set("meterthickness", 50)
@@ -167,7 +167,10 @@ class HomeScene(TyefiScene):
         root.grid_columnconfigure(0, weight=1)
         root.grid_columnconfigure(1, weight=1)
 
-        self.__volume_dial = VolumeDial(root)
+        self.__volume_dial = VolumeDial(root, meter_params=MeterParams(
+                                            interactive=False,
+                                            subtext=self.__get_vol_db
+                                        ))
         # self.__volume_dial.pack(pady=10)
         if self.ui.is_muted:
             self.__volume_dial.set_mute(True)
@@ -287,6 +290,12 @@ class HomeScene(TyefiScene):
 
         # self.quit_button = ttk.Button(self, text="Quit", command=self.quit)
         # self.quit_button.pack(pady=5)
+    
+    def __get_vol_db(self, value, format_str):
+        if format_str is not None:
+            return format_str.format(self.ui.controls.volume.db)
+        else:
+            return f"{self.ui.controls.volume.db:.2f} dB"
     
     def __update_adc_dials(self):
         self.__low_dial.update_volume(self.__adc2_value)

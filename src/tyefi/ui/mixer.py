@@ -7,7 +7,7 @@ import ttkbootstrap as ttk
 from ttkbootstrap.constants import *
 from tyefi.dsp.schema import *
 from tyefi.ui.color import *
-from tyefi.ui.meter import TyefiMeter
+from tyefi.ui.meter import *
 
 import matplotlib
 matplotlib.use('TkAgg')
@@ -86,6 +86,67 @@ class MixerUnit(Enum):
             return MixerUnit.DB
         else:
             return MixerUnit.NONE
+
+
+class ValueTextFormat(Enum):
+    INCLUDE_UNIT = 0
+    EXCLUDE_UNIT = 1
+    SEPARATE_UNIT = 2
+    ONLY_UNIT = 3
+
+
+def get_mixer_value_text(value: float | int | bool | str | tk.Variable, unit: MixerUnit, unit_format=ValueTextFormat.INCLUDE_UNIT) -> str | tuple[str, str]:
+    if value is None:
+        return "N/A"
+    elif isinstance(value, tk.Variable):
+        value = value.get()
+
+    value_str = None
+    unit_str = None
+    
+    if unit == MixerUnit.DB:
+        unit_str = "dB"
+        value_str = f"{value:.2f}"
+    elif unit == MixerUnit.PERCENT:
+        unit_str = "%"
+        value_str = f"{int(value * 100)}"
+    elif unit == MixerUnit.FREQUENCY:
+        if value < 1000:
+            unit_str = "Hz"
+            value_str = f"{value:.0f}"
+        else:
+            unit_str = "kHz"
+            value_str = f"{value / 1000:.2f}"
+    elif unit == MixerUnit.HERTZ:
+        unit_str = "Hz"
+        value_str = f"{value:.0f}"
+    elif unit == MixerUnit.KILOHERTZ:
+        unit_str = "kHz"
+        value_str = f"{value:.0f}"
+
+    if value_str is not None:
+        if unit_format == ValueTextFormat.INCLUDE_UNIT and unit_str is not None:
+            return f"{value_str} {unit_str}"
+        elif unit_format == ValueTextFormat.EXCLUDE_UNIT:
+            return value_str
+        elif unit_format == ValueTextFormat.SEPARATE_UNIT and unit_str is not None:
+            return (value_str, unit_str)
+        elif unit_format == ValueTextFormat.ONLY_UNIT:
+            return unit_str
+        else:
+            return value_str
+    
+    if isinstance(value, str):
+        return value
+    elif isinstance(value, float):
+        return f"{value:.2f}"
+    elif isinstance(value, int):
+        return f"{value}"
+    elif isinstance(value, bool):
+        return "On" if value else "Off"
+    else:
+        warn(f"get_mixer_value_text: Unsupported value type {type(value)} for value text formatting.")
+        return str(value)
 
 
 
@@ -433,33 +494,7 @@ class MixerControl(tk.Frame):
     
     @property
     def value_text(self):
-        if self.value is None:
-            return "N/A"
-        elif self.unit == MixerUnit.DB:
-            return f"{self.value:.2f} dB"
-        elif self.unit == MixerUnit.PERCENT:
-            return f"{int(self.value * 100)}%"
-        elif self.unit == MixerUnit.FREQUENCY:
-            if self.value < 1000:
-                return f"{self.value:.0f} Hz"
-            else:
-                return f"{self.value / 1000:.2f} kHz"
-        elif self.unit == MixerUnit.HERTZ:
-            return f"{self.value:.0f} Hz"
-        elif self.unit == MixerUnit.KILOHERTZ:
-            return f"{self.value:.0f} kHz"
-        
-        if isinstance(self.value, str):
-            return self.value
-        elif isinstance(self.value, float):
-            return f"{self.value:.2f}"
-        elif isinstance(self.value, int):
-            return f"{self.value}"
-        elif isinstance(self.value, bool):
-            return "On" if self.value else "Off"
-        else:
-            self.log.warn(f"{self.__class__.__name__}[{self.name}]: Unsupported value type {type(self.value)} for value text formatting.")
-            return str(self.value)
+        return get_mixer_value_text(self.value, self.unit)
     
     @property
     def value_text_var(self):
@@ -881,20 +916,29 @@ class MixerKnob(MixerControl):
         #     meter_params.set("arcrange", (self.min_value, self.max_value))
         meter_params.set("bootstyle", ttk.SUCCESS)
         meter_params.set("amountused", self.value)
+        meter_params.set("amountmin", self.min_value)
         meter_params.set("amounttotal", self.max_value)
         meter_params.set("interactive", True)
         meter_params.set("metersize", self.size)
         meter_params.set("meterthickness", 20)
+        meter_params.set("textcenter", self.__get_meter_text)
+        meter_params.set("textright", self.__get_meter_unit_text)
+        
+        custom_events = [
+            MeterEvent("<Button-1>", self.__on_meter_press, insert_before=True),
+            MeterEvent("<B1-Motion>", self.__on_meter_move, insert_before=True),
+            MeterEvent("<ButtonRelease-1>", self.__on_meter_release, insert_before=True)
+        ]
+
+        meter_params.set("custom_events", custom_events)
+        meter_params.set("update_on_release", True)
 
         self.__meter = TyefiMeter(self, **meter_params.kwargs)
         self.__meter.pack(side=TOP, fill=BOTH, expand=True)
         
+        self.__is_activated = False
+    
         self.value_var.trace_add("write", self._on_value_changed)
-        
-        # if self.min_value is None:
-        #     self.__min_value = self.__meter.getvar("arcrange")[0]
-        # if self.max_value is None:
-        #     self.__max_value = self.__meter.getvar("arcrange")[1]
         
         if self.label and params.show_field_label:
             # header label
@@ -916,9 +960,35 @@ class MixerKnob(MixerControl):
     @property
     def value_var(self):
         return self.__meter.amountusedvar if self.meter else None
+    
+    def __get_meter_unit_text(self, value, format_str):
+        return get_mixer_value_text(value, self.unit, unit_format=ValueTextFormat.ONLY_UNIT)
 
+    def __get_meter_text(self, value, format_str):
+        return get_mixer_value_text(value, self.unit, unit_format=ValueTextFormat.EXCLUDE_UNIT)
+    
+    def __on_meter_press(self, e: tk.Event):
+        self.__is_activated = True
+        self.mixer.activate_hud(self, self.__meter.amountusedvar)
+    
+    def __on_meter_press(self, e: tk.Event):
+        # just in case the initial press event is missed, which seems to occasionally happen,
+        # we want to make sure the control is activated so the value changes are processed correctly
+        if not self.__is_activated:
+            self.__is_activated = True
+            self.mixer.activate_hud(self, self.__meter.amountusedvar)
+
+    def __on_meter_release(self, e: tk.Event):
+        self.__is_activated = False
+        self.mixer.deactivate_hud(self)
+        self._on_value_changed()
+    
+    def _on_value_changed(self, *args):
+        if self.__is_activated:
+            return
         
-        
+        super()._on_value_changed()
+
 
 class MixerOptionsParams(MixerControlParams):
     def __init__(self, base_params: MixerControlParams = None, options: list[tuple[str,int]] = None):
@@ -1777,17 +1847,15 @@ class EqFilterResponse(TyefiWidget):
         if self.__async_draw and bg_task != self.__bg_task:
             return
         
-        # self.__figure.savefig(TYEFI_CACHE_DIR[f"eq/{self.channel.filter_ch.full_name}.png"].absolute)
-        # self.__mp_canvas.draw_idle()
-        
-        if self.__async_draw and bg_task == self.__bg_task:
-            self.__bg_task = None
-        
-        if self.__img_raw is not None:
-            self.__img = ImageTk.PhotoImage(self.__img_raw)
-            self.__label.configure(image=self.__img)
-            
-        # self.mixer.resize()
+        try:
+            if self.__img_raw is not None:
+                self.__img = ImageTk.PhotoImage(self.__img_raw)
+                self.__label.configure(image=self.__img)
+        except Exception as ex:
+            error("Unhandled exception during __update_drawing: {ex}", ex)
+        finally:
+            if self.__async_draw and bg_task == self.__bg_task:
+                self.__bg_task = None
     
     def __prepare_draw(self):
         if not safe_while(1.0, lambda: self.__bg_task is None):
@@ -1795,40 +1863,44 @@ class EqFilterResponse(TyefiWidget):
             return
         
         bg_task = self.__bg_task
+        
+        try:
+            self.__create_figure()
             
-        self.__create_figure()
-        
-        response_data = Filter.getFrequencyResponse(self.__sample_rate, [self.filter], self.__frequencies)
-        freqs = response_data['frequencies']
-        responses = response_data["response"]
-        max = int(np.max(responses)) + 1
-        min = int(np.min(responses)) - 1
-        
-        if self.__async_draw and bg_task != self.__bg_task:
-            return
-        
-        self.__ax.set_yticks([min, 0, max], labels=[str(min), "0", str(max)])
-        self.__ax.set_ylim(min, max)
-        self.__ax.plot(freqs, responses)
-        self.__ax.fill_between(freqs, min, responses, facecolor=self.__color.to_rgba_hex(), alpha=0.5, interpolate=True)  # Fill below x-axis
+            response_data = Filter.getFrequencyResponse(self.__sample_rate, [self.filter], self.__frequencies)
+            freqs = response_data['frequencies']
+            responses = response_data["response"]
+            max = int(np.max(responses)) + 1
+            min = int(np.min(responses)) - 1
+            
+            if self.__async_draw and bg_task != self.__bg_task:
+                return
+            
+            self.__ax.set_yticks([min, 0, max], labels=[str(min), "0", str(max)])
+            self.__ax.set_ylim(min, max)
+            self.__ax.plot(freqs, responses)
+            self.__ax.fill_between(freqs, min, responses, facecolor=self.__color.to_rgba_hex(), alpha=0.5, interpolate=True)  # Fill below x-axis
 
-        if self.__async_draw and bg_task != self.__bg_task:
-            return
-        
-        self.__figure.savefig(self.img_path.absolute)
-        plt.close(self.__figure)
-        self.__figure = None
-        self.__ax = None
-        
-        if self.img_path.exists:
-            self.__img_raw = Image.open(self.img_path.absolute)
+            if self.__async_draw and bg_task != self.__bg_task:
+                return
             
-            if self.__async_draw:
-                self.ui.invoke(self.__update_drawing, bg_task)
+            self.__figure.savefig(self.img_path.absolute)
+            plt.close(self.__figure)
+            self.__figure = None
+            self.__ax = None
+            
+            if self.img_path.exists:
+                self.__img_raw = Image.open(self.img_path.absolute)
+                
+                if self.__async_draw:
+                    self.ui.invoke(self.__update_drawing, bg_task)
+                else:
+                    self.__update_drawing(None)
             else:
-                self.__update_drawing(None)
-        else:
-            self.log.error(f"Failed to save EQ response image to {self.img_path.absolute}")
+                self.log.error(f"Failed to save EQ response image to {self.img_path.absolute}")
+        except Exception as ex:
+            error("Unhandled exception during __prepare_draw: {ex}", ex)
+            self.__bg_task = None
         
     def draw_filter_response(self):
         if self.__async_draw:
@@ -1846,6 +1918,9 @@ class EqFilterResponse(TyefiWidget):
 
 
 class Mixer(ScrollFrame):
+    HUD_WIDTH = 400
+    HUD_HEIGHT = 300
+
     def __init__(self, parent: TyefiScene, orientation: LayoutOrientation = LayoutOrientation.VERTICAL,
                 layout_mode: MixerLayoutModes=MixerLayoutModes.DEFAULT, channel_padding=0, channel_spacing=0):
         super().__init__(parent, 
@@ -1874,6 +1949,31 @@ class Mixer(ScrollFrame):
             pady=self.channel_spacing if self.orientation == LayoutOrientation.HORIZONTAL else 0,
             ipadx=self.channel_padding if self.orientation == LayoutOrientation.VERTICAL else 0, 
             ipady=self.channel_padding if self.orientation == LayoutOrientation.HORIZONTAL else 0)
+                
+        self.__hud_ctrl: MixerControl = None
+        self.__hud_var: tk.Variable = None
+        self.__hud_var_trace_id = None
+        self.__hud_text_var = tk.StringVar(value="")
+
+        self.__hud = ctk.CTkFrame(self, 
+                                width=Mixer.HUD_WIDTH, height=Mixer.HUD_HEIGHT, corner_radius=20, bg_color="transparent", 
+                                fg_color="#aaaaaa", border_width=5, border_color="#000000")
+        
+        self.__hud_name_label = ctk.CTkLabel(self.__hud, text="", 
+                                    text_color="black", 
+                                    font=("Helvetica", 32))
+        self.__hud_name_label.place(relx=0.5, rely=0.2, anchor=CENTER)
+        
+        self.__hud_param_label = ctk.CTkLabel(self.__hud, text="", 
+                                    text_color="black", 
+                                    wraplength=Mixer.HUD_WIDTH - 40, 
+                                    font=("Helvetica", 24))
+        self.__hud_param_label.place(relx=0.5, rely=0.3, anchor=N)
+        
+        self.__hud_value_label = ctk.CTkLabel(self.__hud, textvariable=self.__hud_text_var, 
+                                    text_color="black", 
+                                    font=("Helvetica", 64, "bold"))
+        self.__hud_value_label.place(relx=0.5, rely=0.7, anchor=CENTER)
 
     @property
     def ui(self):
@@ -1914,6 +2014,74 @@ class Mixer(ScrollFrame):
     @property
     def layout_mode(self):
         return self.__layout_mode
+        
+    def __on_hud_var_changed(self, *args):
+        if self.__hud_var is None or self.__hud_ctrl is None:
+            return
+        value = get_mixer_value_text(self.__hud_var, self.__hud_ctrl.unit)
+        self.__hud_text_var.set(value)
+    
+    def activate_hud(self, ctrl: MixerControl, var: tk.Variable = None):
+        if self.__hud_ctrl is not None:
+            if self.__hud_ctrl == ctrl:
+                self.log.warn(f"Attempted to activate HUD for control {ctrl.name} but it is already active.")
+                return
+            else:
+                self.log.warn(f"Attempted to activate HUD for control {ctrl.name} but another control {self.__hud_ctrl.name} is already active. Deactivating previous control's HUD.")
+                self.deactivate_hud(self.__hud_ctrl)
+        if var is None:
+            var = ctrl.value_text_var
+        elif isinstance(var, tk.Variable) and not isinstance(var, tk.StringVar):
+            # wrap the value variable in a translation to a string
+            self.__hud_var = var
+            self.__hud_var_trace_id = var.trace_add("write", self.__on_hud_var_changed)
+            var = self.__hud_text_var
+        else:
+            raise ValueError(f"Invalid var parameter to activate_hud: {var}")
+        
+        cx = ctrl.winfo_rootx()
+        cy = ctrl.winfo_rooty()
+        cw = ctrl.winfo_width()
+        ch = ctrl.winfo_height()
+        cr = cx + cw
+        
+        w = self.winfo_width()
+        
+        if cr < (w / 2):
+            # place hud to the right of the control
+            hud_x = cr + (Mixer.HUD_WIDTH / 2 + 50)
+            # hud_x = 0.75
+        else:
+            # place hud to the left of the control
+            hud_x = cx - (Mixer.HUD_WIDTH / 2 + 50)
+            # hud_x = 0.25
+        
+        hud_y = cy
+        if hud_y - (Mixer.HUD_HEIGHT / 2) < 50:
+            hud_y = Mixer.HUD_HEIGHT / 2 + 50
+        elif hud_y + (Mixer.HUD_HEIGHT / 2) > self.parent.winfo_screenheight() - 50:
+            hud_y = self.parent.winfo_screenheight() - (Mixer.HUD_HEIGHT / 2) - 50
+        
+        self.__hud_ctrl = ctrl
+        self.__hud_name_label.configure(text=f"{ctrl.label}")
+        self.__hud_param_label.configure(text=f"{ctrl.dsp_param.full_name if ctrl.dsp_param else ''}")
+        self.__hud_value_label.configure(textvariable=var)
+        self.__hud.place(x=hud_x, y=hud_y, anchor=CENTER)
+
+    def deactivate_hud(self, ctrl: MixerControl):
+        if self.__hud_ctrl == ctrl:
+            if self.__hud_var is not None:
+                self.__hud_var.trace_remove("write", self.__hud_var_trace_id)
+                self.__hud_var = None
+                self.__hud_var_trace_id = None
+                
+            self.__hud.place_forget()
+            self.__hud_name_label.configure(text="")
+            self.__hud_param_label.configure(text="")
+            self.__hud_value_label.configure(textvariable=None)
+            self.__hud_ctrl = None
+        else:
+            self.log.error(f"Attempted to deactivate HUD for control {ctrl.name} but it is not the currently active HUD control.")
 
     def __on_control_visibility_changed(self, args: EventArgs):
         self.log.info(f"Mixer detected visibility change in control {args.source.name}, resizing mixer.")

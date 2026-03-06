@@ -50,7 +50,7 @@ class FxScene(TyefiScene):
                         dsp_param=superbass.bypass,
                         pack_params={"pady": 10}
                 )),
-            ])
+            ], suppress_refresh=True)
         
         self.__mixer.create_channel(
             MixerChannelParams("SUBHARM", header_bg="#2f5024", body_bg="#406c31"), [
@@ -66,7 +66,7 @@ class FxScene(TyefiScene):
                         dsp_param=spdif1_subharm.selected_index,
                         pack_params={"pady": 10}
                 )),
-            ])
+            ], suppress_refresh=True)
         
         self.__mixer.create_channel(
             MixerChannelParams("PHAT STEREO 1-2", header_bg="#2f5024", body_bg="#406c31"), [
@@ -94,7 +94,7 @@ class FxScene(TyefiScene):
                         dsp_param=spk12_stereo.selected_index,
                         pack_params={"pady": 10}
                 )),
-            ])
+            ], suppress_refresh=True)
         
         self.__mixer.create_channel(
             MixerChannelParams("PHAT STEREO 3-4", header_bg="#2f5024", body_bg="#406c31"), [
@@ -122,7 +122,7 @@ class FxScene(TyefiScene):
                         dsp_param=spk34_stereo.selected_index,
                         pack_params={"pady": 10}
                 )),
-            ])
+            ], suppress_refresh=True)
         
 
         # self.__mixer.pack(side=tk.TOP, fill=tk.BOTH, expand=True)

@@ -13,11 +13,12 @@ class FilterFields(Enum):
     TYPE = "type"
     SUBTYPE = "subtype"
     BIQUAD = "biquad"
-    F1 = "f"
-    DB = "db"
+    FREQ1 = "freq1"
+    FREQ2 = "freq2"
+    BOOST = "boost"
+    GAIN_DB = "gain_db"
     Q = "q"
     SLOPE = "slope"
-    GAIN = "gain"
     ENABLED = "is_enabled"
     B0 = "b0"
     B1 = "b1"
@@ -140,8 +141,16 @@ class Filter:
         self.params[FilterFields.ENABLED.value] = value
     
     @property
+    def gain_db(self):
+        return self.params.get(FilterFields.GAIN_DB.value, 0)
+    @gain_db.setter
+    def gain_db(self, value: float):
+        self.params[FilterFields.GAIN_DB.value] = value
+        self._biquad = None  # Invalidate biquad to force recalculation
+    
+    @property
     def filter_fields(self) -> list[FilterFields]:
-        return [FilterFields.FS, FilterFields.TYPE, FilterFields.BIQUAD, FilterFields.ENABLED] + self._filter_fields
+        return [FilterFields.FS, FilterFields.TYPE, FilterFields.BIQUAD, FilterFields.GAIN_DB, FilterFields.ENABLED] + self._filter_fields
 
     @property
     def _filter_fields(self) -> list[FilterFields]:
@@ -248,7 +257,7 @@ class Filter:
             return coeffs
         raise NotImplementedError("Subclasses must implement this method")
 
-    def frequencyResponse(self, f, fs):
+    def frequencyResponse(self, freq, fs):
         """
         Calculate the complex frequency response of the filter at a specific frequency
         
@@ -272,7 +281,7 @@ class Filter:
             b0, b1, b2, a0, a1, a2 = Filter.normalize_biquad(b0, b1, b2, a0, a1, a2)
             
             # Calculate z = e^(j*omega*T)
-            omega = 2 * math.pi * f / fs
+            omega = 2 * math.pi * freq / fs
             z = cmath.rect(1, -omega)  # z^-1
             z2 = z * z  # z^-2
             
@@ -287,7 +296,7 @@ class Filter:
             # Default to neutral response if not implemented
             return complex(1, 0)
 
-    def frequencyResponseDb(self, f, fs):
+    def frequencyResponseDb(self, freq, fs):
         """
         Calculate the frequency response in decibels at a specific frequency
         
@@ -298,7 +307,7 @@ class Filter:
         Returns:
             Amplitude response in decibels
         """
-        response = self.frequencyResponse(f, fs)
+        response = self.frequencyResponse(freq, fs)
         magnitude = abs(response)
         
         # Convert to decibels, handling edge case
@@ -404,219 +413,221 @@ class Filter:
             raise ValueError(f"Unknown filter type: {filter_type}")
 
 class PeakingEq(Filter):
-    def __init__(self, f, db, q, fs: int = None, is_enabled=True, biquad: Biquad = None, **kwargs):
+    def __init__(self, freq1=1000.0, gain_db=0.0, q=1.41, fs: int = None, is_enabled=True, biquad: Biquad = None, **kwargs):
         kwargs['type'] = FilterType.PEAKING_EQ.value
-        self.f = f
-        self.db = db
+        self.freq1 = freq1
         self.q = q
-        super().__init__(f=f, db=db, q=q, fs=fs, is_enabled=is_enabled, biquad=biquad, **kwargs)
+        super().__init__(freq1=freq1, gain_db=gain_db, q=q, fs=fs, is_enabled=is_enabled, biquad=biquad, **kwargs)
         
     @property
     def _filter_fields(self) -> list[FilterFields]:
-        return [FilterFields.F1, FilterFields.DB, FilterFields.Q]
+        return [FilterFields.FREQ1, FilterFields.Q]
         
     def biquadCoefficients(self, fs: int=None):
         # Create Biquad object for the filter if not already created
         fs = fs if fs is not None else self.fs
         if self._biquad is None:
-            self._biquad = Biquad.peaking_eq(self.f, self.q, self.db, fs)
+            self._biquad = Biquad.peaking_eq(self.freq1, self.q, self.gain_db, fs)
         return self._biquad.coefficients_b_a(a0=True)
 
     def clone(self, copy_params=True):
-        return PeakingEq(f=self.f, db=self.db, q=self.q, fs=self.fs, **self._clean_params() if copy_params else {})
+        return PeakingEq(freq1=self.freq1, gain_db=self.gain_db, q=self.q, fs=self.fs, **self._clean_params() if copy_params else {})
+
 
 class ParametricEq(Filter):
-    def __init__(self, f, db, q, fs: int = None, is_enabled=True, biquad: Biquad = None, **kwargs):
+    def __init__(self, freq1=1000.0, boost=0.0, gain_db=0.0, q=1.41, fs: int = None, is_enabled=True, biquad: Biquad = None, **kwargs):
         kwargs['type'] = FilterType.PARAMETRIC_EQ.value
-        self.f = f
-        self.db = db
+        self.freq1 = freq1
+        self.boost = boost
         self.q = q
-        super().__init__(f=f, db=db, q=q, fs=fs, is_enabled=is_enabled, biquad=biquad, **kwargs)
+        super().__init__(freq1=freq1, boost=boost, gain_db=gain_db, q=q, fs=fs, is_enabled=is_enabled, biquad=biquad, **kwargs)
 
     @property
     def _filter_fields(self) -> list[FilterFields]:
-        return [FilterFields.F1, FilterFields.DB, FilterFields.Q]
+        return [FilterFields.FREQ1, FilterFields.BOOST, FilterFields.Q]
         
     def biquadCoefficients(self, fs: int=None):
         # Create Biquad object for the filter if not already created
         fs = fs if fs is not None else self.fs
         if self._biquad is None:
-            self._biquad = Biquad.peaking_eq(self.f, self.q, self.db, fs)
+            self._biquad = Biquad.parametric_eq(self.freq1, self.q, self.gain_db, fs)
         return self._biquad.coefficients_b_a(a0=True)
 
     def clone(self, copy_params=True):
-        return ParametricEq(f=self.f, db=self.db, q=self.q, fs=self.fs, **self._clean_params() if copy_params else {})
+        return ParametricEq(freq1=self.freq1, boost=self.boost, gain_db=self.gain_db, q=self.q, fs=self.fs, **self._clean_params() if copy_params else {})
 
 
 class BandPass(Filter):
-    def __init__(self, f, db, q, fs: int = None, is_enabled=True, biquad: Biquad = None, **kwargs):
+    def __init__(self, freq1=1000.0, gain_db=0.0, q=1.41, fs: int = None, is_enabled=True, biquad: Biquad = None, **kwargs):
         kwargs['type'] = FilterType.BAND_PASS.value
         kwargs['subtype'] = FilterSubtype.BAND_PASS.value
-        self.f = f
-        self.db = db
+        self.freq1 = freq1
         self.q = q
-        super().__init__(f=f, db=db, q=q, fs=fs, is_enabled=is_enabled, biquad=biquad, **kwargs)
+        super().__init__(freq1=freq1, gain_db=gain_db, q=q, fs=fs, is_enabled=is_enabled, biquad=biquad, **kwargs)
         
     @property
     def _filter_fields(self) -> list[FilterFields]:
-        return [FilterFields.SUBTYPE, FilterFields.F1, FilterFields.DB, FilterFields.Q]
+        return [FilterFields.SUBTYPE, FilterFields.FREQ1, FilterFields.Q]
         
     def biquadCoefficients(self, fs: int=None):
         fs = fs if fs is not None else self.fs
         if self._biquad is None:
-            self._biquad = Biquad.band_pass(self.f, self.q, self.db, fs)
+            self._biquad = Biquad.band_pass(self.freq1, self.q, self.gain_db, fs)
         return self._biquad.coefficients_b_a(a0=True)
 
     def clone(self, copy_params=True):
-        return BandPass(f=self.f, db=self.db, q=self.q, fs=self.fs, **self._clean_params() if copy_params else {})
+        return BandPass(freq1=self.freq1, gain_db=self.gain_db, q=self.q, fs=self.fs, **self._clean_params() if copy_params else {})
+
 
 class BandStop(Filter):
-    def __init__(self, f, db, q, fs: int = None, is_enabled=True, biquad: Biquad = None, **kwargs):
+    def __init__(self, freq1=1000.0, gain_db=0.0, q=1.41, fs: int = None, is_enabled=True, biquad: Biquad = None, **kwargs):
         kwargs['type'] = FilterType.BAND_STOP.value
         kwargs['subtype'] = FilterSubtype.BAND_STOP.value
-        self.f = f
-        self.db = db
+        self.freq1 = freq1
         self.q = q
-        super().__init__(f=f, db=db, q=q, fs=fs, is_enabled=is_enabled, biquad=biquad, **kwargs)
+        super().__init__(freq1=freq1, gain_db=gain_db, q=q, fs=fs, is_enabled=is_enabled, biquad=biquad, **kwargs)
         
     @property
     def _filter_fields(self) -> list[FilterFields]:
-        return [FilterFields.SUBTYPE, FilterFields.F1, FilterFields.DB, FilterFields.Q]
+        return [FilterFields.SUBTYPE, FilterFields.FREQ1, FilterFields.Q]
         
     def biquadCoefficients(self, fs: int=None):
         fs = fs if fs is not None else self.fs
         if self._biquad is None:
-            self._biquad = Biquad.band_stop(self.f, self.q, self.db, fs)
+            self._biquad = Biquad.band_stop(self.freq1, self.q, self.gain_db, fs)
         return self._biquad.coefficients_b_a(a0=True)
 
     def clone(self, copy_params=True):
-        return BandStop(f=self.f, db=self.db, q=self.q, fs=self.fs, **self._clean_params() if copy_params else {})
-    
+        return BandStop(freq1=self.freq1, gain_db=self.gain_db, q=self.q, fs=self.fs, **self._clean_params() if copy_params else {})
+
+
 class Notch(BandStop):
-    def __init__(self, f, q, fs: int = None, is_enabled=True, biquad: Biquad = None, **kwargs):
+    def __init__(self, freq1=1000.0, gain_db=0.0, q=1.41, fs: int = None, is_enabled=True, biquad: Biquad = None, **kwargs):
         kwargs['type'] = FilterType.NOTCH.value
-        super().__init__(f=f, db=0.0, q=q, fs=fs, is_enabled=is_enabled, biquad=biquad, **kwargs)
+        super().__init__(freq1=freq1, db=0.0, q=q, fs=fs, is_enabled=is_enabled, biquad=biquad, **kwargs)
     
     def biquadCoefficients(self, fs: int=None):
         fs = fs if fs is not None else self.fs
         if self._biquad is None:
-            self._biquad = Biquad.notch(self.f, self.q, self.db, fs)
+            self._biquad = Biquad.notch(self.freq1, self.q, self.gain_db, fs)
         return self._biquad.coefficients_b_a(a0=True)
     
     def clone(self, copy_params=True):
-        return Notch(f=self.f, db=self.db, q=self.q, fs=self.fs, **self._clean_params() if copy_params else {})
-    
+        return Notch(freq1=self.freq1, gain_db=self.gain_db, q=self.q, fs=self.fs, **self._clean_params() if copy_params else {})
+
+
 class AllPass(Filter):
-    def __init__(self, f, q, fs: int = None, is_enabled=True, biquad: Biquad = None, **kwargs):
+    def __init__(self, freq1=1000.0, gain_db=0.0, q=1.41, fs: int = None, is_enabled=True, biquad: Biquad = None, **kwargs):
         kwargs['type'] = FilterType.ALL_PASS.value
-        super().__init__(f=f, db=0.0, q=q, fs=fs, is_enabled=is_enabled, biquad=biquad, **kwargs)
+        super().__init__(freq1=freq1, db=0.0, q=q, fs=fs, is_enabled=is_enabled, biquad=biquad, **kwargs)
     
     def biquadCoefficients(self, fs: int=None):
         fs = fs if fs is not None else self.fs
         if self._biquad is None:
-            self._biquad = Biquad.all_pass(self.f, self.q, self.db, fs)
+            self._biquad = Biquad.all_pass(self.freq1, self.q, self.gain_db, fs)
         return self._biquad.coefficients_b_a(a0=True)
     
     def clone(self, copy_params=True):
-        return AllPass(f=self.f, db=self.db, q=self.q, fs=self.fs, **self._clean_params() if copy_params else {})
+        return AllPass(freq1=self.freq1, gain_db=self.gain_db, q=self.q, fs=self.fs, **self._clean_params() if copy_params else {})
+
 
 class LowPass(Filter):
-    def __init__(self, f, db, q, fs: int = None, biquad: Biquad = None, is_enabled=True, **kwargs):
+    def __init__(self, freq1=1000.0, gain_db=0.0, q=1.41, fs: int = None, biquad: Biquad = None, is_enabled=True, **kwargs):
         kwargs['type'] = FilterType.LOW_PASS.value
         kwargs['subtype'] = FilterSubtype.LOW_PASS.value
-        self.f = f
-        self.db = db
+        self.freq1 = freq1
         self.q = q
-        super().__init__(f=f, db=db, q=q, fs=fs, biquad=biquad, is_enabled=is_enabled, **kwargs)
+        super().__init__(freq1=freq1, gain_db=gain_db, q=q, fs=fs, biquad=biquad, is_enabled=is_enabled, **kwargs)
     
     @property
     def _filter_fields(self) -> list[FilterFields]:
-        return [FilterFields.SUBTYPE, FilterFields.F1, FilterFields.DB, FilterFields.Q]
+        return [FilterFields.SUBTYPE, FilterFields.FREQ1, FilterFields.Q]
         
     def biquadCoefficients(self, fs: int=None):
         fs = fs if fs is not None else self.fs
         if self._biquad is None:
-            self._biquad = Biquad.low_pass(self.f, self.q, fs)
+            self._biquad = Biquad.low_pass(self.freq1, self.q, self.gain_db, fs)
         return self._biquad.coefficients_b_a(a0=True)
 
     def clone(self, copy_params=True):
-        return LowPass(f=self.f, db=self.db, q=self.q, fs=self.fs, **self._clean_params() if copy_params else {})
+        return LowPass(freq1=self.freq1, gain_db=self.gain_db, q=self.q, fs=self.fs, **self._clean_params() if copy_params else {})
+
 
 class HighPass(Filter):
-    def __init__(self, f, db, q, fs: int = None, is_enabled=True, biquad: Biquad = None, **kwargs):
+    def __init__(self, freq1=1000.0, gain_db=0.0, q=1.41, fs: int = None, is_enabled=True, biquad: Biquad = None, **kwargs):
         kwargs['type'] = FilterType.HIGH_PASS.value
         kwargs['subtype'] = FilterSubtype.HIGH_PASS.value
-        self.f = f
-        self.db = db
+        self.freq1 = freq1
         self.q = q
-        super().__init__(f=f, db=db, q=q, fs=fs, is_enabled=is_enabled, biquad=biquad, **kwargs)
+        super().__init__(freq1=freq1, gain_db=gain_db, q=q, fs=fs, is_enabled=is_enabled, biquad=biquad, **kwargs)
         
     @property
     def _filter_fields(self) -> list[FilterFields]:
-        return [FilterFields.SUBTYPE, FilterFields.F1, FilterFields.DB, FilterFields.Q]
+        return [FilterFields.SUBTYPE, FilterFields.FREQ1, FilterFields.Q]
         
     def biquadCoefficients(self, fs: int=None):
         fs = fs if fs is not None else self.fs
         if self._biquad is None:
-            self._biquad = Biquad.high_pass(self.f, self.q, fs)
+            self._biquad = Biquad.high_pass(self.freq1, self.q, self.gain_db, fs)
         return self._biquad.coefficients_b_a(a0=True)
 
     def clone(self, copy_params=True):
-        return HighPass(f=self.f, db=self.db, q=self.q, fs=self.fs, **self._clean_params() if copy_params else {})
+        return HighPass(freq1=self.freq1, gain_db=self.gain_db, q=self.q, fs=self.fs, **self._clean_params() if copy_params else {})
+
 
 class LowShelf(Filter):
-    def __init__(self, f, db, slope, gain, fs: int = None, is_enabled=True, biquad: Biquad = None, **kwargs):
+    def __init__(self, freq1=1000.0, boost=0.0, gain_db=0.0, slope=1.0, fs: int = None, is_enabled=True, biquad: Biquad = None, **kwargs):
         kwargs['type'] = FilterType.LOW_SHELF.value
         kwargs['subtype'] = FilterSubtype.LOW_SHELF.value
-        self.f = f
-        self.db = db
+        self.freq1 = freq1
+        self.boost = boost
         self.slope = slope
-        self.gain = gain
-        super().__init__(f=f, db=db, slope=slope, gain=gain, fs=fs, is_enabled=is_enabled, biquad=biquad, **kwargs)
+        super().__init__(freq1=freq1, boost=boost, gain_db=gain_db, slope=slope, fs=fs, is_enabled=is_enabled, biquad=biquad, **kwargs)
         
     @property
     def _filter_fields(self) -> list[FilterFields]:
-        return [FilterFields.SUBTYPE, FilterFields.F1, FilterFields.DB, FilterFields.SLOPE, FilterFields.GAIN]
+        return [FilterFields.SUBTYPE, FilterFields.FREQ1, FilterFields.BOOST, FilterFields.SLOPE]
         
     def biquadCoefficients(self, fs: int=None):
         fs = fs if fs is not None else self.fs
         if self._biquad is None:
             # The Biquad.low_shelf uses db gain directly, pass gain as db
-            self._biquad = Biquad.low_shelf(self.f, self.slope, self.gain, fs)
+            self._biquad = Biquad.low_shelf(self.freq1, self.slope, self.gain_db, fs)
         return self._biquad.coefficients_b_a(a0=True)
 
     def clone(self, copy_params=True):
-        return LowShelf(f=self.f, db=self.db, slope=self.slope, gain=self.gain, fs=self.fs, **self._clean_params() if copy_params else {})
+        return LowShelf(self.freq1, boost=self.boost, gain_db=self.gain_db, slope=self.slope, fs=self.fs, **self._clean_params() if copy_params else {})
+
 
 class HighShelf(Filter):
-    def __init__(self, f, db, slope, gain, fs: int = None, is_enabled=True, biquad: Biquad = None, **kwargs):
+    def __init__(self, freq1=1000.0, boost=0.0, gain_db=0.0, slope=1.0, fs: int = None, is_enabled=True, biquad: Biquad = None, **kwargs):
         kwargs['type'] = FilterType.HIGH_SHELF.value
         kwargs['subtype'] = FilterSubtype.HIGH_SHELF.value
-        self.f = f
-        self.db = db
+        self.freq1 = freq1
+        self.boost = boost
         self.slope = slope
-        self.gain = gain
-        super().__init__(f=f, db=db, slope=slope, gain=gain, fs=fs, is_enabled=is_enabled, biquad=biquad, **kwargs)
+        super().__init__(freq1=freq1, boost=boost, gain_db=gain_db, slope=slope, fs=fs, is_enabled=is_enabled, biquad=biquad, **kwargs)
     
     @property
     def _filter_fields(self) -> list[FilterFields]:
-        return [FilterFields.SUBTYPE, FilterFields.F1, FilterFields.DB, FilterFields.SLOPE, FilterFields.GAIN]
+        return [FilterFields.SUBTYPE, FilterFields.FREQ1, FilterFields.BOOST, FilterFields.SLOPE]
         
     def biquadCoefficients(self, fs: int=None):
         fs = fs if fs is not None else self.fs
         if self._biquad is None:
             # The Biquad.high_shelf uses db gain directly, pass gain as db
-            self._biquad = Biquad.high_shelf(self.f, self.slope, self.gain, fs)
+            self._biquad = Biquad.high_shelf(self.freq1, self.slope, self.boost, self.gain_db, fs)
         return self._biquad.coefficients_b_a(a0=True)
 
     def clone(self, copy_params=True):
-        return HighShelf(f=self.f, db=self.db, slope=self.slope, gain=self.gain, fs=self.fs, **self._clean_params() if copy_params else {})
+        return HighShelf(self.freq1, boost=self.boost, gain_db=self.gain_db, slope=self.slope, fs=self.fs, **self._clean_params() if copy_params else {})
+
 
 # TODO: 
 # class FirstOrder(Filter):
 #     class FirstOrderFilter:
 #         def __init__(self, f: float, type: DspFirstOrderFilterType, gain: float, active: bool):
-#             self.f = f
+#             self.freq1 = freq1
 #             self.type = type
 #             self.gain = gain
 #             self.active = active
@@ -675,27 +686,28 @@ class HighShelf(Filter):
 #             )
 #         return self._biquad.coefficients_b_a(a0=True)
 
+
 class Volume(Filter):
-    def __init__(self, db, fs: int = None, is_enabled=True, biquad: Biquad = None, **kwargs):
+    def __init__(self, gain_db=0.0, fs: int = None, is_enabled=True, biquad: Biquad = None, **kwargs):
         kwargs['type'] = FilterType.VOLUME.value
-        self.db = db
-        super().__init__(db=db, fs=fs, is_enabled=is_enabled, biquad=biquad, **kwargs)
+        super().__init__(gain_db=gain_db, fs=fs, is_enabled=is_enabled, biquad=biquad, **kwargs)
         
     @property
     def _filter_fields(self) -> list[FilterFields]:
-        return [FilterFields.DB]
+        return []
         
     def biquadCoefficients(self, fs: int=None):
         fs = fs if fs is not None else self.fs
         if self._biquad is None:
-            self._biquad = Biquad.volume(self.db)
+            self._biquad = Biquad.volume(self.gain_db)
         return self._biquad.coefficients_b_a(a0=True)
 
     def clone(self, copy_params=True):
-        return Volume(db=self.db, fs=self.fs, **self._clean_params() if copy_params else {})
+        return Volume(gain_db=self.gain_db, fs=self.fs, **self._clean_params() if copy_params else {})
+
 
 class GenericBiquad(Filter):
-    def __init__(self, a0=1.0, a1=0.0, a2=0.0, b0=1.0, b1=0.0, b2=0.0, fs: int=None, is_enabled=True, biquad: Biquad = None, **kwargs):
+    def __init__(self, a0=1.0, a1=0.0, a2=0.0, b0=1.0, b1=0.0, b2=0.0, gain_db=0.0, fs: int=None, is_enabled=True, biquad: Biquad = None, **kwargs):
         kwargs['type'] = FilterType.GENERIC_BIQUAD.value
         bq = biquad if biquad else Biquad(a0, a1, a2, b0, b1, b2, description="Generic Biquad", filtertype=DspFilterType.GENERAL)
         self.a0 = a0
@@ -704,7 +716,7 @@ class GenericBiquad(Filter):
         self.b0 = b0
         self.b1 = b1
         self.b2 = b2
-        super().__init__(a0=a0, a1=a1, a2=a2, b0=b0, b1=b1, b2=b2, fs=fs, is_enabled=is_enabled, biquad=bq, **kwargs)
+        super().__init__(a0=a0, a1=a1, a2=a2, b0=b0, b1=b1, b2=b2, gain_db=gain_db, fs=fs, is_enabled=is_enabled, biquad=bq, **kwargs)
         
     @property
     def _filter_fields(self) -> list[FilterFields]:
@@ -743,6 +755,7 @@ class GenericBiquad(Filter):
             b0=self.b0,
             b1=self.b1,
             b2=self.b2,
+            gain_db=self.gain_db,
             fs=self.fs,
             **self._clean_params() if copy_params else {}
         )
@@ -763,5 +776,6 @@ class GenericBiquad(Filter):
             b0=biquad.b0,
             b1=biquad.b1,
             b2=biquad.b2,
-            fs=fs
+            fs=fs,
+            gain_db=0.0,
         )

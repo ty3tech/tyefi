@@ -91,9 +91,11 @@ class EqScene(TyefiScene):
             ctrl_params = []
             
             ctrl_params.append(MixerKnobParams(
+                min_value=20,
+                max_value=20000,
                 base_params = MixerControlParams(
                     name=f"Frequency",
-                    size=150, 
+                    size=150,
                     dsp_param=filter_ch.get_field("Frequency1"),
                     value=filter_ch.get_field_float("Frequency1", 500.0),
                     unit=MixerUnit.FREQUENCY,
@@ -104,14 +106,11 @@ class EqScene(TyefiScene):
                 meter_params=MeterParams(
                     bootstyle=ttk.SUCCESS, 
                     arcoffset=90,
-                    # amountmin=20,
-                    amounttotal=20000,
                     stepsize=1, 
-                    amountused=filter_ch.get_field_float("Frequency1", 500.0),
-                    textright="Hz",
                     subtext="Frequency",
                     subtextfont=("Helvetica", 10),
-                    subtextstyle="info"
+                    subtextstyle="info",
+                    curve=MeterCurve.LOGARITHMIC,
                 )
             ))
             ctrl_params.append(MixerSpinboxParams(
@@ -143,6 +142,7 @@ class EqScene(TyefiScene):
             ctrl_params.append(MixerKnobParams(
                 base_params=MixerControlParams(
                     name=f"Slope",
+                    size=150,
                     unit=MixerUnit.NONE,
                     dsp_param=filter_ch.get_field("Slope"),
                     value=filter_ch.get_field_float("Slope", 1.0),
@@ -164,6 +164,7 @@ class EqScene(TyefiScene):
             ctrl_params.append(MixerKnobParams(
                 base_params=MixerControlParams(
                     name=f"Ripple",
+                    size=150,
                     unit=MixerUnit.NONE,
                     dsp_param=filter_ch.get_field("Ripple"),
                     value=filter_ch.get_field_float("Ripple", 0.1),
@@ -185,6 +186,7 @@ class EqScene(TyefiScene):
             ctrl_params.append(MixerKnobParams(
                 base_params=MixerControlParams(
                     name=f"Q",
+                    size=150,
                     unit=MixerUnit.NONE,
                     dsp_param=filter_ch.get_field("Q"),
                     value=filter_ch.get_field_float("Q", 1.41),
@@ -198,7 +200,7 @@ class EqScene(TyefiScene):
                     # TODO: make this dynamic based on filter type
                     # when it is a normal Q it is generally 0-14
                     # when it is bandwidth (octaves) it is generally 0-10
-                    amounttotal=13.0,
+                    amounttotal=14.0,
                     amountused=filter_ch.get_field_float("Q"),
                     amountformat="{:.2f}",
                     textright="",

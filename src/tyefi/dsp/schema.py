@@ -841,11 +841,6 @@ class DspFilterChannel(DspModuleChannel):
         return self.get_field_float(DspFilterChannelField.SLOPE.value)
     
     @property
-    def db(self):
-        # TODO: not sure which field this should map to?
-        return self.boost1
-    
-    @property
     def boost1(self):
         return self.get_field_float(DspFilterChannelField.BOOST1.value)
     
@@ -961,25 +956,25 @@ class DspFilterChannel(DspModuleChannel):
             # TODO: generic biquad?
             raise ValueError(f"Filter type is unknown for channel {self.name}. Cannot apply biquad.")
         elif self.filter_type == DspFilterType.PARAMETRIC:
-            self.__filter = ParametricEq(self.frequency1, self.db, self.q, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
+            self.__filter = ParametricEq(self.frequency1, self.boost1, self.gain, self.q, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
         elif self.filter_type == DspFilterType.SHELVING:
             if self.shelf_type == DspShelvingFilterType.LOW_SHELF:
-                self.__filter = LowShelf(self.frequency1, self.db, self.slope, self.gain, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
+                self.__filter = LowShelf(self.frequency1, self.boost1, self.gain, self.slope, self.gain, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
             elif self.shelf_type == DspShelvingFilterType.HIGH_SHELF:
-                self.__filter = HighShelf(self.frequency1, self.db, self.slope, self.gain, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
+                self.__filter = HighShelf(self.frequency1, self.boost1, self.gain, self.slope, self.gain, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
             else:
                 raise ValueError(f"Unsupported shelving type {self.shelf_type} for channel {self.name}. Cannot apply biquad.")
         elif self.filter_type == DspFilterType.GENERAL:
             self.__gen_type = DspGeneralFilterType(self.get_field_int(DspFilterChannelField.GENERAL_TYPE.value))
             
             if self.gen_type == DspGeneralFilterType.LOWPASS:
-                self.__filter = LowPass(self.frequency1, self.db, self.q, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
+                self.__filter = LowPass(self.frequency1, self.gain, self.q, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
             elif self.gen_type == DspGeneralFilterType.HIGHPASS:
-                self.__filter = HighPass(self.frequency1, self.db, self.q, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
+                self.__filter = HighPass(self.frequency1, self.gain, self.q, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
             elif self.gen_type == DspGeneralFilterType.BANDPASS:
-                self.__filter = BandPass(self.frequency1, self.frequency2, self.db, self.q, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
+                self.__filter = BandPass(self.frequency1, self.frequency2, self.gain, self.q, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
             elif self.gen_type == DspGeneralFilterType.BANDSTOP:
-                self.__filter = BandStop(self.frequency1, self.frequency2, self.db, self.q, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
+                self.__filter = BandStop(self.frequency1, self.frequency2, self.gain, self.q, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
             else:
                 raise ValueError(f"Invalid gen_type {self.gen_type} for general filter in channel {self.name}. Cannot apply biquad.")
         elif self.filter_type == DspFilterType.BUTTERWORTH_BESSEL:
@@ -987,9 +982,9 @@ class DspFilterChannel(DspModuleChannel):
             self.__gen_type = DspButterworthBesselType(self.get_field_int(DspFilterChannelField.GENERAL_TYPE.value))
 
             if self.gen_type == DspButterworthBesselType.BESSEL_LOWPASS or self.gen_type == DspButterworthBesselType.BUTTERWORTH_LOWPASS:
-                self.__filter = LowPass(self.frequency1, self.db, self.q, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
+                self.__filter = LowPass(self.frequency1, self.gain, self.q, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
             elif self.gen_type == DspButterworthBesselType.BESSEL_HIGHPASS or self.gen_type == DspButterworthBesselType.BUTTERWORTH_HIGHPASS:
-                self.__filter = HighPass(self.frequency1, self.db, self.q, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
+                self.__filter = HighPass(self.frequency1, self.gain, self.q, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
             else:
                 raise ValueError(f"Invalid gen_type {self.gen_type} for Butterworth/Bessel filter in channel {self.name}. Cannot apply biquad.")
         elif self.filter_type == DspFilterType.TONE_CONTROL:
@@ -999,15 +994,15 @@ class DspFilterChannel(DspModuleChannel):
         elif self.filter_type == DspFilterType.FIRST_ORDER_FILTERS:
             raise ValueError(f"Unsupported filter type {self.filter_type} for channel {self.name}. Cannot apply biquad.")
         elif self.filter_type == DspFilterType.ALL_PASS:
-            self.__filter = AllPass(self.frequency1, self.db, self.q, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
+            self.__filter = AllPass(self.frequency1, self.gain, self.q, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
         elif self.filter_type == DspFilterType.PEAKING:
-            self.__filter = PeakingEq(self.frequency1, self.db, self.q, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
+            self.__filter = PeakingEq(self.frequency1, self.gain, self.q, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
         elif self.filter_type == DspFilterType.NOTCH:
-            self.__filter = Notch(self.frequency1, self.db, self.q, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
+            self.__filter = Notch(self.frequency1, self.gain, self.q, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
         elif self.filter_type == DspFilterType.CHEBYSHEV:
             self.__shelf_type = DspShelvingFilterType(self.fields.get(DspFilterChannelField.CHEBYSHEV_TYPE.value))
         elif self.filter_type == DspFilterType.VOLUME:
-            self.__filter = Volume(self.db, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
+            self.__filter = Volume(self.gain, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
         else:
             raise ValueError(f"Unsupported filter type {self.filter_type} for channel {self.name}. Cannot apply biquad.")
 
@@ -1015,7 +1010,7 @@ class DspFilterChannel(DspModuleChannel):
         
         if self.__filter is None:
             self.__filter = GenericBiquad(self.__biquad.a0, self.__biquad.a1, self.__biquad.a2, 
-                                        self.__biquad.b0, self.__biquad.b1, self.__biquad.b2, 
+                                        self.__biquad.b0, self.__biquad.b1, self.__biquad.b2, gain_db=self.gain,
                                         fs=self.schema.sample_rate, is_enabled=self.is_enabled, biquad=biquad, **self.__fields_map)
 
         # if self.__biquad != self.__filter.biquad:
@@ -1061,7 +1056,7 @@ class DspFilterChannel(DspModuleChannel):
             filtertype=self.filter_type,
             f0=self.frequency1,
             q=self.q,
-            db=self.db)
+            gain_db=self.gain)
         
         self.regen_filter(biquad=biquad)
 
@@ -1284,11 +1279,11 @@ def map_filter_subtype(ch: DspFilterChannel, filter: Filter):
 FILTER_FIELD_MAPPING: dict[str, DspFilterChannelField | FilterFieldMapper] = {
     FilterFields.TYPE.value: map_filter_type,
     FilterFields.SUBTYPE.value: map_filter_subtype,
-    FilterFields.F1.value: DspFilterChannelField.FREQUENCY1,
-    FilterFields.GAIN.value: DspFilterChannelField.GAIN,
+    FilterFields.FREQ1.value: DspFilterChannelField.FREQUENCY1,
+    FilterFields.GAIN_DB.value: DspFilterChannelField.GAIN,
     FilterFields.Q.value: DspFilterChannelField.Q,
     FilterFields.SLOPE.value: DspFilterChannelField.SLOPE,
-    FilterFields.DB.value: DspFilterChannelField.BOOST1,
+    FilterFields.BOOST.value: DspFilterChannelField.BOOST1,
     FilterFields.ENABLED.value: DspFilterChannelField.FILTER_ENABLE,
 }
 

@@ -8,34 +8,7 @@ import platform
 
 
         
-class MeterParams(Params):
-    def __init__(self,
-            bootstyle=None, arcrange=None, arcoffset=None, amounttotal=None,
-            amountused=None, amountformat:str=None, wedgesize:float=None, metersize=None, metertype=None,
-            meterthickness=None, showtext:bool=None, interactive=None, stripethickness:float=None, textleft=None,
-            textright=None, textfont=None, subtext=None, subtextstyle=None,
-            subtextfont=None, stepsize:float=None, **kwargs):
-        super().__init__(**kwargs)
-        self.bootstyle = bootstyle
-        self.arcrange = arcrange
-        self.arcoffset = arcoffset
-        self.amounttotal = amounttotal
-        self.amountused = amountused
-        self.amountformat = amountformat
-        self.wedgesize = wedgesize
-        self.metersize = metersize
-        self.metertype = metertype
-        self.meterthickness = meterthickness
-        self.showtext = showtext
-        self.interactive = interactive
-        self.stripethickness = stripethickness
-        self.textleft = textleft
-        self.textright = textright
-        self.textfont = textfont
-        self.subtext = subtext
-        self.subtextstyle = subtextstyle
-        self.subtextfont = subtextfont
-        self.stepsize = stepsize
+
 
 
 class ScaleParams(Params):

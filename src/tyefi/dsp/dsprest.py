@@ -215,6 +215,10 @@ class DspApiTransaction:
     def is_active(self) -> bool:
         return not self.__is_committed and not self.__is_abandoned and not self.__is_failed
     
+    @property
+    def results(self):
+        return self.__results
+    
     def __add_error(self, error: str | Exception):
         if self.error is None:
             self.error = error
@@ -223,6 +227,19 @@ class DspApiTransaction:
         else:
             self.error = [self.error, error]
     
+    def print_errors(self):
+        if self.error is not None:
+            if not isinstance(self.error, list):
+                errors = [self.error]
+            else:
+                errors = self.error
+            
+            for ex in errors:
+                error(ex)
+        
+        for result in self.results:
+            result.print_errors()
+
     def add(self, method: HttpMethod, endpoint: str, path_args: list[str] = None, query_args: list[(str, str)] = None,
             data = None, response_value_handler: DspApiResponseHandler = None):
         return self.add_request(DspApiRequest(method, endpoint, path_args, query_args, data, response_value_handler))
@@ -252,7 +269,8 @@ class DspApiTransaction:
                 else:
                     was_muted = result.value
                 if not was_muted:
-                    if not self.dsprest.set_mute(True):
+                    result = self.dsprest.set_mute(True)
+                    if result is None or result.is_error:
                         error("Failed to mute DSP at the beginning of transaction.")
                         return False
             
@@ -271,17 +289,7 @@ class DspApiTransaction:
                 
                 i += 1
             
-            if not was_muted and self.unmute_after:
-                try:
-                    if not self.dsprest.set_mute(False):
-                        self.__add_error("Failed to unmute DSP at the end of transaction.")
-                except Exception as ex:
-                    self.__add_error(ex)
-                    error(f"Exception while unmuting DSP at the end of transaction: {ex}")
-                    # Don't fail the entire transaction if unmute fails, but log the error
-            
             self.__is_committed = True
-            self.__is_committing = False
                 
             return True
         except Exception as ex:
@@ -291,8 +299,9 @@ class DspApiTransaction:
         finally:
             if self.unmute_after and not was_muted:
                 try:
-                    if not self.dsprest.set_mute(False):
-                        error("Failed to unmute DSP at the end of transaction.")
+                    result = self.dsprest.set_mute(False)
+                    if result is None or result.is_error:
+                        self.__add_error("Failed to unmute DSP at the end of transaction.")
                         return False
                 except Exception as ex:
                     self.__add_error(ex)

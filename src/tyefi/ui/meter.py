@@ -3,6 +3,9 @@ from tyefi.ui.main import TyefiWidget
 from tyefi.ui.gestures import *
 from tyefi.ui.styling import *
 import platform
+from typing import TypeAlias, Callable
+from enum import Enum
+import math
 
 # meter imports
 from PIL import Image, ImageTk, ImageDraw
@@ -15,11 +18,82 @@ from ttkbootstrap.style import Bootstyle, Style
 M = 3  # meter image scale, higher number increases resolution
 
 
+# start - start frequency
+# stop - stop frequency
+# n - the point which you wish to compute (zero based)
+# N - the number of points over which to divide the frequency range.
+# @staticmethod
+# def logspace(start: float, stop: float, n: float, N: float):
+#     return start * math.pow(stop/start, n/(N-1.0))
+
 class MeterCurve(Enum):
-    LINEAR = 0
-    LOGARITHMIC = 1
-    EXPONENTIAL = 2
-    CUSTOM = 3
+    DEFAULT = 0,
+    LINEAR = 1
+    LOGARITHMIC = 2
+    EXPONENTIAL = 3
+    CUSTOM = 4
+
+
+class MeterEvent:
+    def __init__(self, event_name, handler, insert_before=False):
+        self.event_name = event_name
+        self.handler = handler
+        self.insert_before = insert_before
+
+
+"""
+MeterText is a type alias that represents the different ways to specify the text that appears on the meter. 
+This can be used for the center text, left text, right text, and subtext. 
+The following options are available:
+    - A string value will be displayed as the center text. This means the
+        center text will not update based on the meter value unless the value 
+        is updated again using configure or by setting the textcenter property again.
+    - A function that takes the current amountused value, and an optional text format, 
+        and returns a string that will be used to generate the label text. This allows for dynamic text
+        that updates based on the meter value.
+    - A `tk.StringVar` can be used to bind the center text to an external variable."""
+MeterText: TypeAlias = str | Callable[[float | int, str | None], str] | tk.StringVar | None
+
+
+
+class MeterParams(Params):
+    def __init__(self,
+            bootstyle=None, arcrange=None, arcoffset=None, amounttotal=None,
+            amountused=None, amountformat:str=None, wedgesize:float=None, metersize=None, metertype=None,
+            meterthickness=None, showtext:bool=None, interactive=None, stripethickness:float=None, textcenter:MeterText=None,
+            textleft:MeterText=None, textright:MeterText=None, textfont=None, subtext:MeterText=None, subtextstyle=None,
+            subtextfont=None, stepsize:float=None, update_on_press=None, update_on_move=None, update_on_release=None,
+            curve: MeterCurve = None, custom_curve: Callable[[float], float] = None, 
+            custom_events: list[MeterEvent] = None, **kwargs):
+        super().__init__(**kwargs)
+        self.bootstyle = bootstyle
+        self.arcrange = arcrange
+        self.arcoffset = arcoffset
+        self.amounttotal = amounttotal
+        self.amountused = amountused
+        self.amountformat = amountformat
+        self.wedgesize = wedgesize
+        self.metersize = metersize
+        self.metertype = metertype
+        self.meterthickness = meterthickness
+        self.showtext = showtext
+        self.interactive = interactive
+        self.stripethickness = stripethickness
+        self.textcenter = textcenter
+        self.textleft = textleft
+        self.textright = textright
+        self.textfont = textfont
+        self.subtext = subtext
+        self.subtextstyle = subtextstyle
+        self.subtextfont = subtextfont
+        self.stepsize = stepsize
+        self.update_on_press=update_on_press 
+        self.update_on_move=update_on_move
+        self.update_on_release=update_on_release
+        self.curve=curve
+        self.custom_curve=custom_curve
+        self.custom_events= custom_events
+
 
 
 class TyefiMeter(ttk.Frame):
@@ -96,6 +170,7 @@ class TyefiMeter(ttk.Frame):
             bootstyle=DEFAULT,
             arcrange=None,
             arcoffset=None,
+            amountmin=0,
             amounttotal=100,
             amountused=0,
             amountformat="{:.0f}",
@@ -106,14 +181,21 @@ class TyefiMeter(ttk.Frame):
             showtext=True,
             interactive=False,
             stripethickness=0,
-            textleft=None,
-            textright=None,
+            textcenter:MeterText=None,
+            textleft:MeterText=None,
+            textright:MeterText=None,
             textfont="-size 20 -weight bold",
-            subtext=None,
+            subtext:MeterText=None,
             subtextstyle=DEFAULT,
             subtextfont="-size 10",
             stepsize=1,
-            curve: MeterCurve = MeterCurve.LINEAR,
+            update_on_press=True,
+            update_on_move=True,
+            update_on_release=False,
+            curve: MeterCurve = MeterCurve.DEFAULT,
+            custom_curve: Callable[[float], float] = None,
+            custom_events: list[MeterEvent] = None,
+            custom_text_handlers: dict[str, Callable[[str], str] | tk.StringVar] = None,
             **kwargs,
     ):
         """
@@ -128,6 +210,9 @@ class TyefiMeter(ttk.Frame):
             arcoffset (int | float):
                 The amount to offset the arc's starting position in degrees.
                 0 is at 3 o'clock.
+                
+            amountmin (int | float):
+                The minimum value of the meter. This is used in conjunction with `amounttotal` to determine the range of the meter. The default value is 0.
 
             amounttotal (int | float):
                 The maximum value of the meter.
@@ -172,16 +257,21 @@ class TyefiMeter(ttk.Frame):
                 0, the indicator changes from a solid to striped, where the
                 value is the thickness of the stripes (or wedges).
 
-            textleft (str):
+            textcenter (MeterText):
+                By default, the center text will display the current amountused value
+                and optionally format it using amountformat. If a MeterText value is
+                provided, it will override that default behavior.
+
+            textleft (MeterText):
                 A short string inserted to the left of the center text.
 
-            textright (str):
+            textright (MeterText):
                 A short string inserted to the right of the center text.
 
             textfont (Union[str, Font]):
                 The font used to render the center text.
 
-            subtext (str):
+            subtext (MeterText):
                 Supplemental text that appears below the center text.
 
             subtextstyle (str):
@@ -200,6 +290,40 @@ class TyefiMeter(ttk.Frame):
             curve (MeterCurve):
                 The curve type to apply to the meter value. This can be used
                 to create non-linear meters.
+                
+            custom_curve (Callable[[float], float]):
+                A custom curve function that takes a float between 0 and 1
+                representing the linear meter value and returns a float
+                between 0 and 1 representing the curved meter value. This
+                is only used if `curve` is set to `MeterCurve.CUSTOM`, or
+                left as `MeterCurve.DEFAULT` and this value is provided.
+                
+            update_on_press (bool):
+                If `interactive` is True, this determines whether to update
+                the meter value on mouse press, using the initial press location.
+            
+            update_on_move (bool):
+                If `interactive` is True, this determines whether to 
+                continuously update the meter value on mouse movement.
+                
+            update_on_release (bool):
+                If `interactive` is True, this determines whether to update
+                the meter value on mouse release, using the last location.
+                
+            custom_events (List[MeterEvent]):
+                A list of custom events to bind to the meter's indicator widget.
+                This can be used to add additional interactivity to the meter.
+                Each `MeterEvent` in the list should specify the event name,
+                the handler function, and whether to insert the event before
+                existing events of the same type.
+                
+            custom_text_handlers (Dict[str, Callable[[str], str]] | tk.StringVar):
+                A dictionary of custom handlers for the meter's text labels.
+                The keys should be 'textleft', 'textcenter', 'textright', and 'subtext', 
+                and the values should be either: 
+                    - functions that take the current value, or text for non-value labels,
+                        and return the updated text value. This can be used to create dynamic text labels that update based on the meter
+                    - `tk.StringVar` instances that can be used to bind the text labels to external variables.
 
             **kwargs:
                 Other keyword arguments that are passed directly to the
@@ -215,11 +339,18 @@ class TyefiMeter(ttk.Frame):
             var_class = tk.IntVar
             self.__supports_decimal = False
 
+        self.amounttotalvar = var_class(value=amounttotal)
+        self.amountminvar = var_class(value=amountmin)
         self.amountusedvar = var_class(value=amountused)
         self.amountusedvar.trace_add("write", self._update_meter)
-        self.amountuseddisplayvar = tk.StringVar(value=amountformat.format(amountused))
-        self.amounttotalvar = var_class(value=amounttotal)
-        self.labelvar = tk.StringVar(value=subtext)
+        if textcenter is None:
+            self.amountuseddisplayvar = tk.StringVar(value=amountformat.format(amountused))
+        else:
+            self.amountuseddisplayvar = None
+        if subtext is None:
+            self.labelvar = tk.StringVar(value=subtext)
+        else:
+            self.labelvar = None
 
         # misc settings
         self._amountformat = amountformat
@@ -231,6 +362,7 @@ class TyefiMeter(ttk.Frame):
         self._showtext = showtext
         self._wedgesize = wedgesize
         self._stepsize = stepsize
+        self._textcenter = textcenter
         self._textleft = textleft
         self._textright = textright
         self._textfont = textfont
@@ -239,8 +371,24 @@ class TyefiMeter(ttk.Frame):
         self._subtextstyle = subtextstyle
         self._bootstyle = bootstyle
         self._interactive = interactive
-        self._curve = curve
-        self._bindids = {}
+        self._custom_curve = custom_curve
+        self._update_on_press = update_on_press
+        self._update_on_move = update_on_move
+        self._update_on_release = update_on_release
+        self._custom_events = {}
+        self._custom_text_handlers = custom_text_handlers if custom_text_handlers is not None else {}
+        if custom_events is not None and len(custom_events) > 0:
+            for event in custom_events:
+                self._custom_events[event.event_name] = event
+            
+        if curve == MeterCurve.DEFAULT:
+            if custom_curve is not None:
+                self._curve = MeterCurve.CUSTOM
+            else:
+                self._curve = MeterCurve.LINEAR
+        else:
+            self._curve = curve
+        self._bindids: dict[str, list[str]] = {}
 
         self._setup_widget()
 
@@ -250,44 +398,75 @@ class TyefiMeter(ttk.Frame):
 
     def _update_meter(self, *_):
         self._draw_meter()
-        amount_used = self.amountusedvar.get()
-        self.amountuseddisplayvar.set(self._amountformat.format(amount_used))
 
+        amount_used = self.amountusedvar.get()
+        if self.amountuseddisplayvar is not None:
+            self.amountuseddisplayvar.set(self._amountformat.format(amount_used))
+        else:
+            self.__configure_label_text(self.textcenter, self._textcenter, amount_used, self._amountformat)
+            
+        self.__configure_label_text(self.textleft, self._textleft, amount_used)
+        self.__configure_label_text(self.textright, self._textright, amount_used)
+        self.__configure_label_text(self.subtext, self._subtext, amount_used)
+        
+    def __configure_label_text(self, label: ttk.Label, text: MeterText, value: float | int, format_str: str=None, initial_config=False):
+        result = None
+        if text is not None:
+            if isinstance(text, tk.StringVar):
+                if initial_config:
+                    label.configure(textvariable=text)
+            elif isinstance(text, str):
+                # TODO: only set static text on initial_config? or can it possibly change?
+                if initial_config:
+                    result = text
+                    if result is not None and format_str is not None:
+                        result = format_str.format(result)
+            elif isinstance(text, Callable):
+                result = text(value, format_str)
+                
+        if result is not None:
+            label.configure(text=result)
+    
     def _setup_widget(self):
         self.meterframe = ttk.Frame(
             master=self, width=self._metersize, height=self._metersize
         )
         self.indicator = ttk.Label(self.meterframe)
         self.textframe = ttk.Frame(self.meterframe)
+        
+        amount_used = self.amountusedvar.get()
+
         self.textleft = ttk.Label(
             master=self.textframe,
-            text=self._textleft,
             font=self._subtextfont,
             bootstyle=(self._subtextstyle, "metersubtxt"),
             anchor=tk.S,
             padding=(0, 5),
         )
+        self.__configure_label_text(self.textleft, self._textleft, amount_used, initial_config=True)
+        
         self.textcenter = ttk.Label(
             master=self.textframe,
-            textvariable=self.amountuseddisplayvar,
             bootstyle=(self._bootstyle, "meter"),
             font=self._textfont,
         )
+        self.__configure_label_text(self.textcenter, self._textcenter if self._textcenter else self.amountuseddisplayvar, amount_used, format_str=self._amountformat, initial_config=True)
+
         self.textright = ttk.Label(
             master=self.textframe,
-            text=self._textright,
             font=self._subtextfont,
             bootstyle=(self._subtextstyle, "metersubtxt"),
             anchor=tk.S,
             padding=(0, 5),
         )
+        self.__configure_label_text(self.textright, self._textright, amount_used, initial_config=True)
+        
         self.subtext = ttk.Label(
             master=self.meterframe,
-            text=self._subtext,
             bootstyle=(self._subtextstyle, "metersubtxt"),
             font=self._subtextfont,
-            textvariable=self.labelvar,
         )
+        self.__configure_label_text(self.subtext, self._subtext if self._subtext else self.labelvar, amount_used, initial_config=True)
 
         self.bind("<<ThemeChanged>>", self._on_theme_change)
         self.bind("<<Configure>>", self._on_theme_change)
@@ -349,27 +528,42 @@ class TyefiMeter(ttk.Frame):
             self.textcenter.pack(side=tk.LEFT, fill=tk.Y)
 
     def _set_text_right(self):
-        self.textright.configure(text=self._textright)
         if self._showtext and self._textright:
             self.textright.pack(side=tk.RIGHT, fill=tk.Y)
 
     def _set_interactive_bind(self):
         seq1 = "<B1-Motion>"
         seq2 = "<Button-1>"
-
+        seq3 = "<ButtonRelease-1>"
+        seqs = []
+        if self._update_on_move:
+            seqs.append(seq1)
+        if self._update_on_press:
+            seqs.append(seq2)
+        if self._update_on_release:
+            seqs.append(seq3)
+            
+        for seq in seqs:
+            for bindid in self._bindids.get(seq, []):
+                self.indicator.unbind(seq, bindid)
+        self._bindids.clear()
+        
         if self._interactive:
-            self._bindids[seq1] = self.indicator.bind(
-                seq1, self._on_dial_interact
-            )
-            self._bindids[seq2] = self.indicator.bind(
-                seq2, self._on_dial_interact
-            )
-            return
-
-        if seq1 in self._bindids:
-            self.indicator.unbind(seq1, self._bindids.get(seq1))
-            self.indicator.unbind(seq2, self._bindids.get(seq2))
-            self._bindids.clear()
+            for seq in seqs:
+                self._bindids[seq] = []
+                
+                ce = self._custom_events[seq] if seq in self._custom_events else None
+                if ce is not None and ce.insert_before:
+                    self._bindids[seq].append(self.indicator.bind(
+                        seq, ce.handler, add="+"
+                    ))
+                self._bindids[seq].append(self.indicator.bind(
+                    seq, self._on_dial_interact, add="+" if ce is not None and ce.insert_before else None
+                ))
+                if ce is not None and not ce.insert_before:
+                    self._bindids[seq].append(self.indicator.bind(
+                        seq, ce.handler, add="+"
+                    ))
 
     def _set_arc_offset_range(self, metertype, arcoffset, arcrange):
         if metertype == SEMI:
@@ -480,13 +674,32 @@ class TyefiMeter(ttk.Frame):
     def _meter_value(self) -> int:
         """Calculate the value to be used to draw the arc length of the
         progress meter."""
-        if self.supports_decimal:
-            value = (self["amountused"] / self["amounttotal"]) * self._arcrange + self._arcoffset
-        else:
-            value = int(
-                (self["amountused"] / self["amounttotal"]) * self._arcrange
-                + self._arcoffset
-            )
+        amountused = self["amountused"]
+        amounttotal = self["amounttotal"]
+        amountmin = self.amountminvar.get()
+        pct = None
+        
+        if self._curve == MeterCurve.LOGARITHMIC:
+            pct = math.log(amountused / amountmin) / math.log(amounttotal / amountmin)
+        elif self._curve == MeterCurve.EXPONENTIAL:
+            # TODO: implement exponential meter
+            amountused_exp = (math.pow(10, amountused / amounttotal) - 1) / 9 * amounttotal
+            pct = (amountused_exp - amountmin) / (amountused_exp - amountmin)
+        elif self._curve == MeterCurve.CUSTOM:
+            if self._custom_curve is not None:
+                amountused_cust = self._custom_curve(amountused / amounttotal) * amounttotal
+                pct = (amountused_cust - amountmin) / (amountused_cust - amountmin)
+            else:
+                warn("Meter curve is set to CUSTOM but no custom_curve function provided. Defaulting to linear.")
+        
+        if pct is None:
+            pct = (amountused - amountmin) / (amounttotal - amountmin)
+
+        value = pct * self._arcrange + self._arcoffset
+            
+        if not self.supports_decimal:
+            value = int(value)
+
         return value
 
     def _on_theme_change(self, *_):
@@ -495,6 +708,7 @@ class TyefiMeter(ttk.Frame):
 
     def _on_dial_interact(self, e: tk.Event):
         """Callback for mouse drag motion on meter indicator"""
+        info(f"_on_dial_interact: {e}")
         dx = e.x - self._metersize / 2
         dy = e.y - self._metersize / 2
         rads = math.atan2(dy, dx)
@@ -507,20 +721,44 @@ class TyefiMeter(ttk.Frame):
 
         # clamp the value between 0 and `amounttotal`
         amounttotal = self.amounttotalvar.get()
+        amountmin = self.amountminvar.get()
         lastused = self.amountusedvar.get()
         amountused = (amounttotal / self._arcrange * factor)
-
-        # calculate amount used given stepsize
-        if amountused > self._stepsize / 2:
-            amountused = amountused / self._stepsize * self._stepsize + self._stepsize
+        step_size = self._stepsize
+        
+        if self._curve == MeterCurve.LOGARITHMIC:
+            pct = (amountused - amountmin) / (amounttotal - amountmin)
+            amountused = amountmin * math.pow((amounttotal / amountmin), pct)
+            # TODO: adjust step_size based on log scale
+            # step_size = self._stepsize * ((math.pow(10, amountused / amounttotal) - 1) / 9)
+            # amountused = (math.pow(10, (amountused - amountmin) / (amounttotal - amountmin)) - 1) / 10 * (amounttotal - amountmin) + amountmin
+        elif self._curve == MeterCurve.EXPONENTIAL:
+            # TODO: implement exponential meter
+            # TODO: adjust step_size based on exp scale
+            step_size = self._stepsize * (math.log10(amountused + 1) / math.log10(amounttotal + 1))
+            amountused = math.log10(amountused + 1) / math.log10(amounttotal + 1) * amounttotal
+        elif self._curve == MeterCurve.CUSTOM:
+            if self._custom_curve is not None:
+                amountused = self._custom_curve(amountused / amounttotal) * amounttotal
+            else:
+                warn("Meter curve is set to CUSTOM but no custom_curve function provided. Defaulting to linear.")
+                amountused = amountused
         else:
-            amountused = 0
+            step_size = self._stepsize
+            
+        if step_size > 0:
+            # calculate amount used given stepsize
+            if amountused > step_size / 2:
+                amountused = amountused / step_size * step_size + step_size
+            else:
+                amountused = 0
+        
         # if the number is the name, then do not redraw
         if lastused == amountused:
             return
         # set the amount used variable
-        if amountused < 0:
-            self.amountusedvar.set(0)
+        if amountused < amountmin:
+            self.amountusedvar.set(amountmin)
         elif amountused > amounttotal:
             self.amountusedvar.set(amounttotal)
         else:
