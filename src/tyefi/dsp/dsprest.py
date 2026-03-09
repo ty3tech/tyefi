@@ -805,59 +805,30 @@ class DspRest:
                 raise ValueError(f"invalid volume format: {return_format}")
             
         try:
-            vol_mod_name = ENV.get_str("VOLUME_MODULE_NAME", "ReadBackVolStepWrite")
+            vol_mod_name = ENV.get_str("VOLUME_READ_MODULE_NAME", "readback_vol_ix")
             vol_param = self.schema.find_module_param(vol_mod_name, "Value")
+
+            if vol_param is None:
+                raise ValueError(f"Volume parameter not found in DSP schema for module '{vol_mod_name}' and param 'Value'.")
             
-            vol_addr = vol_param.address
-            return self.read_memory(vol_addr, 1, MemoryFormat.HEX, response_value_handler=__parse_value)
+            return self.read_memory(vol_param.address, 1, MemoryFormat.HEX, response_value_handler=__parse_value)
         except Exception as ex:
             error(f"Failed to get volume", ex)
             return DspApiResult.from_error(ex)
     
     def set_volume(self, volume: VolumeValue | VolumeValues):
         try:
-            return None
-        
-            vol_param = self.schema.find_module_param("master_level", "target")
+            vol_mod_name = ENV.get_str("VOLUME_WRITE_PARAM_NAME", "master_level_rot.step")
+            vol_param = self.schema.find_module_param(vol_mod_name)
+
             if vol_param is None:
-                error("Volume parameter not found in DSP schema.")
-                return None
+                raise ValueError(f"Volume parameter not found in DSP schema for module '{vol_mod_name}' and param 'Value'.")
             
             index = VolumeSteps.default().get_index_at(volume)
-            vol_addr = ENV.get_int("VOLUME_REG_ADDR")
-            response = self.write_memory(vol_addr, index)
-            return response
+            return self.write_memory(vol_param.address, index)
         except Exception as ex:
             error("failed to set volume", ex)
-            return None
-    
-    def __set_volume(self, volume: float, format: VolumeFormat) -> VolumeValues | None:
-        info(f"set_volume called with volume={volume}, format={format}")
-        result: str = None
-        if format == VolumeFormat.RAW:
-            result = self.run("set-volume", str(volume))
-        elif format == VolumeFormat.PCT:
-            result = self.run("set-volume", f"{volume}%")
-        elif format == VolumeFormat.DB:
-            result = self.run("set-volume", "--", f"{volume}db")
-        else:
-            error(f"Invalid volume format: {format}")
-            return False
-        
-        if result is None:
-            error("Failed to set volume, dsptoolkit returned None")
-            return False
-        
-        if not result.startswith("Volume set to"):
-            error(f"Unexpected response from dsptoolkit: {result}")
-            return False
-
-        result = result.replace("Volume set to ", "").strip()
-        result = float(result.rstrip("dB"))
-        
-        info(f"Volume successfully set to: {result} db")
-        
-        return VolumeValues.from_db(result)
+            return DspApiResult.from_error(ex)
     
     def get_mute(self) -> bool:
         mute_param = self.schema.find_module_param("hardware_mute.Mute", "ison")

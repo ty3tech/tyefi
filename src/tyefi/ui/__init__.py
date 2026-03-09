@@ -54,6 +54,7 @@ class TyefiUISettings(TyefiSettings):
     SHOW_EQ_RESPONSE = "show_eq_response"
     AUTO_SAVE_PROFILES = "auto_save_profiles"
     HIDE_DISABLED_EQ = "hide_disabled_eq"
+    UPDATE_ON_RELEASE = "update_on_release"
     
     @staticmethod
     def load(auto_save=False, event_mgr: TyefiEventManager=None) -> "TyefiUISettings":
@@ -82,7 +83,8 @@ class TyefiUISettings(TyefiSettings):
             TyefiUISettings.COLOR_THEME: "darkly",
             TyefiUISettings.SHOW_EQ_RESPONSE: False,
             TyefiUISettings.AUTO_SAVE_PROFILES: True,
-            TyefiUISettings.HIDE_DISABLED_EQ: True
+            TyefiUISettings.HIDE_DISABLED_EQ: True,
+            TyefiUISettings.UPDATE_ON_RELEASE: True,
         }
 
     def get_setting(self, key: str, readonly=False) -> TyefiUISetting | None:
@@ -202,4 +204,11 @@ class TyefiUISettings(TyefiSettings):
     @hide_disabled_eq.setter
     def hide_disabled_eq(self, value: bool):
         self.set_value(TyefiUISettings.HIDE_DISABLED_EQ, value)
+    
+    @property
+    def update_on_release(self) -> bool:
+        return self.get_value(TyefiUISettings.UPDATE_ON_RELEASE)
+    @update_on_release.setter
+    def update_on_release(self, value: bool):
+        self.set_value(TyefiUISettings.UPDATE_ON_RELEASE, value)
     

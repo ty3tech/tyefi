@@ -92,7 +92,7 @@ def main():
         else:
             info("Profile updated successfully.")
         
-        if result.rest_response.match:
+        if result.rest_response["match"]:
             info("New profile checksum matches expected checksum from DSP response.")
         else:
             error("New profile checksum does NOT match expected checksum from DSP response.")

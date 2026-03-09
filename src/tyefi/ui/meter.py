@@ -343,14 +343,8 @@ class TyefiMeter(ttk.Frame):
         self.amountminvar = var_class(value=amountmin)
         self.amountusedvar = var_class(value=amountused)
         self.amountusedvar.trace_add("write", self._update_meter)
-        if textcenter is None:
-            self.amountuseddisplayvar = tk.StringVar(value=amountformat.format(amountused))
-        else:
-            self.amountuseddisplayvar = None
-        if subtext is None:
-            self.labelvar = tk.StringVar(value=subtext)
-        else:
-            self.labelvar = None
+
+        
 
         # misc settings
         self._amountformat = amountformat
@@ -390,43 +384,22 @@ class TyefiMeter(ttk.Frame):
             self._curve = curve
         self._bindids: dict[str, list[str]] = {}
 
+        self.amountuseddisplayvar: tk.StringVar = None
+        # self.labelvar: tk.StringVar = None
+
+        # if textcenter is not provided, default to showing the amountused value in the center text
+        # if self._textcenter is None:
+        #     self.amountuseddisplayvar = tk.StringVar(value=amountformat.format(amountused))
+        # else:
+        #     self.amountuseddisplayvar = None
+
+        # if self._subtext is None:
+        #     self.labelvar = tk.StringVar(value=subtext)
+        # else:
+        #     self.labelvar = None
+
         self._setup_widget()
 
-    @property
-    def supports_decimal(self):
-        return self.__supports_decimal
-
-    def _update_meter(self, *_):
-        self._draw_meter()
-
-        amount_used = self.amountusedvar.get()
-        if self.amountuseddisplayvar is not None:
-            self.amountuseddisplayvar.set(self._amountformat.format(amount_used))
-        else:
-            self.__configure_label_text(self.textcenter, self._textcenter, amount_used, self._amountformat)
-            
-        self.__configure_label_text(self.textleft, self._textleft, amount_used)
-        self.__configure_label_text(self.textright, self._textright, amount_used)
-        self.__configure_label_text(self.subtext, self._subtext, amount_used)
-        
-    def __configure_label_text(self, label: ttk.Label, text: MeterText, value: float | int, format_str: str=None, initial_config=False):
-        result = None
-        if text is not None:
-            if isinstance(text, tk.StringVar):
-                if initial_config:
-                    label.configure(textvariable=text)
-            elif isinstance(text, str):
-                # TODO: only set static text on initial_config? or can it possibly change?
-                if initial_config:
-                    result = text
-                    if result is not None and format_str is not None:
-                        result = format_str.format(result)
-            elif isinstance(text, Callable):
-                result = text(value, format_str)
-                
-        if result is not None:
-            label.configure(text=result)
-    
     def _setup_widget(self):
         self.meterframe = ttk.Frame(
             master=self, width=self._metersize, height=self._metersize
@@ -434,7 +407,7 @@ class TyefiMeter(ttk.Frame):
         self.indicator = ttk.Label(self.meterframe)
         self.textframe = ttk.Frame(self.meterframe)
         
-        amount_used = self.amountusedvar.get()
+        # amount_used = self.amountusedvar.get()
 
         self.textleft = ttk.Label(
             master=self.textframe,
@@ -443,14 +416,14 @@ class TyefiMeter(ttk.Frame):
             anchor=tk.S,
             padding=(0, 5),
         )
-        self.__configure_label_text(self.textleft, self._textleft, amount_used, initial_config=True)
+        # self.__configure_label_text(self.textleft, self._textleft, amount_used, initial_config=True)
         
         self.textcenter = ttk.Label(
             master=self.textframe,
             bootstyle=(self._bootstyle, "meter"),
             font=self._textfont,
         )
-        self.__configure_label_text(self.textcenter, self._textcenter if self._textcenter else self.amountuseddisplayvar, amount_used, format_str=self._amountformat, initial_config=True)
+        # self.__configure_label_text(self.textcenter, self._textcenter if self._textcenter else self.amountuseddisplayvar, amount_used, format_str=self._amountformat, initial_config=True)
 
         self.textright = ttk.Label(
             master=self.textframe,
@@ -459,14 +432,14 @@ class TyefiMeter(ttk.Frame):
             anchor=tk.S,
             padding=(0, 5),
         )
-        self.__configure_label_text(self.textright, self._textright, amount_used, initial_config=True)
+        # self.__configure_label_text(self.textright, self._textright, amount_used, initial_config=True)
         
         self.subtext = ttk.Label(
             master=self.meterframe,
             bootstyle=(self._subtextstyle, "metersubtxt"),
             font=self._subtextfont,
         )
-        self.__configure_label_text(self.subtext, self._subtext if self._subtext else self.labelvar, amount_used, initial_config=True)
+        # self.__configure_label_text(self.subtext, self._subtext if self._subtext else self.labelvar, amount_used, initial_config=True)
 
         self.bind("<<ThemeChanged>>", self._on_theme_change)
         self.bind("<<Configure>>", self._on_theme_change)
@@ -479,6 +452,44 @@ class TyefiMeter(ttk.Frame):
         self.meterframe.pack()
         self._set_show_text()
 
+    @property
+    def supports_decimal(self):
+        return self.__supports_decimal
+
+    def _update_meter(self, *_):
+        self._draw_meter()
+
+        amount_used = self.amountusedvar.get()
+        if self.amountuseddisplayvar is not None:
+            self.amountuseddisplayvar.set(self._amountformat.format(amount_used))
+        else:
+            self.__configure_label_text(self.textcenter, self._textcenter, value=amount_used, format_str=self._amountformat)
+            
+        self.__configure_label_text(self.textleft, self._textleft, value=amount_used)
+        self.__configure_label_text(self.textright, self._textright, value=amount_used)
+        self.__configure_label_text(self.subtext, self._subtext, value=amount_used)
+        
+    def __configure_label_text(self, label: ttk.Label, text: MeterText, value: float | int | None=None, format_str: str=None, initial_config=False):
+        result = None
+        if text is None:
+            if initial_config:
+                # clear any existing setup such as StringVar bindings or static text
+                label.configure(text=None, textvariable=None)
+        else:
+            if isinstance(text, tk.StringVar):
+                if initial_config:
+                    label.configure(textvariable=text)
+            elif isinstance(text, str):
+                if initial_config:
+                    result = text
+                    if result is not None and format_str is not None:
+                        result = format_str.format(result)
+            elif isinstance(text, Callable):
+                result = text(value if value is not None else self.amountusedvar.get(), format_str)
+                
+        if result is not None:
+            label.configure(text=result)
+    
     def _set_widget_colors(self):
         bootstyle = (self._bootstyle, "meter", "label")
         ttkstyle = Bootstyle.ttkstyle_name(string="-".join(bootstyle))
@@ -493,13 +504,6 @@ class TyefiMeter(ttk.Frame):
         """Setup and pack the widget labels in the appropriate order"""
         self._set_show_text()
         self._set_subtext()
-
-    def _set_subtext(self):
-        if self._subtext:
-            if self._showtext:
-                self.subtext.place(relx=0.5, rely=0.6, anchor=tk.CENTER)
-            else:
-                self.subtext.place(relx=0.5, rely=0.5, anchor=tk.CENTER)
 
     def _set_show_text(self):
         self.textframe.pack_forget()
@@ -520,16 +524,50 @@ class TyefiMeter(ttk.Frame):
         self._set_subtext()
 
     def _set_text_left(self):
+        self.__configure_label_text(self.textleft, self._textleft, initial_config=True)
+
         if self._showtext and self._textleft:
             self.textleft.pack(side=tk.LEFT, fill=tk.Y)
-
+    
     def _set_text_center(self):
+        # if textcenter is not provided, default to showing the amountused value in the center text
+        if self._textcenter is None:
+            if self.amountuseddisplayvar is None:
+                self.amountuseddisplayvar = tk.StringVar(value=self._amountformat.format(self.amountusedvar.get()))
+        else:
+            if self.amountuseddisplayvar is not None:
+                # TODO: any unbinding/disposing?
+                self.amountuseddisplayvar = None
+        
+        self.__configure_label_text(self.textcenter, self.amountuseddisplayvar if self.amountuseddisplayvar is not None else self._textcenter, format_str=self._amountformat, initial_config=True)
+
         if self._showtext:
             self.textcenter.pack(side=tk.LEFT, fill=tk.Y)
-
+    
     def _set_text_right(self):
+        self.__configure_label_text(self.textright, self._textright, initial_config=True)
+
         if self._showtext and self._textright:
             self.textright.pack(side=tk.RIGHT, fill=tk.Y)
+
+    def _set_subtext(self):
+        # if self._subtext is None:
+        #     if self.labelvar is not None:
+        #         # TODO: any unbinding/disposing?
+        #         self.labelvar = None
+        # else:
+        #     if isinstance(self._subtext, str):
+        #         if self.labelvar is None:
+        #             self.labelvar = tk.StringVar(value=self._subtext)
+        #         else:
+        #             self.labelvar.set(self._subtext)
+
+        self.__configure_label_text(self.subtext, self._subtext, initial_config=True)
+
+        if self._subtext is not None:
+            self.subtext.place(relx=0.5, rely=0.6, anchor=tk.CENTER)
+        else:
+            self.subtext.place(relx=0.5, rely=0.5, anchor=tk.CENTER)
 
     def _set_interactive_bind(self):
         seq1 = "<B1-Motion>"
@@ -771,6 +809,18 @@ class TyefiMeter(ttk.Frame):
         )
         return value
 
+    def __get_label_text(self, label: ttk.Label, text: MeterText, format_str:str=None) -> str:
+        if label is None or text is None:
+            return ""
+        if isinstance(text, tk.StringVar):
+            return text.get()
+        elif isinstance(text, str):
+            return text
+        elif isinstance(text, Callable):
+            return text(self.amountusedvar.get(), format_str if format_str is not None else "{:.0f}")
+        else:
+            return ""
+
     def _configure_get(self, cnf):
         """Override the configuration get method"""
         if cnf == "arcrange":
@@ -788,7 +838,9 @@ class TyefiMeter(ttk.Frame):
         elif cnf == "subtextstyle":
             return self._subtextstyle
         elif cnf == "subtext":
-            return self.labelvar.get()
+            return self.__get_label_text(self.subtext, self._subtext)
+        elif cnf == "textcenter":
+            return self.__get_label_text(self.textcenter, self._textcenter, self._amountformat)
         elif cnf == "metersize":
             return self._metersize
         elif cnf == "bootstyle":
@@ -802,9 +854,9 @@ class TyefiMeter(ttk.Frame):
         elif cnf == "stripethickness":
             return self._stripethickness
         elif cnf == "textleft":
-            return self._textleft
+            return self.__get_label_text(self.textleft, self._textleft)
         elif cnf == "textright":
-            return self._textright
+            return self.__get_label_text(self.textright, self._textright)
         elif cnf == "textfont":
             return self._textfont
         elif cnf == "wedgesize":
@@ -855,11 +907,12 @@ class TyefiMeter(ttk.Frame):
             self._stripethickness = kwargs.pop("stripethickness")
         if "subtext" in kwargs:
             self._subtext = kwargs.pop("subtext")
-            self.labelvar.set(self._subtext)
             meter_text_changed = True
         if "textleft" in kwargs:
             self._textleft = kwargs.pop("textleft")
-            self.textleft.configure(text=self._textleft)
+            meter_text_changed = True
+        if "textcenter" in kwargs:
+            self._textcenter = kwargs.pop("textcenter")
             meter_text_changed = True
         if "textright" in kwargs:
             self._textright = kwargs.pop("textright")
@@ -874,6 +927,7 @@ class TyefiMeter(ttk.Frame):
             self._wedgesize = kwargs.pop("wedgesize")
         if "stepsize" in kwargs:
             self._stepsize = kwargs.pop("stepsize")
+        
         if meter_text_changed:
             self._set_meter_text()
 

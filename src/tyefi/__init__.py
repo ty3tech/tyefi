@@ -376,6 +376,8 @@ class VolumeSteps:
     def get_index_at(self, value: "VolumeValue | VolumeValues") -> float:
         if isinstance(value, VolumeValues):
             value = VolumeValue(VolumeFormat.PCT, value.pct)
+        elif not isinstance(value, VolumeValue):
+            raise ValueError(f"Invalid value argument type: {type(value)}({value}). Expected VolumeValue or VolumeValues.")
         
         if self.__steps is not None and len(self.__steps) > 0:
             pct = value.to_pct()
@@ -386,8 +388,20 @@ class VolumeSteps:
             return int(pct // self.__fixed.to_pct())
         else:
             pct = value.to_pct()
-            return int(pct // VolumeSteps.STEP_SIZE_PCT_DEFAULT)
+            return self.get_index_at_pct(pct)
     
+    def get_index_at_pct(self, pct: float) -> int:
+        value = VolumeValue(VolumeFormat.PCT, pct)
+        return get_index_at(value)
+
+    def get_index_at_db(self, db: float) -> int:
+        value = VolumeValue(VolumeFormat.DB, db)
+        return get_index_at(value)
+
+    def get_index_at_raw(self, raw: float) -> int:
+        value = VolumeValue(VolumeFormat.RAW, raw)
+        return get_index_at(value)
+
     def get_pct_at_index(self, index: int) -> float:
         if self.__steps is not None and len(self.__steps) > 0:
             if index < 0 or index >= len(self.__steps):
@@ -806,6 +820,7 @@ class TyefiSetting:
         return self.__settings
 
 
+# TODO: if we're not going to bring back the tyefi service, let's get rid of these old settings
 class TyefiSettings:
     @staticmethod
     def load(cls, auto_save=False, event_mgr: TyefiEventManager = None) -> "TyefiSettings":
@@ -881,5 +896,6 @@ class TyefiSettings:
 
         if self.__events is not None:
             self.__events.handle_event(TyefiEventArgs(self.__client, TyefiEvents.SETTINGS_SAVED, sender=self))
+
 
 

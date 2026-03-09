@@ -48,23 +48,13 @@ class LevelsScene(TyefiScene):
                                             MixerControlParams(
                                                 name="SPEAKERS", 
                                                 pack_params={ "padx": padx },
-                                                names=["FL", "FR", "RL", "RR"], 
+                                                names=["RR", "RL", "FR", "FL"], 
                                                 curve=MixerCurve.AMP, 
                                                 unit=MixerUnit.PERCENT,
                                                 dsp_param=DspParamRef("speaker_levels", "target"), 
                                                 param_type=MixerParamType.VOLUME)),
                                         suppress_refresh=True)
 
-        self.__mixer.create_channel(MixerChannelParams("SUB", header_bg="#601792", body_bg="#7d1ebd"), 
-                                        MixerSliderParams(show_header_label=False, base_params=
-                                            MixerControlParams(
-                                                name="SUB", 
-                                                pack_params={ "padx": padx },
-                                                curve=MixerCurve.AMP, 
-                                                unit=MixerUnit.PERCENT,
-                                                dsp_param=DspParamRef("spdif1_level", "target"), 
-                                                param_type=MixerParamType.VOLUME)),
-                                        suppress_refresh=True)
         self.__mixer.create_channel(MixerChannelParams("MIDS", header_bg="#11615e", body_bg="#1b9995"), 
                                         MixerSliderParams(show_header_label=False, base_params=
                                             MixerControlParams(
@@ -73,6 +63,17 @@ class LevelsScene(TyefiScene):
                                                 curve=MixerCurve.AMP, 
                                                 unit=MixerUnit.PERCENT,
                                                 dsp_param=DspParamRef("spdif2_level", "target"), 
+                                                param_type=MixerParamType.VOLUME)),
+                                        suppress_refresh=True)
+        
+        self.__mixer.create_channel(MixerChannelParams("SUB", header_bg="#601792", body_bg="#7d1ebd"), 
+                                        MixerSliderParams(show_header_label=False, base_params=
+                                            MixerControlParams(
+                                                name="SUB", 
+                                                pack_params={ "padx": padx },
+                                                curve=MixerCurve.AMP, 
+                                                unit=MixerUnit.PERCENT,
+                                                dsp_param=DspParamRef("spdif1_level", "target"), 
                                                 param_type=MixerParamType.VOLUME)),
                                         suppress_refresh=True)
 

@@ -35,24 +35,29 @@ class ChannelsScene(TyefiScene):
         
         options=[("Left", 0), ("Right", 1), ("Mid", 2), ("Side", 3)]
         
-        self.__mixer.create_channel(MixerChannelParams("SPEAKER 1"), 
+        self.__mixer.create_channel(MixerChannelParams("FRONT LEFT"), 
                                         MixerOptionsParams(options=options, base_params=
-                                            MixerControlParams(name="SPEAKER 1", dsp_param=DspParamRef("speaker_channel.speaker1_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)),
+                                            MixerControlParams(name="FRONT LEFT", dsp_param=DspParamRef("speaker_channel.speaker1_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)),
                                         suppress_refresh=True)
                                                 
-        self.__mixer.create_channel(MixerChannelParams("SPEAKER 2"), 
+        self.__mixer.create_channel(MixerChannelParams("FRONT RIGHT"), 
                                         MixerOptionsParams(options=options, base_params=
-                                            MixerControlParams(name="SPEAKER 2", dsp_param=DspParamRef("speaker_channel.speaker2_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)),
+                                            MixerControlParams(name="FRONT RIGHT", dsp_param=DspParamRef("speaker_channel.speaker2_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)),
                                         suppress_refresh=True)
         
-        self.__mixer.create_channel(MixerChannelParams("SPEAKER 3"), 
+        self.__mixer.create_channel(MixerChannelParams("REAR LEFT"), 
                                         MixerOptionsParams(options=options, base_params=
-                                            MixerControlParams(name="SPEAKER 3", dsp_param=DspParamRef("speaker_channel.speaker3_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)),
+                                            MixerControlParams(name="REAR LEFT", dsp_param=DspParamRef("speaker_channel.speaker3_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)),
                                         suppress_refresh=True)
 
-        self.__mixer.create_channel(MixerChannelParams("SPEAKER 4"), 
+        self.__mixer.create_channel(MixerChannelParams("REAR RIGHT"), 
                                         MixerOptionsParams(options=options, base_params=
-                                            MixerControlParams(name="SPEAKER 4", dsp_param=DspParamRef("speaker_channel.speaker4_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)),
+                                            MixerControlParams(name="REAR RIGHT", dsp_param=DspParamRef("speaker_channel.speaker4_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)),
+                                        suppress_refresh=True)
+
+        self.__mixer.create_channel(MixerChannelParams("MIDS"), 
+                                        MixerOptionsParams(options=options, base_params=
+                                            MixerControlParams(name="MIDS", dsp_param=DspParamRef("spdif_channel.spdif2_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)),
                                         suppress_refresh=True)
 
         self.__mixer.create_channel(MixerChannelParams("SUB"), 
@@ -60,10 +65,6 @@ class ChannelsScene(TyefiScene):
                                             MixerControlParams(name="SUB", dsp_param=DspParamRef("spdif_channel.spdif1_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)),
                                         suppress_refresh=True)
 
-        self.__mixer.create_channel(MixerChannelParams("MIDS"), 
-                                        MixerOptionsParams(options=options, base_params=
-                                            MixerControlParams(name="MIDS", dsp_param=DspParamRef("spdif_channel.spdif2_channel", "index"), curve=MixerCurve.INT, param_type=MixerParamType.CHANNEL)),
-                                        suppress_refresh=True)
 
         self.__mixer.refresh()
         

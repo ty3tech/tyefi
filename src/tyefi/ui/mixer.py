@@ -884,7 +884,7 @@ class MixerSpinbox(MixerControl):
 
 class MixerKnobParams(MixerControlParams):
     def __init__(self, base_params: MixerControlParams = None, min_value: float = None, max_value: float = None,
-                update_on_release=True, meter_params: MeterParams = None):
+                update_on_release=None, meter_params: MeterParams = None):
         base_params = base_params if base_params else MixerControlParams()
         base_params.ctrl_type = MixerControlType.KNOB
         super().__init__(**base_params.kwargs)
@@ -925,7 +925,8 @@ class MixerKnob(MixerControl):
         meter_params.set("textcenter", self.__get_meter_text)
         meter_params.set("textright", self.__get_meter_unit_text)
         
-        if params.update_on_release:
+        update_on_release = params.update_on_release if params.update_on_release is not None else self.ui.settings.update_on_release
+        if update_on_release:
             # if update_on_release is set, we want to delay the value update until the user releases the knob,
             # otherwise it will update in real-time as the user turns the knob which can be very choppy for 
             # some parameters
@@ -1028,7 +1029,7 @@ class MixerOptions(MixerControl):
 
     
 class MixerSliderParams(MixerControlParams):
-    def __init__(self, base_params: MixerControlParams = None, update_on_release=True,
+    def __init__(self, base_params: MixerControlParams = None, update_on_release=None,
                 increase_dir_up=True, show_header_label=True, header_text: str=None, scale_params: ScaleParams = None):
         base_params = base_params if base_params else MixerControlParams(size="MixerSlider.DEFAULT_SIZE")
         base_params.ctrl_type = MixerControlType.SLIDER
@@ -1092,8 +1093,10 @@ class MixerSlider(MixerControl):
         self.__scale = TyefiScale(master=self, **scale_params.kwargs)
         self.__scale.pack(side=ttk.TOP, **(params.pack_params if params.pack_params else {}))
 
+        update_on_release = params.update_on_release if params.update_on_release is not None else self.ui.settings.update_on_release
+
         self.__bind_ids = {}
-        if params.update_on_release:
+        if update_on_release:
             # MeterEvent("<Button-1>", self.__on_meter_press, insert_before=True),
             # MeterEvent("<B1-Motion>", self.__on_meter_move, insert_before=True),
             # MeterEvent("<ButtonRelease-1>", self.__on_meter_release, insert_before=True)

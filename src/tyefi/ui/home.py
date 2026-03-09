@@ -292,10 +292,7 @@ class HomeScene(TyefiScene):
         # self.quit_button.pack(pady=5)
     
     def __get_vol_db(self, value, format_str):
-        if format_str is not None:
-            return format_str.format(self.ui.controls.volume.db)
-        else:
-            return f"{self.ui.controls.volume.db:.2f} dB"
+        return f"{self.ui.controls.volume.db:.2f} dB"
     
     def __update_adc_dials(self):
         self.__low_dial.update_volume(self.__adc2_value)

@@ -2,13 +2,15 @@ import psutil
 from gpiozero import RotaryEncoder, Button
 from tyefi.__init__ import *
 from tyefi.dsp.dsprest import *
+from tyefi.ui.__init__ import TyefiUISettings
 import threading
 
 
 class TyefiControls:
-    def __init__(self, event_mgr: TyefiEventManager, dsprest: DspRest):
+    def __init__(self, event_mgr: TyefiEventManager, dsprest: DspRest, settings: TyefiUISettings):
         self.__event_mgr = event_mgr
         self.__dsprest = dsprest
+        self.__settings = settings
         
         self.__volume = self.__get_volume(VolumeFormat.ALL)
         self.__is_muted = self.__dsprest.get_mute().value
@@ -64,6 +66,12 @@ class TyefiControls:
     def __on_volume_changed(self, delta: int):
         if self.__update_volume_async:
             predicted_index = self.volume.index + delta
+
+            if predicted_index < 0:
+                predicted_index = 0
+            elif predicted_index >= self.volume.steps.count:
+                predicted_index = self.volume.steps.count - 1
+                
             if predicted_index != self.volume.index:
                 # predictively update the UI to reflect the expected new volume level before we get the updated volume from the DSP, to make the UI feel more responsive
                 self.__volume = VolumeValues.from_index(predicted_index, self.volume.steps)
@@ -84,6 +92,10 @@ class TyefiControls:
             info(f"volume changed from {self.volume} to {new_volume}")
             
             self.__volume = new_volume
+
+            if self.__settings.remember_volume:
+                self.__settings.initial_volume = self.volume.pct
+            
             self.__event_mgr.handle_event(TyefiEventArgs(TyefiEventClient.UI, TyefiEvents.VOLUME_CHANGED, sender=self, volume=new_volume))
     
     def __get_volume(self, format: VolumeFormat = VolumeFormat.ALL, use_cached = False) -> VolumeValues | float | None:

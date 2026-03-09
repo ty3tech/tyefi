@@ -124,6 +124,7 @@ class DspReg(DspSchemaNode):
 
 
 
+
 class DspParamRef:
     def __init__(self, module_name: str, param_name: str, max_results = None):
         self.module_name = module_name
@@ -131,21 +132,24 @@ class DspParamRef:
         self.max_results = max_results
 
 
+DspValue = float | int | bool | str | None
+
+
 class DspValueNode(DspSchemaNode):
-    def __init__(self, parent: DspSchemaNode, name: str, value):
+    def __init__(self, parent: DspSchemaNode, name: str, value: DspValue):
         super().__init__(parent, name)
         self.__value = value
         self.__on_value_changed: Event = Event("on_value_changed", source=self)
     
     @property
-    def on_value_changed(self):
+    def on_value_changed(self) -> Event:
         return self.__on_value_changed
 
     @property
-    def value(self):
+    def value(self) -> DspValue:
         return self.__value
     @value.setter
-    def value(self, new_value):
+    def value(self, new_value: DspValue):
         self._verify_writeable()
         old_value = self.__value
         self.__value = new_value
@@ -340,15 +344,15 @@ class DspModuleField(DspValueNode):
         return super().parent
     
     @property
-    def index(self):
+    def index(self) -> int:
         return self.__index
     
     @property
-    def props(self):
+    def props(self) -> list[DspModuleFieldProp]:
         return self.__props
     
     @property
-    def has_props(self):
+    def has_props(self) -> bool:
         return self.props is not None and len(self.props) > 0
     
     def get_prop(self, name: str):
@@ -407,7 +411,7 @@ class DspModuleField(DspValueNode):
 #     <Data>0x00, 0x00, 0x00, 0x00, </Data>
 # </ModuleParameter>
 class DspModuleParam(DspValueNode):
-    def __init__(self, parent: "DspModuleAlgo", name: str, param_type: str, address: int, value: float | int, size: int, data: list[int]):
+    def __init__(self, parent: "DspModuleAlgo", name: str, param_type: str, address: int, size: int, data: list[int], value: float | int, addr_incr: int=None):
         super().__init__(parent, name, value)
         self.__param_type = DspParamType(param_type)
         self.__address = address
@@ -415,11 +419,11 @@ class DspModuleParam(DspValueNode):
         self.__data = data
     
     @property
-    def param_type(self):
+    def param_type(self) -> DspParamType:
         return self.__param_type
     
     @property
-    def address(self):
+    def address(self) -> int:
         return self.__address
 
     @property
@@ -427,11 +431,11 @@ class DspModuleParam(DspValueNode):
         return super().parent
 
     @property
-    def data(self):
+    def data(self) -> list[int]:
         return self.__data
     
     @property
-    def size(self):
+    def size(self) -> int:
         return self.__size
 
     def set_value(self, value: float | int | bool):
@@ -1580,8 +1584,11 @@ class DspModuleAlgo(DspSchemaNode):
     def _apply_param(self, param: DspModuleParam):
         if not hasattr(self, param.name):
             if param.value is None:
-                warn(f"Parameter {param.name} in module {self.parent.name} has no value. Defaulting to 0.")
-                setattr(self, param.name, 0)
+                if param.param_type == DspParamType.FIXED_POINT:
+                    warn(f"Parameter {param.name} in module {self.parent.name} has no value but is of type FixedPoint. Defaulting to 0.")
+                    setattr(self, param.name, 0)
+                elif param.param_type == DspParamType.HEX_ARRAY:
+                    setattr(self, param.name, param.data)
             else:
                 setattr(self, param.name, param.value)
             
@@ -1598,7 +1605,7 @@ class DspModuleAlgo(DspSchemaNode):
                 if existing != param:
                     error(ValueError(f"Parameter {param.name} in module {self.parent.name} has different type or address than existing parameter. Existing: {existing}, New: {param}."))
                 else:
-                    warn(f"Parameter {param.name} in module {self.parent.name} already exists with the same type and address. Ignoring new param.")
+                    warn(f"Parameter {param.name} in module {self.parent.name} already exists with equal values. Ignoring new param.")
                 return False
         
         self.params.append(param)
@@ -2362,24 +2369,13 @@ class DspSchema(DspSchemaNode):
                         value = None
                         if param.find("Value") is not None:
                             value = float(param.find("Value").text)
+                        addr_incr = None
+                        if param.find("AddrIncr") is not None:
+                            addr_incr = int(param.find("AddrIncr").text)
                         size = int(param.find("Size").text)
                         data = [int(x, 16) for x in param.find("Data").text.split(",") if x.strip()]
                         
-                        # if name in ch_params:
-                        #     existing = ch_params[name]
-                        #     if existing.address == address:
-                        #         if existing.value == value:
-                        #             warn(f"Parameter {name} in module {cell_name} already exists with the same address and value. Ignoring new param.")
-                        #             continue
-                        #         else:
-                        #             error(ValueError(f"Parameter {name} in module {cell_name} has different value than existing parameter. Existing: {existing.value}, New: {value}."))
-                        #             continue
-                        #     else:
-                        #         error(ValueError(f"Parameter {name} in module {cell_name} has different address than existing parameter. Existing: {existing.address}, New: {address}."))
-                        #         continue
-                        
-                        
-                        params.append(DspModuleParam(algo, name, param_type, address, value, size, data))
+                        params.append(DspModuleParam(algo, name, param_type, address, size, data, value=value, addr_incr=addr_incr))
 
                     algo.add_params(params)
                     
@@ -2484,7 +2480,15 @@ class DspSchema(DspSchemaNode):
             
         return results
 
-    def find_module_param(self, mod_name: str, param_name: str) -> DspModuleParam:
+    def find_module_param(self, mod_name: str, param_name: str = None) -> DspModuleParam:
+        if param_name is None:
+            if mod_name.find(".") > 0:
+                tokens = mod_name.split(".")
+                mod_name = tokens[0]
+                param_name = tokens[1]
+            else:
+                raise ValueError("find_module_param: param_name must be provided, or included in mod_name.param_name")
+        
         return first(self.find_module_params(mod_name, param_name, max_results=1))
     
     def search_modules(self, cell_name: str = None, algo_name: str = None, detailed_name: str = None, description: str = None) -> list[DspModule]:

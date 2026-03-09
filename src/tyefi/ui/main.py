@@ -193,6 +193,9 @@ class TyefiScene(TyefiWidget):
             return False
         elif checks == 2:
             return True
+        elif checks == 1 and self.ui.current_scene == self.parent_scene:
+            # valid state if parent container page (tabs, etc.) is active but this is not the selected tab, etc. in that container
+            return False
         else:
             self.log.warn(f"Scene {self.name} is_active check inconsistent: ui.current_scene={self.ui.current_scene.name if self.ui.current_scene else 'None'}, state={self.__state.name}")
             return False
@@ -806,11 +809,11 @@ class TyefiUI(TyefiEngine):
         self.__current_ping = None
         self.__frame = 0
         
-        if self.settings.remember_volume:
+        if self.settings.initial_volume > 0:
             self.log.info(f"setting initial volume to {self.settings.initial_volume}%")
             self.dsprest.set_volume(VolumeValue(VolumeFormat.PCT, self.settings.initial_volume))
         
-        self.__controls = TyefiControls(self.__event_mgr, self.__dsprest)
+        self.__controls = TyefiControls(self.__event_mgr, self.__dsprest, self.settings)
         
         # try:
         #     self.__last_volume = VolumeValues.from_pct(self.settings.initial_volume)
@@ -831,18 +834,22 @@ class TyefiUI(TyefiEngine):
         # except Exception as ex:
         #     self.log.error(f"Failed to get initial mute state: {ex}", ex)
         #     self.__last_muted = False
+        
             
         if os.environ.get('DISPLAY','') == '':
             self.log.warn('no display found. Using :0.0')
             os.environ.__setitem__('DISPLAY', ':0.0')
+        screen_name = os.environ.get('DISPLAY')
+        screen_name = ENV.get_str("DISPLAY", screen_name)
 
         self.__current_scene = None
         self.__scenes: dict[str, TyefiScene] = {}
 
         try:
-            self.__root = ttk.Window(themename=self.settings.color_theme, screenName=":0.0")
+            self.log.info(f"Attempting to initialize tk using DISPLAY: {screen_name}")
+            self.__root = ttk.Window(themename=self.settings.color_theme, screenName=screen_name)
         except Exception as ex:
-            self.log.error(f"Failed to initialize ttk.Window with '{self.settings.color_theme}' theme: {ex}. Falling back to default theme.")
+            self.log.error(f"Failed to initialize ttk.Window using DISPLAY: {screen_name} with '{self.settings.color_theme}' theme: {ex}. Falling back to default theme and DISPLAY: :0.0.", ex)
             self.__root = ttk.Window(themename="darkly", screenName=":0.0")
             self.settings.color_theme = "darkly"
         

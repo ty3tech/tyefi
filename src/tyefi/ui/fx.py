@@ -13,7 +13,8 @@ class FxScene(TyefiScene):
     def create_widgets(self):
         self.__mixer = Mixer(self)
         
-        superbass = self.dspschema.find_algo("super_bass")
+        superbass_spk = self.dspschema.find_algo("super_bass_spk")
+        superbass_spdif = self.dspschema.find_algo("super_bass_spdif")
         spdif1_subharm = self.dspschema.find_algo("spdif1_subharm")
         spdif2_subharm = self.dspschema.find_algo("spdif2_subharm")
         spk12_stereo = self.dspschema.find_algo("spk12_stereo")
@@ -24,13 +25,13 @@ class FxScene(TyefiScene):
         padx = 40
         
         self.__mixer.create_channel(
-            MixerChannelParams("SUPER BASS", header_bg="#2f5024", body_bg="#406c31"), [
+            MixerChannelParams("SUPER BASS SPK", header_bg="#2f5024", body_bg="#406c31"), [
                 MixerKnobParams(
                     min_value=1.0,
                     max_value=10.0,
                     base_params = MixerControlParams(
                         name="Decay",
-                        dsp_param=superbass.decay,
+                        dsp_param=superbass_spk.decay,
                         pack_params={"padx": padx, "pady": 10}
                 )),
                 MixerKnobParams(
@@ -38,7 +39,7 @@ class FxScene(TyefiScene):
                     max_value=4.0,
                     base_params = MixerControlParams(
                         name="PostGain",
-                        dsp_param=superbass.post_gain,
+                        dsp_param=superbass_spk.post_gain,
                         curve=MixerCurve.AMP,
                         pack_params={"padx": padx, "pady": 10}
                 )),
@@ -47,7 +48,36 @@ class FxScene(TyefiScene):
                     inactive_text="ENABLED",
                     base_params = MixerControlParams(
                         name="Bypass",
-                        dsp_param=superbass.bypass,
+                        dsp_param=superbass_spk.bypass,
+                        pack_params={"pady": 10}
+                )),
+            ], suppress_refresh=True)
+
+        self.__mixer.create_channel(
+            MixerChannelParams("SUPER BASS SPDIF", header_bg="#2f5024", body_bg="#406c31"), [
+                MixerKnobParams(
+                    min_value=1.0,
+                    max_value=10.0,
+                    base_params = MixerControlParams(
+                        name="Decay",
+                        dsp_param=superbass_spdif.decay,
+                        pack_params={"padx": padx, "pady": 10}
+                )),
+                MixerKnobParams(
+                    min_value=0.0,
+                    max_value=4.0,
+                    base_params = MixerControlParams(
+                        name="PostGain",
+                        dsp_param=superbass_spdif.post_gain,
+                        curve=MixerCurve.AMP,
+                        pack_params={"padx": padx, "pady": 10}
+                )),
+                MixerToggleParams(
+                    active_text="BYPASSED",
+                    inactive_text="ENABLED",
+                    base_params = MixerControlParams(
+                        name="Bypass",
+                        dsp_param=superbass_spdif.bypass,
                         pack_params={"pady": 10}
                 )),
             ], suppress_refresh=True)
