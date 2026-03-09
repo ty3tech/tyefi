@@ -1,6 +1,6 @@
 Cell Name         = spdif_eq.spdif1_eq_inv
 Parameter Name    = EQS300Invert2invert
-Parameter Address = 3899
+Parameter Address = 3826
 Parameter Value   = 0
 Parameter Data :
 0x00, 0x00, 0x00, 0x00, 
@@ -9,7 +9,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq_inv
 Parameter Name    = EQS300Invert4invert
-Parameter Address = 3898
+Parameter Address = 3825
 Parameter Value   = 0
 Parameter Data :
 0x00, 0x00, 0x00, 0x00, 
@@ -18,7 +18,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B2_1
-Parameter Address = 449
+Parameter Address = 409
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -27,7 +27,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B1_1
-Parameter Address = 450
+Parameter Address = 410
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -36,7 +36,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B0_1
-Parameter Address = 451
+Parameter Address = 411
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -45,7 +45,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A2_1
-Parameter Address = 452
+Parameter Address = 412
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -54,7 +54,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A1_1
-Parameter Address = 453
+Parameter Address = 413
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -63,7 +63,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B2_2
-Parameter Address = 454
+Parameter Address = 414
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -72,7 +72,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B1_2
-Parameter Address = 455
+Parameter Address = 415
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -81,7 +81,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B0_2
-Parameter Address = 456
+Parameter Address = 416
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -90,7 +90,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A2_2
-Parameter Address = 457
+Parameter Address = 417
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -99,7 +99,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A1_2
-Parameter Address = 458
+Parameter Address = 418
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -108,7 +108,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B2_3
-Parameter Address = 459
+Parameter Address = 419
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -117,7 +117,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B1_3
-Parameter Address = 460
+Parameter Address = 420
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -126,7 +126,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B0_3
-Parameter Address = 461
+Parameter Address = 421
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -135,7 +135,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A2_3
-Parameter Address = 462
+Parameter Address = 422
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -144,7 +144,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A1_3
-Parameter Address = 463
+Parameter Address = 423
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -153,7 +153,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B2_4
-Parameter Address = 464
+Parameter Address = 424
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -162,7 +162,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B1_4
-Parameter Address = 465
+Parameter Address = 425
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -171,7 +171,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B0_4
-Parameter Address = 466
+Parameter Address = 426
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -180,7 +180,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A2_4
-Parameter Address = 467
+Parameter Address = 427
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -189,7 +189,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A1_4
-Parameter Address = 468
+Parameter Address = 428
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -198,7 +198,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B2_5
-Parameter Address = 469
+Parameter Address = 429
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -207,7 +207,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B1_5
-Parameter Address = 470
+Parameter Address = 430
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -216,7 +216,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B0_5
-Parameter Address = 471
+Parameter Address = 431
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -225,7 +225,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A2_5
-Parameter Address = 472
+Parameter Address = 432
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -234,7 +234,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A1_5
-Parameter Address = 473
+Parameter Address = 433
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -243,7 +243,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B2_6
-Parameter Address = 474
+Parameter Address = 434
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -252,7 +252,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B1_6
-Parameter Address = 475
+Parameter Address = 435
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -261,7 +261,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B0_6
-Parameter Address = 476
+Parameter Address = 436
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -270,7 +270,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A2_6
-Parameter Address = 477
+Parameter Address = 437
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -279,7 +279,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A1_6
-Parameter Address = 478
+Parameter Address = 438
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -288,7 +288,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B2_7
-Parameter Address = 479
+Parameter Address = 439
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -297,7 +297,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B1_7
-Parameter Address = 480
+Parameter Address = 440
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -306,7 +306,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B0_7
-Parameter Address = 481
+Parameter Address = 441
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -315,7 +315,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A2_7
-Parameter Address = 482
+Parameter Address = 442
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -324,7 +324,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A1_7
-Parameter Address = 483
+Parameter Address = 443
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -333,7 +333,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B2_8
-Parameter Address = 484
+Parameter Address = 444
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -342,7 +342,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B1_8
-Parameter Address = 485
+Parameter Address = 445
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -351,7 +351,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B0_8
-Parameter Address = 486
+Parameter Address = 446
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -360,7 +360,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A2_8
-Parameter Address = 487
+Parameter Address = 447
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -369,7 +369,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A1_8
-Parameter Address = 488
+Parameter Address = 448
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -378,7 +378,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B2_9
-Parameter Address = 489
+Parameter Address = 449
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -387,7 +387,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B1_9
-Parameter Address = 490
+Parameter Address = 450
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -396,7 +396,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B0_9
-Parameter Address = 491
+Parameter Address = 451
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -405,7 +405,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A2_9
-Parameter Address = 492
+Parameter Address = 452
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -414,7 +414,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A1_9
-Parameter Address = 493
+Parameter Address = 453
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -423,7 +423,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B2_10
-Parameter Address = 494
+Parameter Address = 454
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -432,7 +432,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B1_10
-Parameter Address = 495
+Parameter Address = 455
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -441,7 +441,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B0_10
-Parameter Address = 496
+Parameter Address = 456
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -450,7 +450,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A2_10
-Parameter Address = 497
+Parameter Address = 457
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -459,7 +459,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A1_10
-Parameter Address = 498
+Parameter Address = 458
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -468,7 +468,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B2_11
-Parameter Address = 499
+Parameter Address = 459
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -477,7 +477,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B1_11
-Parameter Address = 500
+Parameter Address = 460
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -486,7 +486,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B0_11
-Parameter Address = 501
+Parameter Address = 461
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -495,7 +495,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A2_11
-Parameter Address = 502
+Parameter Address = 462
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -504,7 +504,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A1_11
-Parameter Address = 503
+Parameter Address = 463
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -513,7 +513,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B2_12
-Parameter Address = 504
+Parameter Address = 464
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -522,7 +522,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B1_12
-Parameter Address = 505
+Parameter Address = 465
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -531,7 +531,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B0_12
-Parameter Address = 506
+Parameter Address = 466
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -540,7 +540,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A2_12
-Parameter Address = 507
+Parameter Address = 467
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -549,7 +549,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A1_12
-Parameter Address = 508
+Parameter Address = 468
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -558,7 +558,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B2_13
-Parameter Address = 509
+Parameter Address = 469
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -567,7 +567,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B1_13
-Parameter Address = 510
+Parameter Address = 470
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -576,7 +576,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B0_13
-Parameter Address = 511
+Parameter Address = 471
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -585,7 +585,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A2_13
-Parameter Address = 512
+Parameter Address = 472
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -594,7 +594,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A1_13
-Parameter Address = 513
+Parameter Address = 473
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -603,7 +603,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B2_14
-Parameter Address = 514
+Parameter Address = 474
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -612,7 +612,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B1_14
-Parameter Address = 515
+Parameter Address = 475
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -621,7 +621,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B0_14
-Parameter Address = 516
+Parameter Address = 476
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -630,7 +630,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A2_14
-Parameter Address = 517
+Parameter Address = 477
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -639,7 +639,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A1_14
-Parameter Address = 518
+Parameter Address = 478
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -648,7 +648,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B2_15
-Parameter Address = 519
+Parameter Address = 479
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -657,7 +657,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B1_15
-Parameter Address = 520
+Parameter Address = 480
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -666,7 +666,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B0_15
-Parameter Address = 521
+Parameter Address = 481
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -675,7 +675,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A2_15
-Parameter Address = 522
+Parameter Address = 482
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -684,7 +684,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A1_15
-Parameter Address = 523
+Parameter Address = 483
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -693,7 +693,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B2_16
-Parameter Address = 524
+Parameter Address = 484
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -702,7 +702,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B1_16
-Parameter Address = 525
+Parameter Address = 485
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -711,7 +711,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4B0_16
-Parameter Address = 526
+Parameter Address = 486
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -720,7 +720,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A2_16
-Parameter Address = 527
+Parameter Address = 487
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -729,7 +729,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif2_eq
 Parameter Name    = EQS300MultiS4A1_16
-Parameter Address = 528
+Parameter Address = 488
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -738,7 +738,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B2_1
-Parameter Address = 369
+Parameter Address = 329
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -747,7 +747,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B1_1
-Parameter Address = 370
+Parameter Address = 330
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -756,7 +756,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B0_1
-Parameter Address = 371
+Parameter Address = 331
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -765,7 +765,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A2_1
-Parameter Address = 372
+Parameter Address = 332
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -774,7 +774,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A1_1
-Parameter Address = 373
+Parameter Address = 333
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -783,7 +783,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B2_2
-Parameter Address = 374
+Parameter Address = 334
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -792,7 +792,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B1_2
-Parameter Address = 375
+Parameter Address = 335
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -801,7 +801,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B0_2
-Parameter Address = 376
+Parameter Address = 336
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -810,7 +810,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A2_2
-Parameter Address = 377
+Parameter Address = 337
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -819,7 +819,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A1_2
-Parameter Address = 378
+Parameter Address = 338
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -828,7 +828,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B2_3
-Parameter Address = 379
+Parameter Address = 339
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -837,7 +837,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B1_3
-Parameter Address = 380
+Parameter Address = 340
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -846,7 +846,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B0_3
-Parameter Address = 381
+Parameter Address = 341
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -855,7 +855,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A2_3
-Parameter Address = 382
+Parameter Address = 342
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -864,7 +864,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A1_3
-Parameter Address = 383
+Parameter Address = 343
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -873,7 +873,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B2_4
-Parameter Address = 384
+Parameter Address = 344
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -882,7 +882,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B1_4
-Parameter Address = 385
+Parameter Address = 345
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -891,7 +891,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B0_4
-Parameter Address = 386
+Parameter Address = 346
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -900,7 +900,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A2_4
-Parameter Address = 387
+Parameter Address = 347
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -909,7 +909,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A1_4
-Parameter Address = 388
+Parameter Address = 348
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -918,7 +918,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B2_5
-Parameter Address = 389
+Parameter Address = 349
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -927,7 +927,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B1_5
-Parameter Address = 390
+Parameter Address = 350
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -936,7 +936,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B0_5
-Parameter Address = 391
+Parameter Address = 351
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -945,7 +945,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A2_5
-Parameter Address = 392
+Parameter Address = 352
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -954,7 +954,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A1_5
-Parameter Address = 393
+Parameter Address = 353
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -963,7 +963,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B2_6
-Parameter Address = 394
+Parameter Address = 354
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -972,7 +972,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B1_6
-Parameter Address = 395
+Parameter Address = 355
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -981,7 +981,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B0_6
-Parameter Address = 396
+Parameter Address = 356
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -990,7 +990,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A2_6
-Parameter Address = 397
+Parameter Address = 357
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -999,7 +999,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A1_6
-Parameter Address = 398
+Parameter Address = 358
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1008,7 +1008,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B2_7
-Parameter Address = 399
+Parameter Address = 359
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1017,7 +1017,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B1_7
-Parameter Address = 400
+Parameter Address = 360
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1026,7 +1026,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B0_7
-Parameter Address = 401
+Parameter Address = 361
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1035,7 +1035,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A2_7
-Parameter Address = 402
+Parameter Address = 362
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1044,7 +1044,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A1_7
-Parameter Address = 403
+Parameter Address = 363
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1053,7 +1053,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B2_8
-Parameter Address = 404
+Parameter Address = 364
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1062,7 +1062,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B1_8
-Parameter Address = 405
+Parameter Address = 365
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1071,7 +1071,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B0_8
-Parameter Address = 406
+Parameter Address = 366
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1080,7 +1080,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A2_8
-Parameter Address = 407
+Parameter Address = 367
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1089,7 +1089,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A1_8
-Parameter Address = 408
+Parameter Address = 368
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1098,7 +1098,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B2_9
-Parameter Address = 409
+Parameter Address = 369
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1107,7 +1107,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B1_9
-Parameter Address = 410
+Parameter Address = 370
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1116,7 +1116,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B0_9
-Parameter Address = 411
+Parameter Address = 371
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1125,7 +1125,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A2_9
-Parameter Address = 412
+Parameter Address = 372
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1134,7 +1134,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A1_9
-Parameter Address = 413
+Parameter Address = 373
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1143,7 +1143,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B2_10
-Parameter Address = 414
+Parameter Address = 374
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1152,7 +1152,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B1_10
-Parameter Address = 415
+Parameter Address = 375
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1161,7 +1161,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B0_10
-Parameter Address = 416
+Parameter Address = 376
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1170,7 +1170,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A2_10
-Parameter Address = 417
+Parameter Address = 377
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1179,7 +1179,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A1_10
-Parameter Address = 418
+Parameter Address = 378
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1188,7 +1188,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B2_11
-Parameter Address = 419
+Parameter Address = 379
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1197,7 +1197,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B1_11
-Parameter Address = 420
+Parameter Address = 380
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1206,7 +1206,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B0_11
-Parameter Address = 421
+Parameter Address = 381
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1215,7 +1215,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A2_11
-Parameter Address = 422
+Parameter Address = 382
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1224,7 +1224,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A1_11
-Parameter Address = 423
+Parameter Address = 383
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1233,7 +1233,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B2_12
-Parameter Address = 424
+Parameter Address = 384
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1242,7 +1242,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B1_12
-Parameter Address = 425
+Parameter Address = 385
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1251,7 +1251,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B0_12
-Parameter Address = 426
+Parameter Address = 386
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1260,7 +1260,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A2_12
-Parameter Address = 427
+Parameter Address = 387
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1269,7 +1269,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A1_12
-Parameter Address = 428
+Parameter Address = 388
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1278,7 +1278,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B2_13
-Parameter Address = 429
+Parameter Address = 389
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1287,7 +1287,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B1_13
-Parameter Address = 430
+Parameter Address = 390
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1296,7 +1296,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B0_13
-Parameter Address = 431
+Parameter Address = 391
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1305,7 +1305,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A2_13
-Parameter Address = 432
+Parameter Address = 392
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1314,7 +1314,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A1_13
-Parameter Address = 433
+Parameter Address = 393
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1323,7 +1323,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B2_14
-Parameter Address = 434
+Parameter Address = 394
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1332,7 +1332,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B1_14
-Parameter Address = 435
+Parameter Address = 395
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1341,7 +1341,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B0_14
-Parameter Address = 436
+Parameter Address = 396
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1350,7 +1350,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A2_14
-Parameter Address = 437
+Parameter Address = 397
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1359,7 +1359,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A1_14
-Parameter Address = 438
+Parameter Address = 398
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1368,7 +1368,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B2_15
-Parameter Address = 439
+Parameter Address = 399
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1377,7 +1377,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B1_15
-Parameter Address = 440
+Parameter Address = 400
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1386,7 +1386,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B0_15
-Parameter Address = 441
+Parameter Address = 401
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1395,7 +1395,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A2_15
-Parameter Address = 442
+Parameter Address = 402
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1404,7 +1404,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A1_15
-Parameter Address = 443
+Parameter Address = 403
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1413,7 +1413,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B2_16
-Parameter Address = 444
+Parameter Address = 404
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1422,7 +1422,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B1_16
-Parameter Address = 445
+Parameter Address = 405
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1431,7 +1431,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2B0_16
-Parameter Address = 446
+Parameter Address = 406
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1440,7 +1440,7 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A2_16
-Parameter Address = 447
+Parameter Address = 407
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -1449,16 +1449,34 @@ Parameter Data :
 
 Cell Name         = spdif_eq.spdif1_eq
 Parameter Name    = EQS300MultiS2A1_16
-Parameter Address = 448
+Parameter Address = 408
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
 
 
 
+Cell Name         = spdif_eq.spdif1_eq_active
+Parameter Name    = monomuxSigma300ns10index
+Parameter Address = 3831
+Parameter Value   = 1
+Parameter Data :
+0x00, 0x00, 0x00, 0x01, 
+
+
+
+Cell Name         = spdif_eq.spdif2_eq_active
+Parameter Name    = monomuxSigma300ns11index
+Parameter Address = 3832
+Parameter Value   = 1
+Parameter Data :
+0x00, 0x00, 0x00, 0x01, 
+
+
+
 Cell Name         = spdif_channel.spdif1_channel
 Parameter Name    = monomuxSigma300ns5index
-Parameter Address = 3892
+Parameter Address = 3819
 Parameter Value   = 2
 Parameter Data :
 0x00, 0x00, 0x00, 0x02, 
@@ -1467,7 +1485,7 @@ Parameter Data :
 
 Cell Name         = spdif_channel.Mg1_2
 Parameter Name    = SingleCtrlMixerS3002gain
-Parameter Address = 3888
+Parameter Address = 3815
 Parameter Data :
 0x00, 0x80, 0x00, 0x00, 
 0x00, 0x80, 0x00, 0x00, 
@@ -1476,7 +1494,7 @@ Parameter Data :
 
 Cell Name         = spdif_channel.spdif2_channel
 Parameter Name    = monomuxSigma300ns6index
-Parameter Address = 3893
+Parameter Address = 3820
 Parameter Value   = 2
 Parameter Data :
 0x00, 0x00, 0x00, 0x02, 
@@ -1485,7 +1503,7 @@ Parameter Data :
 
 Cell Name         = master_balance.Balance
 Parameter Name    = DCInpAlg145X5value
-Parameter Address = 3868
+Parameter Address = 3792
 Parameter Value   = 1
 Parameter Data :
 0x01, 0x00, 0x00, 0x00, 
@@ -1494,7 +1512,7 @@ Parameter Data :
 
 Cell Name         = master_balance.DC1
 Parameter Name    = DCInpAlg145X6value
-Parameter Address = 3869
+Parameter Address = 3793
 Parameter Value   = 1
 Parameter Data :
 0x01, 0x00, 0x00, 0x00, 
@@ -1503,7 +1521,7 @@ Parameter Data :
 
 Cell Name         = master_balance.DC2
 Parameter Name    = DCInpAlg145X7value
-Parameter Address = 3870
+Parameter Address = 3794
 Parameter Value   = 2
 Parameter Data :
 0x02, 0x00, 0x00, 0x00, 
@@ -1512,7 +1530,7 @@ Parameter Data :
 
 Cell Name         = hardware_mute.Mute
 Parameter Name    = SwitchAlg321ison
-Parameter Address = 3871
+Parameter Address = 3795
 Parameter Value   = 0
 Parameter Data :
 0x00, 0x00, 0x00, 0x00, 
@@ -1530,7 +1548,7 @@ Parameter Data :
 
 Cell Name         = hardware_mute.MuteInvert
 Parameter Name    = monomuxSigma300ns7index
-Parameter Address = 3886
+Parameter Address = 3812
 Parameter Value   = 0
 Parameter Data :
 0x00, 0x00, 0x00, 0x00, 
@@ -1548,7 +1566,7 @@ Parameter Data :
 
 Cell Name         = hardware_mute.SPDIF-TX-Enable
 Parameter Name    = SwitchAlg324ison
-Parameter Address = 3872
+Parameter Address = 3796
 Parameter Value   = 1
 Parameter Data :
 0x00, 0x00, 0x00, 0x01, 
@@ -1557,7 +1575,7 @@ Parameter Data :
 
 Cell Name         = hardware_mute.SPDIF-TX-On
 Parameter Name    = RegisterWriteAlg1address0
-Parameter Address = 3887
+Parameter Address = 3814
 Parameter Value   = 63120
 Parameter Data :
 0x00, 0x00, 0xF6, 0x90, 
@@ -1566,7 +1584,7 @@ Parameter Data :
 
 Cell Name         = hardware_mute.SPDIF-TX-OffAtMute
 Parameter Name    = SwitchAlg325ison
-Parameter Address = 3873
+Parameter Address = 3797
 Parameter Value   = 1
 Parameter Data :
 0x00, 0x00, 0x00, 0x01, 
@@ -1575,7 +1593,7 @@ Parameter Data :
 
 Cell Name         = hardware_mute.DC3
 Parameter Name    = DCInpAlg145X2value
-Parameter Address = 3874
+Parameter Address = 3798
 Parameter Value   = 0
 Parameter Data :
 0x00, 0x00, 0x00, 0x00, 
@@ -1584,7 +1602,7 @@ Parameter Data :
 
 Cell Name         = input_detect.ASRC Lock
 Parameter Name    = RegisterReadAlg2address0
-Parameter Address = 3875
+Parameter Address = 3799
 Parameter Value   = 62848
 Parameter Data :
 0x00, 0x00, 0xF5, 0x80, 
@@ -1593,7 +1611,7 @@ Parameter Data :
 
 Cell Name         = input_detect.Pi ASRC Compare
 Parameter Name    = DCInpAlg145X1value
-Parameter Address = 3876
+Parameter Address = 3800
 Parameter Value   = 7.62939453125E-06
 Parameter Data :
 0x00, 0x00, 0x00, 0x80, 
@@ -1656,7 +1674,7 @@ Parameter Data :
 
 Cell Name         = input_detect.Pi priority
 Parameter Name    = DCInpAlg145X4value
-Parameter Address = 3877
+Parameter Address = 3801
 Parameter Value   = 2
 Parameter Data :
 0x02, 0x00, 0x00, 0x00, 
@@ -1825,7 +1843,7 @@ Parameter Data :
 
 Cell Name         = beeps_chimes.ChimeOn
 Parameter Name    = SwitchAlg145X1ison
-Parameter Address = 3878
+Parameter Address = 3802
 Parameter Value   = 1
 Parameter Data :
 0x01, 0x00, 0x00, 0x00, 
@@ -1855,726 +1873,6 @@ Parameter Name    = SinePhaseGainAlgS3001gain_0
 Parameter Address = 28
 Parameter Data :
 0x00, 0x00, 0x00, 0x00, 
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B2_1
-Parameter Address = 193
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B1_1
-Parameter Address = 194
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B0_1
-Parameter Address = 195
-Parameter Value   = 1
-Parameter Data :
-0x01 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A2_1
-Parameter Address = 196
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A1_1
-Parameter Address = 197
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B2_2
-Parameter Address = 24625
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B1_2
-Parameter Address = 24626
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B0_2
-Parameter Address = 24627
-Parameter Value   = 1
-Parameter Data :
-0x01 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A2_2
-Parameter Address = 24628
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A1_2
-Parameter Address = 24629
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B2_3
-Parameter Address = 198
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B1_3
-Parameter Address = 199
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B0_3
-Parameter Address = 200
-Parameter Value   = 1
-Parameter Data :
-0x01 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A2_3
-Parameter Address = 201
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A1_3
-Parameter Address = 202
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B2_4
-Parameter Address = 24630
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B1_4
-Parameter Address = 24631
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B0_4
-Parameter Address = 24632
-Parameter Value   = 1
-Parameter Data :
-0x01 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A2_4
-Parameter Address = 24633
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A1_4
-Parameter Address = 24634
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B2_5
-Parameter Address = 203
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B1_5
-Parameter Address = 204
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B0_5
-Parameter Address = 205
-Parameter Value   = 1
-Parameter Data :
-0x01 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A2_5
-Parameter Address = 206
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A1_5
-Parameter Address = 207
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B2_6
-Parameter Address = 24635
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B1_6
-Parameter Address = 24636
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B0_6
-Parameter Address = 24637
-Parameter Value   = 1
-Parameter Data :
-0x01 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A2_6
-Parameter Address = 24638
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A1_6
-Parameter Address = 24639
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B2_7
-Parameter Address = 208
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B1_7
-Parameter Address = 209
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B0_7
-Parameter Address = 210
-Parameter Value   = 1
-Parameter Data :
-0x01 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A2_7
-Parameter Address = 211
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A1_7
-Parameter Address = 212
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B2_8
-Parameter Address = 24640
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B1_8
-Parameter Address = 24641
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B0_8
-Parameter Address = 24642
-Parameter Value   = 1
-Parameter Data :
-0x01 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A2_8
-Parameter Address = 24643
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A1_8
-Parameter Address = 24644
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B2_9
-Parameter Address = 213
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B1_9
-Parameter Address = 214
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B0_9
-Parameter Address = 215
-Parameter Value   = 1
-Parameter Data :
-0x01 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A2_9
-Parameter Address = 216
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A1_9
-Parameter Address = 217
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B2_10
-Parameter Address = 24645
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B1_10
-Parameter Address = 24646
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B0_10
-Parameter Address = 24647
-Parameter Value   = 1
-Parameter Data :
-0x01 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A2_10
-Parameter Address = 24648
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A1_10
-Parameter Address = 24649
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B2_11
-Parameter Address = 218
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B1_11
-Parameter Address = 219
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B0_11
-Parameter Address = 220
-Parameter Value   = 1
-Parameter Data :
-0x01 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A2_11
-Parameter Address = 221
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A1_11
-Parameter Address = 222
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B2_12
-Parameter Address = 24650
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B1_12
-Parameter Address = 24651
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B0_12
-Parameter Address = 24652
-Parameter Value   = 1
-Parameter Data :
-0x01 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A2_12
-Parameter Address = 24653
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A1_12
-Parameter Address = 24654
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B2_13
-Parameter Address = 223
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B1_13
-Parameter Address = 224
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B0_13
-Parameter Address = 225
-Parameter Value   = 1
-Parameter Data :
-0x01 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A2_13
-Parameter Address = 226
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A1_13
-Parameter Address = 227
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B2_14
-Parameter Address = 24655
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B1_14
-Parameter Address = 24656
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B0_14
-Parameter Address = 24657
-Parameter Value   = 1
-Parameter Data :
-0x01 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A2_14
-Parameter Address = 24658
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A1_14
-Parameter Address = 24659
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B2_15
-Parameter Address = 228
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B1_15
-Parameter Address = 229
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B0_15
-Parameter Address = 230
-Parameter Value   = 1
-Parameter Data :
-0x01 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A2_15
-Parameter Address = 231
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A1_15
-Parameter Address = 232
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B2_16
-Parameter Address = 24660
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B1_16
-Parameter Address = 24661
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6B0_16
-Parameter Address = 24662
-Parameter Value   = 1
-Parameter Data :
-0x01 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A2_16
-Parameter Address = 24663
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
-
-
-
-Cell Name         = room_compensation.room_comp_eq
-Parameter Name    = EQS300MultiS6A1_16
-Parameter Address = 24664
-Parameter Value   = 0
-Parameter Data :
-0x00 ,	0x00 ,	0x00 ,	0x00 ,	
 
 
 
@@ -3298,18 +2596,45 @@ Parameter Data :
 
 
 
+Cell Name         = master_eq.master_eq_inv1
+Parameter Name    = EQS300Invert9invert
+Parameter Address = 3811
+Parameter Value   = 0
+Parameter Data :
+0x00, 0x00, 0x00, 0x00, 
+
+
+
+Cell Name         = master_eq.master_eq_inv2
+Parameter Name    = EQS300Invert10invert
+Parameter Address = 3810
+Parameter Value   = 0
+Parameter Data :
+0x00, 0x00, 0x00, 0x00, 
+
+
+
+Cell Name         = master_eq.master_eq_active
+Parameter Name    = stereomuxSigma300ns4index
+Parameter Address = 3813
+Parameter Value   = 2
+Parameter Data :
+0x00, 0x00, 0x00, 0x02, 
+
+
+
 Cell Name         = speaker_channel.speaker4_channel
 Parameter Name    = monomuxSigma300ns1index
-Parameter Address = 3894
-Parameter Value   = 3
+Parameter Address = 3821
+Parameter Value   = 0
 Parameter Data :
-0x00, 0x00, 0x00, 0x03, 
+0x00, 0x00, 0x00, 0x00, 
 
 
 
 Cell Name         = speaker_channel.Mg1
 Parameter Name    = SingleCtrlMixerS3001gain
-Parameter Address = 3890
+Parameter Address = 3817
 Parameter Data :
 0x00, 0x80, 0x00, 0x00, 
 0x00, 0x80, 0x00, 0x00, 
@@ -3318,16 +2643,16 @@ Parameter Data :
 
 Cell Name         = speaker_channel.speaker3_channel
 Parameter Name    = monomuxSigma300ns2index
-Parameter Address = 3897
-Parameter Value   = 3
+Parameter Address = 3824
+Parameter Value   = 1
 Parameter Data :
-0x00, 0x00, 0x00, 0x03, 
+0x00, 0x00, 0x00, 0x01, 
 
 
 
 Cell Name         = speaker_channel.speaker2_channel
 Parameter Name    = monomuxSigma300ns3index
-Parameter Address = 3896
+Parameter Address = 3823
 Parameter Value   = 0
 Parameter Data :
 0x00, 0x00, 0x00, 0x00, 
@@ -3336,7 +2661,7 @@ Parameter Data :
 
 Cell Name         = speaker_channel.speaker1_channel
 Parameter Name    = monomuxSigma300ns4index
-Parameter Address = 3895
+Parameter Address = 3822
 Parameter Value   = 1
 Parameter Data :
 0x00, 0x00, 0x00, 0x01, 
@@ -3345,7 +2670,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker4_eq_inv
 Parameter Name    = EQS300Invert1invert
-Parameter Address = 3900
+Parameter Address = 3830
 Parameter Value   = 0
 Parameter Data :
 0x00, 0x00, 0x00, 0x00, 
@@ -3354,7 +2679,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker3_eq_inv
 Parameter Name    = EQS300Invert3invert
-Parameter Address = 3901
+Parameter Address = 3829
 Parameter Value   = 0
 Parameter Data :
 0x00, 0x00, 0x00, 0x00, 
@@ -3363,7 +2688,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker2_eq_inv
 Parameter Name    = EQS300Invert5invert
-Parameter Address = 3902
+Parameter Address = 3828
 Parameter Value   = 0
 Parameter Data :
 0x00, 0x00, 0x00, 0x00, 
@@ -3372,7 +2697,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker1_eq_inv
 Parameter Name    = EQS300Invert7invert
-Parameter Address = 3903
+Parameter Address = 3827
 Parameter Value   = 0
 Parameter Data :
 0x00, 0x00, 0x00, 0x00, 
@@ -3381,7 +2706,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B2_1
-Parameter Address = 529
+Parameter Address = 489
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3390,7 +2715,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B1_1
-Parameter Address = 530
+Parameter Address = 490
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3399,7 +2724,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B0_1
-Parameter Address = 531
+Parameter Address = 491
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3408,7 +2733,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A2_1
-Parameter Address = 532
+Parameter Address = 492
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3417,7 +2742,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A1_1
-Parameter Address = 533
+Parameter Address = 493
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3426,7 +2751,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B2_2
-Parameter Address = 24691
+Parameter Address = 24651
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3435,7 +2760,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B1_2
-Parameter Address = 24692
+Parameter Address = 24652
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3444,7 +2769,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B0_2
-Parameter Address = 24693
+Parameter Address = 24653
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3453,7 +2778,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A2_2
-Parameter Address = 24694
+Parameter Address = 24654
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3462,7 +2787,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A1_2
-Parameter Address = 24695
+Parameter Address = 24655
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3471,7 +2796,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B2_3
-Parameter Address = 534
+Parameter Address = 494
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3480,7 +2805,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B1_3
-Parameter Address = 535
+Parameter Address = 495
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3489,7 +2814,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B0_3
-Parameter Address = 536
+Parameter Address = 496
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3498,7 +2823,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A2_3
-Parameter Address = 537
+Parameter Address = 497
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3507,7 +2832,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A1_3
-Parameter Address = 538
+Parameter Address = 498
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3516,7 +2841,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B2_4
-Parameter Address = 24696
+Parameter Address = 24656
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3525,7 +2850,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B1_4
-Parameter Address = 24697
+Parameter Address = 24657
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3534,7 +2859,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B0_4
-Parameter Address = 24698
+Parameter Address = 24658
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3543,7 +2868,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A2_4
-Parameter Address = 24699
+Parameter Address = 24659
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3552,7 +2877,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A1_4
-Parameter Address = 24700
+Parameter Address = 24660
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3561,7 +2886,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B2_5
-Parameter Address = 539
+Parameter Address = 499
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3570,7 +2895,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B1_5
-Parameter Address = 540
+Parameter Address = 500
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3579,7 +2904,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B0_5
-Parameter Address = 541
+Parameter Address = 501
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3588,7 +2913,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A2_5
-Parameter Address = 542
+Parameter Address = 502
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3597,7 +2922,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A1_5
-Parameter Address = 543
+Parameter Address = 503
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3606,7 +2931,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B2_6
-Parameter Address = 24701
+Parameter Address = 24661
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3615,7 +2940,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B1_6
-Parameter Address = 24702
+Parameter Address = 24662
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3624,7 +2949,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B0_6
-Parameter Address = 24703
+Parameter Address = 24663
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3633,7 +2958,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A2_6
-Parameter Address = 24704
+Parameter Address = 24664
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3642,7 +2967,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A1_6
-Parameter Address = 24705
+Parameter Address = 24665
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3651,7 +2976,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B2_7
-Parameter Address = 544
+Parameter Address = 504
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3660,7 +2985,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B1_7
-Parameter Address = 545
+Parameter Address = 505
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3669,7 +2994,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B0_7
-Parameter Address = 546
+Parameter Address = 506
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3678,7 +3003,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A2_7
-Parameter Address = 547
+Parameter Address = 507
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3687,7 +3012,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A1_7
-Parameter Address = 548
+Parameter Address = 508
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3696,7 +3021,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B2_8
-Parameter Address = 24706
+Parameter Address = 24666
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3705,7 +3030,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B1_8
-Parameter Address = 24707
+Parameter Address = 24667
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3714,7 +3039,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B0_8
-Parameter Address = 24708
+Parameter Address = 24668
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3723,7 +3048,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A2_8
-Parameter Address = 24709
+Parameter Address = 24669
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3732,7 +3057,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A1_8
-Parameter Address = 24710
+Parameter Address = 24670
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3741,7 +3066,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B2_9
-Parameter Address = 549
+Parameter Address = 509
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3750,7 +3075,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B1_9
-Parameter Address = 550
+Parameter Address = 510
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3759,7 +3084,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B0_9
-Parameter Address = 551
+Parameter Address = 511
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3768,7 +3093,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A2_9
-Parameter Address = 552
+Parameter Address = 512
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3777,7 +3102,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A1_9
-Parameter Address = 553
+Parameter Address = 513
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3786,7 +3111,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B2_10
-Parameter Address = 24711
+Parameter Address = 24671
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3795,7 +3120,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B1_10
-Parameter Address = 24712
+Parameter Address = 24672
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3804,7 +3129,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B0_10
-Parameter Address = 24713
+Parameter Address = 24673
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3813,7 +3138,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A2_10
-Parameter Address = 24714
+Parameter Address = 24674
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3822,7 +3147,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A1_10
-Parameter Address = 24715
+Parameter Address = 24675
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3831,7 +3156,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B2_11
-Parameter Address = 554
+Parameter Address = 514
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3840,7 +3165,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B1_11
-Parameter Address = 555
+Parameter Address = 515
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3849,7 +3174,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B0_11
-Parameter Address = 556
+Parameter Address = 516
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3858,7 +3183,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A2_11
-Parameter Address = 557
+Parameter Address = 517
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3867,7 +3192,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A1_11
-Parameter Address = 558
+Parameter Address = 518
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3876,7 +3201,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B2_12
-Parameter Address = 24716
+Parameter Address = 24676
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3885,7 +3210,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B1_12
-Parameter Address = 24717
+Parameter Address = 24677
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3894,7 +3219,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B0_12
-Parameter Address = 24718
+Parameter Address = 24678
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3903,7 +3228,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A2_12
-Parameter Address = 24719
+Parameter Address = 24679
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3912,7 +3237,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A1_12
-Parameter Address = 24720
+Parameter Address = 24680
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3921,7 +3246,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B2_13
-Parameter Address = 559
+Parameter Address = 519
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3930,7 +3255,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B1_13
-Parameter Address = 560
+Parameter Address = 520
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3939,7 +3264,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B0_13
-Parameter Address = 561
+Parameter Address = 521
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3948,7 +3273,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A2_13
-Parameter Address = 562
+Parameter Address = 522
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3957,7 +3282,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A1_13
-Parameter Address = 563
+Parameter Address = 523
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3966,7 +3291,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B2_14
-Parameter Address = 24721
+Parameter Address = 24681
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3975,7 +3300,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B1_14
-Parameter Address = 24722
+Parameter Address = 24682
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3984,7 +3309,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B0_14
-Parameter Address = 24723
+Parameter Address = 24683
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -3993,7 +3318,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A2_14
-Parameter Address = 24724
+Parameter Address = 24684
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4002,7 +3327,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A1_14
-Parameter Address = 24725
+Parameter Address = 24685
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4011,7 +3336,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B2_15
-Parameter Address = 564
+Parameter Address = 524
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4020,7 +3345,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B1_15
-Parameter Address = 565
+Parameter Address = 525
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4029,7 +3354,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B0_15
-Parameter Address = 566
+Parameter Address = 526
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4038,7 +3363,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A2_15
-Parameter Address = 567
+Parameter Address = 527
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4047,7 +3372,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A1_15
-Parameter Address = 568
+Parameter Address = 528
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4056,7 +3381,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B2_16
-Parameter Address = 24726
+Parameter Address = 24686
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4065,7 +3390,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B1_16
-Parameter Address = 24727
+Parameter Address = 24687
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4074,7 +3399,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3B0_16
-Parameter Address = 24728
+Parameter Address = 24688
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4083,7 +3408,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A2_16
-Parameter Address = 24729
+Parameter Address = 24689
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4092,7 +3417,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker12_eq
 Parameter Name    = EQS300MultiS3A1_16
-Parameter Address = 24730
+Parameter Address = 24690
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4101,7 +3426,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B2_1
-Parameter Address = 569
+Parameter Address = 529
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4110,7 +3435,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B1_1
-Parameter Address = 570
+Parameter Address = 530
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4119,7 +3444,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B0_1
-Parameter Address = 571
+Parameter Address = 531
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4128,7 +3453,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A2_1
-Parameter Address = 572
+Parameter Address = 532
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4137,7 +3462,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A1_1
-Parameter Address = 573
+Parameter Address = 533
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4146,7 +3471,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B2_2
-Parameter Address = 24731
+Parameter Address = 24691
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4155,7 +3480,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B1_2
-Parameter Address = 24732
+Parameter Address = 24692
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4164,7 +3489,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B0_2
-Parameter Address = 24733
+Parameter Address = 24693
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4173,7 +3498,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A2_2
-Parameter Address = 24734
+Parameter Address = 24694
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4182,7 +3507,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A1_2
-Parameter Address = 24735
+Parameter Address = 24695
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4191,7 +3516,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B2_3
-Parameter Address = 574
+Parameter Address = 534
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4200,7 +3525,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B1_3
-Parameter Address = 575
+Parameter Address = 535
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4209,7 +3534,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B0_3
-Parameter Address = 576
+Parameter Address = 536
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4218,7 +3543,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A2_3
-Parameter Address = 577
+Parameter Address = 537
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4227,7 +3552,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A1_3
-Parameter Address = 578
+Parameter Address = 538
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4236,7 +3561,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B2_4
-Parameter Address = 24736
+Parameter Address = 24696
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4245,7 +3570,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B1_4
-Parameter Address = 24737
+Parameter Address = 24697
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4254,7 +3579,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B0_4
-Parameter Address = 24738
+Parameter Address = 24698
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4263,7 +3588,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A2_4
-Parameter Address = 24739
+Parameter Address = 24699
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4272,7 +3597,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A1_4
-Parameter Address = 24740
+Parameter Address = 24700
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4281,7 +3606,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B2_5
-Parameter Address = 579
+Parameter Address = 539
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4290,7 +3615,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B1_5
-Parameter Address = 580
+Parameter Address = 540
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4299,7 +3624,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B0_5
-Parameter Address = 581
+Parameter Address = 541
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4308,7 +3633,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A2_5
-Parameter Address = 582
+Parameter Address = 542
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4317,7 +3642,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A1_5
-Parameter Address = 583
+Parameter Address = 543
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4326,7 +3651,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B2_6
-Parameter Address = 24741
+Parameter Address = 24701
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4335,7 +3660,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B1_6
-Parameter Address = 24742
+Parameter Address = 24702
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4344,7 +3669,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B0_6
-Parameter Address = 24743
+Parameter Address = 24703
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4353,7 +3678,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A2_6
-Parameter Address = 24744
+Parameter Address = 24704
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4362,7 +3687,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A1_6
-Parameter Address = 24745
+Parameter Address = 24705
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4371,7 +3696,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B2_7
-Parameter Address = 584
+Parameter Address = 544
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4380,7 +3705,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B1_7
-Parameter Address = 585
+Parameter Address = 545
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4389,7 +3714,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B0_7
-Parameter Address = 586
+Parameter Address = 546
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4398,7 +3723,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A2_7
-Parameter Address = 587
+Parameter Address = 547
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4407,7 +3732,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A1_7
-Parameter Address = 588
+Parameter Address = 548
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4416,7 +3741,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B2_8
-Parameter Address = 24746
+Parameter Address = 24706
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4425,7 +3750,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B1_8
-Parameter Address = 24747
+Parameter Address = 24707
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4434,7 +3759,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B0_8
-Parameter Address = 24748
+Parameter Address = 24708
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4443,7 +3768,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A2_8
-Parameter Address = 24749
+Parameter Address = 24709
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4452,7 +3777,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A1_8
-Parameter Address = 24750
+Parameter Address = 24710
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4461,7 +3786,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B2_9
-Parameter Address = 589
+Parameter Address = 549
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4470,7 +3795,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B1_9
-Parameter Address = 590
+Parameter Address = 550
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4479,7 +3804,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B0_9
-Parameter Address = 591
+Parameter Address = 551
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4488,7 +3813,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A2_9
-Parameter Address = 592
+Parameter Address = 552
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4497,7 +3822,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A1_9
-Parameter Address = 593
+Parameter Address = 553
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4506,7 +3831,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B2_10
-Parameter Address = 24751
+Parameter Address = 24711
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4515,7 +3840,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B1_10
-Parameter Address = 24752
+Parameter Address = 24712
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4524,7 +3849,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B0_10
-Parameter Address = 24753
+Parameter Address = 24713
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4533,7 +3858,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A2_10
-Parameter Address = 24754
+Parameter Address = 24714
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4542,7 +3867,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A1_10
-Parameter Address = 24755
+Parameter Address = 24715
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4551,7 +3876,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B2_11
-Parameter Address = 594
+Parameter Address = 554
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4560,7 +3885,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B1_11
-Parameter Address = 595
+Parameter Address = 555
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4569,7 +3894,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B0_11
-Parameter Address = 596
+Parameter Address = 556
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4578,7 +3903,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A2_11
-Parameter Address = 597
+Parameter Address = 557
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4587,7 +3912,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A1_11
-Parameter Address = 598
+Parameter Address = 558
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4596,7 +3921,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B2_12
-Parameter Address = 24756
+Parameter Address = 24716
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4605,7 +3930,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B1_12
-Parameter Address = 24757
+Parameter Address = 24717
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4614,7 +3939,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B0_12
-Parameter Address = 24758
+Parameter Address = 24718
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4623,7 +3948,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A2_12
-Parameter Address = 24759
+Parameter Address = 24719
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4632,7 +3957,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A1_12
-Parameter Address = 24760
+Parameter Address = 24720
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4641,7 +3966,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B2_13
-Parameter Address = 599
+Parameter Address = 559
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4650,7 +3975,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B1_13
-Parameter Address = 600
+Parameter Address = 560
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4659,7 +3984,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B0_13
-Parameter Address = 601
+Parameter Address = 561
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4668,7 +3993,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A2_13
-Parameter Address = 602
+Parameter Address = 562
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4677,7 +4002,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A1_13
-Parameter Address = 603
+Parameter Address = 563
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4686,7 +4011,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B2_14
-Parameter Address = 24761
+Parameter Address = 24721
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4695,7 +4020,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B1_14
-Parameter Address = 24762
+Parameter Address = 24722
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4704,7 +4029,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B0_14
-Parameter Address = 24763
+Parameter Address = 24723
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4713,7 +4038,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A2_14
-Parameter Address = 24764
+Parameter Address = 24724
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4722,7 +4047,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A1_14
-Parameter Address = 24765
+Parameter Address = 24725
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4731,7 +4056,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B2_15
-Parameter Address = 604
+Parameter Address = 564
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4740,7 +4065,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B1_15
-Parameter Address = 605
+Parameter Address = 565
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4749,7 +4074,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B0_15
-Parameter Address = 606
+Parameter Address = 566
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4758,7 +4083,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A2_15
-Parameter Address = 607
+Parameter Address = 567
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4767,7 +4092,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A1_15
-Parameter Address = 608
+Parameter Address = 568
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4776,7 +4101,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B2_16
-Parameter Address = 24766
+Parameter Address = 24726
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4785,7 +4110,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B1_16
-Parameter Address = 24767
+Parameter Address = 24727
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4794,7 +4119,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5B0_16
-Parameter Address = 24768
+Parameter Address = 24728
 Parameter Value   = 1
 Parameter Data :
 0x01 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4803,7 +4128,7 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A2_16
-Parameter Address = 24769
+Parameter Address = 24729
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
@@ -4812,16 +4137,34 @@ Parameter Data :
 
 Cell Name         = speaker_eq.speaker34_eq
 Parameter Name    = EQS300MultiS5A1_16
-Parameter Address = 24770
+Parameter Address = 24730
 Parameter Value   = 0
 Parameter Data :
 0x00 ,	0x00 ,	0x00 ,	0x00 ,	
 
 
 
+Cell Name         = speaker_eq.spk12_eq_active
+Parameter Name    = stereomuxSigma300ns5index
+Parameter Address = 3833
+Parameter Value   = 2
+Parameter Data :
+0x00, 0x00, 0x00, 0x02, 
+
+
+
+Cell Name         = speaker_eq.spk34_eq_active
+Parameter Name    = stereomuxSigma300ns6index
+Parameter Address = 3834
+Parameter Value   = 2
+Parameter Data :
+0x00, 0x00, 0x00, 0x02, 
+
+
+
 Cell Name         = DCB1
 Parameter Name    = DCBlockAlgDblPrecS3001pole
-Parameter Address = 644
+Parameter Address = 604
 Parameter Value   = 0.999899983406067
 Parameter Data :
 0x00, 0xFF, 0xF9, 0x72, 
@@ -4830,7 +4173,7 @@ Parameter Data :
 
 Cell Name         = DCB1
 Parameter Name    = DCBlockAlgDblPrecS3002pole
-Parameter Address = 647
+Parameter Address = 607
 Parameter Value   = 0.999899983406067
 Parameter Data :
 0x00, 0xFF, 0xF9, 0x72, 
@@ -4839,7 +4182,7 @@ Parameter Data :
 
 Cell Name         = DCB1
 Parameter Name    = DCBlockAlgDblPrecS3003pole
-Parameter Address = 650
+Parameter Address = 610
 Parameter Value   = 0.999899983406067
 Parameter Data :
 0x00, 0xFF, 0xF9, 0x72, 
@@ -4848,7 +4191,7 @@ Parameter Data :
 
 Cell Name         = DCB1
 Parameter Name    = DCBlockAlgDblPrecS3004pole
-Parameter Address = 653
+Parameter Address = 613
 Parameter Value   = 0.999899983406067
 Parameter Data :
 0x00, 0xFF, 0xF9, 0x72, 
@@ -4857,7 +4200,7 @@ Parameter Data :
 
 Cell Name         = DCB1
 Parameter Name    = DCBlockAlgDblPrecS3007pole
-Parameter Address = 720
+Parameter Address = 680
 Parameter Value   = 0.999899983406067
 Parameter Data :
 0x00, 0xFF, 0xF9, 0x72, 
@@ -4866,7 +4209,7 @@ Parameter Data :
 
 Cell Name         = DCB1
 Parameter Name    = DCBlockAlgDblPrecS3008pole
-Parameter Address = 723
+Parameter Address = 683
 Parameter Value   = 0.999899983406067
 Parameter Data :
 0x00, 0xFF, 0xF9, 0x72, 
@@ -4875,7 +4218,7 @@ Parameter Data :
 
 Cell Name         = speaker_levels
 Parameter Name    = HWGainADAU145XAlg2slew_mode
-Parameter Address = 620
+Parameter Address = 580
 Parameter Value   = 8330
 Parameter Data :
 0x00, 0x00, 0x20, 0x8A, 
@@ -4884,7 +4227,7 @@ Parameter Data :
 
 Cell Name         = speaker_levels
 Parameter Name    = HWGainADAU145XAlg2target
-Parameter Address = 619
+Parameter Address = 579
 Parameter Value   = 1
 Parameter Data :
 0x01, 0x00, 0x00, 0x00, 
@@ -4893,7 +4236,7 @@ Parameter Data :
 
 Cell Name         = speaker_levels
 Parameter Name    = HWGainADAU145XAlg3slew_mode
-Parameter Address = 617
+Parameter Address = 577
 Parameter Value   = 8330
 Parameter Data :
 0x00, 0x00, 0x20, 0x8A, 
@@ -4902,7 +4245,7 @@ Parameter Data :
 
 Cell Name         = speaker_levels
 Parameter Name    = HWGainADAU145XAlg3target
-Parameter Address = 616
+Parameter Address = 576
 Parameter Value   = 1
 Parameter Data :
 0x01, 0x00, 0x00, 0x00, 
@@ -4911,7 +4254,7 @@ Parameter Data :
 
 Cell Name         = speaker_levels
 Parameter Name    = HWGainADAU145XAlg4slew_mode
-Parameter Address = 623
+Parameter Address = 583
 Parameter Value   = 8330
 Parameter Data :
 0x00, 0x00, 0x20, 0x8A, 
@@ -4920,7 +4263,7 @@ Parameter Data :
 
 Cell Name         = speaker_levels
 Parameter Name    = HWGainADAU145XAlg4target
-Parameter Address = 622
+Parameter Address = 582
 Parameter Value   = 0.251188635826111
 Parameter Data :
 0x00, 0x40, 0x4D, 0xE6, 
@@ -4929,7 +4272,7 @@ Parameter Data :
 
 Cell Name         = speaker_levels
 Parameter Name    = HWGainADAU145XAlg5slew_mode
-Parameter Address = 626
+Parameter Address = 586
 Parameter Value   = 8330
 Parameter Data :
 0x00, 0x00, 0x20, 0x8A, 
@@ -4938,7 +4281,7 @@ Parameter Data :
 
 Cell Name         = speaker_levels
 Parameter Name    = HWGainADAU145XAlg5target
-Parameter Address = 625
+Parameter Address = 585
 Parameter Value   = 0.251188635826111
 Parameter Data :
 0x00, 0x40, 0x4D, 0xE6, 
@@ -5001,7 +4344,7 @@ Parameter Data :
 
 Cell Name         = speaker1_delay
 Parameter Name    = DelaySigma300Alg1delay
-Parameter Address = 630
+Parameter Address = 590
 Parameter Value   = 100
 Parameter Data :
 0x00, 0x00, 0x00, 0x64, 
@@ -5010,7 +4353,7 @@ Parameter Data :
 
 Cell Name         = speaker4_delay
 Parameter Name    = DelaySigma300Alg2delay
-Parameter Address = 627
+Parameter Address = 587
 Parameter Value   = 40
 Parameter Data :
 0x00, 0x00, 0x00, 0x28, 
@@ -5019,7 +4362,7 @@ Parameter Data :
 
 Cell Name         = speaker3_delay
 Parameter Name    = DelaySigma300Alg3delay
-Parameter Address = 628
+Parameter Address = 588
 Parameter Value   = 40
 Parameter Data :
 0x00, 0x00, 0x00, 0x28, 
@@ -5028,7 +4371,7 @@ Parameter Data :
 
 Cell Name         = speaker2_delay
 Parameter Name    = DelaySigma300Alg4delay
-Parameter Address = 629
+Parameter Address = 589
 Parameter Value   = 100
 Parameter Data :
 0x00, 0x00, 0x00, 0x64, 
@@ -5046,7 +4389,7 @@ Parameter Data :
 
 Cell Name         = spdif_pot_slew
 Parameter Name    = ExternalGainAlgSlew145X2slew_mode
-Parameter Address = 24776
+Parameter Address = 24736
 Parameter Value   = 8320
 Parameter Data :
 0x00, 0x00, 0x20, 0x80, 
@@ -5055,7 +4398,7 @@ Parameter Data :
 
 Cell Name         = spdif2_delay
 Parameter Name    = DelaySigma300Alg5delay
-Parameter Address = 631
+Parameter Address = 591
 Parameter Value   = 10
 Parameter Data :
 0x00, 0x00, 0x00, 0x0A, 
@@ -5064,7 +4407,7 @@ Parameter Data :
 
 Cell Name         = spdif1_delay
 Parameter Name    = DelaySigma300Alg6delay
-Parameter Address = 632
+Parameter Address = 592
 Parameter Value   = 0
 Parameter Data :
 0x00, 0x00, 0x00, 0x00, 
@@ -5073,7 +4416,7 @@ Parameter Data :
 
 Cell Name         = speakers34_pot_slew
 Parameter Name    = ExternalGainAlgSlew145X3slew_mode
-Parameter Address = 24772
+Parameter Address = 24732
 Parameter Value   = 8320
 Parameter Data :
 0x00, 0x00, 0x20, 0x80, 
@@ -5082,7 +4425,7 @@ Parameter Data :
 
 Cell Name         = speakers12_pot_slew
 Parameter Name    = ExternalGainAlgSlew145X4slew_mode
-Parameter Address = 24774
+Parameter Address = 24734
 Parameter Value   = 8320
 Parameter Data :
 0x00, 0x00, 0x20, 0x80, 
@@ -5118,7 +4461,7 @@ Parameter Data :
 
 Cell Name         = spdif1_level
 Parameter Name    = HWGainADAU145XAlg7slew_mode
-Parameter Address = 611
+Parameter Address = 571
 Parameter Value   = 8330
 Parameter Data :
 0x00, 0x00, 0x20, 0x8A, 
@@ -5127,7 +4470,7 @@ Parameter Data :
 
 Cell Name         = spdif1_level
 Parameter Name    = HWGainADAU145XAlg7target
-Parameter Address = 610
+Parameter Address = 570
 Parameter Value   = 0.630957365036011
 Parameter Data :
 0x00, 0xA1, 0x86, 0x6C, 
@@ -5136,7 +4479,7 @@ Parameter Data :
 
 Cell Name         = spdif2_level
 Parameter Name    = HWGainADAU145XAlg8slew_mode
-Parameter Address = 614
+Parameter Address = 574
 Parameter Value   = 8330
 Parameter Data :
 0x00, 0x00, 0x20, 0x8A, 
@@ -5145,7 +4488,7 @@ Parameter Data :
 
 Cell Name         = spdif2_level
 Parameter Name    = HWGainADAU145XAlg8target
-Parameter Address = 613
+Parameter Address = 573
 Parameter Value   = 0.630957365036011
 Parameter Data :
 0x00, 0xA1, 0x86, 0x6C, 
@@ -5378,7 +4721,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spk
 Parameter Name    = SuperBassAlgStereoS3001bypass
-Parameter Address = 24677
+Parameter Address = 24637
 Parameter Value   = 0
 Parameter Data :
 0x00, 0x00, 0x00, 0x00, 
@@ -5387,7 +4730,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spk
 Parameter Name    = SuperBassAlgStereoS3001Post_Gain
-Parameter Address = 24675
+Parameter Address = 24635
 Parameter Value   = 1.19999998807907
 Parameter Data :
 0x01, 0x33, 0x33, 0x33, 
@@ -5396,7 +4739,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spk
 Parameter Name    = SuperBassAlgStereoS3001k
-Parameter Address = 24666
+Parameter Address = 24626
 Parameter Value   = 1.30000001192093
 Parameter Data :
 0x01, 0x4C, 0xCC, 0xCD, 
@@ -5405,7 +4748,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spk
 Parameter Name    = SuperBassAlgStereoS3001bs_2
-Parameter Address = 266
+Parameter Address = 226
 Parameter Data :
 0x00, 0xFE, 0x7D, 0xF8, 
 0xFE, 0x03, 0x04, 0x0F, 
@@ -5428,7 +4771,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spk
 Parameter Name    = SuperBassAlgStereoS3001comp_base
-Parameter Address = 233
+Parameter Address = 193
 Parameter Data :
 0x00, 0x2E, 0xC4, 0x63, 
 0x00, 0x20, 0x60, 0x9D, 
@@ -5468,7 +4811,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spk
 Parameter Name    = SuperBassAlgStereoS3001RMS
-Parameter Address = 24669
+Parameter Address = 24629
 Parameter Value   = 0.00138795375823975
 Parameter Data :
 0x00, 0x00, 0x5A, 0xF6, 
@@ -5477,7 +4820,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spk
 Parameter Name    = SuperBassAlgStereoS3001decay
-Parameter Address = 24673
+Parameter Address = 24633
 Parameter Value   = 7.51018524169922E-06
 Parameter Data :
 0x00, 0x00, 0x00, 0x7E, 
@@ -5486,7 +4829,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spk
 Parameter Name    = SuperBassAlgStereoS3001G_out
-Parameter Address = 288
+Parameter Address = 248
 Parameter Value   = 0.5
 Parameter Data :
 0x00, 0x80, 0x00, 0x00, 
@@ -5495,7 +4838,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spk
 Parameter Name    = SuperBassAlgStereoS3001sat
-Parameter Address = 285
+Parameter Address = 245
 Parameter Value   = 12
 Parameter Data :
 0x0C, 0x00, 0x00, 0x00, 
@@ -5504,7 +4847,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spk
 Parameter Name    = SuperBassAlgStereoS3001a0
-Parameter Address = 24668
+Parameter Address = 24628
 Parameter Value   = 0.5
 Parameter Data :
 0x00, 0x80, 0x00, 0x00, 
@@ -5513,7 +4856,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spk
 Parameter Name    = SuperBassAlgStereoS3001xl
-Parameter Address = 286
+Parameter Address = 246
 Parameter Value   = 1.34800612926483
 Parameter Data :
 0x01, 0x59, 0x16, 0xEE, 
@@ -5522,7 +4865,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spk
 Parameter Name    = SuperBassAlgStereoS3001xoff
-Parameter Address = 284
+Parameter Address = 244
 Parameter Value   = 2.69601231813431
 Parameter Data :
 0x02, 0xB2, 0x2D, 0xDD, 
@@ -5531,7 +4874,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spk
 Parameter Name    = SuperBassAlgStereoS3001DC
-Parameter Address = 287
+Parameter Address = 247
 Parameter Value   = 0.699999988079071
 Parameter Data :
 0x00, 0xB3, 0x33, 0x33, 
@@ -5540,7 +4883,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spk
 Parameter Name    = SuperBassAlgStereoS3001a6
-Parameter Address = 24667
+Parameter Address = 24627
 Parameter Value   = 0.699999988079071
 Parameter Data :
 0x00, 0xB3, 0x33, 0x33, 
@@ -5549,7 +4892,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spk
 Parameter Name    = SuperBassAlgStereoS3001alpha
-Parameter Address = 282
+Parameter Address = 242
 Parameter Data :
 0x00, 0xFF, 0xE4, 0xB3, 
 0x00, 0x00, 0x1B, 0x4D, 
@@ -5558,7 +4901,7 @@ Parameter Data :
 
 Cell Name         = phat_stereo_spk34
 Parameter Name    = PhatStereoAlgS3001spread_level
-Parameter Address = 633
+Parameter Address = 593
 Parameter Value   = 0.316227793693542
 Parameter Data :
 0x00 ,	0x50 ,	0xF4 ,	0x4E ,	
@@ -5567,7 +4910,7 @@ Parameter Data :
 
 Cell Name         = phat_stereo_spk34
 Parameter Name    = PhatStereoAlgS3001alpha_spread
-Parameter Address = 634
+Parameter Address = 594
 Parameter Value   = 0.646405160427094
 Parameter Data :
 0x00 ,	0xA5 ,	0x7A ,	0xCF ,	
@@ -5576,7 +4919,7 @@ Parameter Data :
 
 Cell Name         = spk34_stereo
 Parameter Name    = stereomuxSigma300ns1index
-Parameter Address = 3904
+Parameter Address = 3835
 Parameter Value   = 0
 Parameter Data :
 0x00, 0x00, 0x00, 0x00, 
@@ -5585,7 +4928,7 @@ Parameter Data :
 
 Cell Name         = phat_stereo_spk12
 Parameter Name    = PhatStereoAlgS3003spread_level
-Parameter Address = 636
+Parameter Address = 596
 Parameter Value   = 0.316227793693542
 Parameter Data :
 0x00 ,	0x50 ,	0xF4 ,	0x4E ,	
@@ -5594,7 +4937,7 @@ Parameter Data :
 
 Cell Name         = phat_stereo_spk12
 Parameter Name    = PhatStereoAlgS3003alpha_spread
-Parameter Address = 637
+Parameter Address = 597
 Parameter Value   = 0.789738893508911
 Parameter Data :
 0x00 ,	0xCA ,	0x2C ,	0x54 ,	
@@ -5603,7 +4946,7 @@ Parameter Data :
 
 Cell Name         = spk12_stereo
 Parameter Name    = stereomuxSigma300ns2index
-Parameter Address = 3905
+Parameter Address = 3836
 Parameter Value   = 0
 Parameter Data :
 0x00, 0x00, 0x00, 0x00, 
@@ -5612,7 +4955,7 @@ Parameter Data :
 
 Cell Name         = phat_stereo_spdif
 Parameter Name    = PhatStereoAlgS3002spread_level
-Parameter Address = 639
+Parameter Address = 599
 Parameter Value   = 0.251188635826111
 Parameter Data :
 0x00 ,	0x40 ,	0x4D ,	0xE6 ,	
@@ -5621,7 +4964,7 @@ Parameter Data :
 
 Cell Name         = phat_stereo_spdif
 Parameter Name    = PhatStereoAlgS3002alpha_spread
-Parameter Address = 640
+Parameter Address = 600
 Parameter Value   = 0.0193037986755371
 Parameter Data :
 0x00 ,	0x04 ,	0xF1 ,	0x18 ,	
@@ -5630,7 +4973,7 @@ Parameter Data :
 
 Cell Name         = spdif_stereo
 Parameter Name    = stereomuxSigma300ns3index
-Parameter Address = 3906
+Parameter Address = 3837
 Parameter Value   = 0
 Parameter Data :
 0x00, 0x00, 0x00, 0x00, 
@@ -5639,7 +4982,7 @@ Parameter Data :
 
 Cell Name         = subharm_spdif1
 Parameter Name    = SubHarmonicAlg3001B2_1
-Parameter Address = 656
+Parameter Address = 616
 Parameter Data :
 0x00, 0x00, 0x04, 0xB0, 
 0x00, 0x00, 0x09, 0x60, 
@@ -5671,7 +5014,7 @@ Parameter Data :
 
 Cell Name         = subharm_spdif1
 Parameter Name    = SubHarmonicAlg3001B2_6
-Parameter Address = 681
+Parameter Address = 641
 Parameter Data :
 0x00, 0x00, 0x04, 0xB0, 
 0x00, 0x00, 0x09, 0x60, 
@@ -5683,7 +5026,7 @@ Parameter Data :
 
 Cell Name         = subharm_spdif1
 Parameter Name    = SubHarmonicAlg3001alfa
-Parameter Address = 654
+Parameter Address = 614
 Parameter Value   = 0.00260001420974731
 Parameter Data :
 0x00, 0x00, 0xAA, 0x65, 
@@ -5692,7 +5035,7 @@ Parameter Data :
 
 Cell Name         = subharm_spdif1
 Parameter Name    = SubHarmonicAlg3001oneminusalfa
-Parameter Address = 655
+Parameter Address = 615
 Parameter Value   = 0.997399985790253
 Parameter Data :
 0x00, 0xFF, 0x55, 0x9B, 
@@ -5701,7 +5044,7 @@ Parameter Data :
 
 Cell Name         = spdif1_subharm
 Parameter Name    = monomuxSigma300ns8index
-Parameter Address = 3908
+Parameter Address = 3839
 Parameter Value   = 0
 Parameter Data :
 0x00, 0x00, 0x00, 0x00, 
@@ -5710,7 +5053,7 @@ Parameter Data :
 
 Cell Name         = subharm_spdif1_2
 Parameter Name    = SubHarmonicAlg3002B2_1
-Parameter Address = 688
+Parameter Address = 648
 Parameter Data :
 0x00, 0x00, 0x04, 0xB0, 
 0x00, 0x00, 0x09, 0x60, 
@@ -5742,7 +5085,7 @@ Parameter Data :
 
 Cell Name         = subharm_spdif1_2
 Parameter Name    = SubHarmonicAlg3002B2_6
-Parameter Address = 713
+Parameter Address = 673
 Parameter Data :
 0x00, 0x00, 0x04, 0xB0, 
 0x00, 0x00, 0x09, 0x60, 
@@ -5754,7 +5097,7 @@ Parameter Data :
 
 Cell Name         = subharm_spdif1_2
 Parameter Name    = SubHarmonicAlg3002alfa
-Parameter Address = 686
+Parameter Address = 646
 Parameter Value   = 0.00260001420974731
 Parameter Data :
 0x00, 0x00, 0xAA, 0x65, 
@@ -5763,7 +5106,7 @@ Parameter Data :
 
 Cell Name         = subharm_spdif1_2
 Parameter Name    = SubHarmonicAlg3002oneminusalfa
-Parameter Address = 687
+Parameter Address = 647
 Parameter Value   = 0.997399985790253
 Parameter Data :
 0x00, 0xFF, 0x55, 0x9B, 
@@ -5772,7 +5115,7 @@ Parameter Data :
 
 Cell Name         = spdif2_subharm
 Parameter Name    = monomuxSigma300ns9index
-Parameter Address = 3907
+Parameter Address = 3838
 Parameter Value   = 0
 Parameter Data :
 0x00, 0x00, 0x00, 0x00, 
@@ -5781,7 +5124,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spdif
 Parameter Name    = SuperBassAlgStereoS3002bypass
-Parameter Address = 24690
+Parameter Address = 24650
 Parameter Value   = 0
 Parameter Data :
 0x00, 0x00, 0x00, 0x00, 
@@ -5790,7 +5133,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spdif
 Parameter Name    = SuperBassAlgStereoS3002Post_Gain
-Parameter Address = 24688
+Parameter Address = 24648
 Parameter Value   = 1.19999998807907
 Parameter Data :
 0x01, 0x33, 0x33, 0x33, 
@@ -5799,7 +5142,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spdif
 Parameter Name    = SuperBassAlgStereoS3002k
-Parameter Address = 24679
+Parameter Address = 24639
 Parameter Value   = 0.800000011920929
 Parameter Data :
 0x00, 0xCC, 0xCC, 0xCD, 
@@ -5808,7 +5151,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spdif
 Parameter Name    = SuperBassAlgStereoS3002bs_2
-Parameter Address = 322
+Parameter Address = 282
 Parameter Data :
 0x00, 0xFE, 0xFE, 0xA5, 
 0xFE, 0x02, 0x02, 0xB7, 
@@ -5831,7 +5174,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spdif
 Parameter Name    = SuperBassAlgStereoS3002comp_base
-Parameter Address = 289
+Parameter Address = 249
 Parameter Data :
 0x00, 0x2E, 0xC4, 0x63, 
 0x00, 0x20, 0x60, 0x9D, 
@@ -5871,7 +5214,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spdif
 Parameter Name    = SuperBassAlgStereoS3002RMS
-Parameter Address = 24682
+Parameter Address = 24642
 Parameter Value   = 0.00138795375823975
 Parameter Data :
 0x00, 0x00, 0x5A, 0xF6, 
@@ -5880,7 +5223,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spdif
 Parameter Name    = SuperBassAlgStereoS3002decay
-Parameter Address = 24686
+Parameter Address = 24646
 Parameter Value   = 7.51018524169922E-06
 Parameter Data :
 0x00, 0x00, 0x00, 0x7E, 
@@ -5889,7 +5232,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spdif
 Parameter Name    = SuperBassAlgStereoS3002G_out
-Parameter Address = 344
+Parameter Address = 304
 Parameter Value   = 0.5
 Parameter Data :
 0x00, 0x80, 0x00, 0x00, 
@@ -5898,7 +5241,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spdif
 Parameter Name    = SuperBassAlgStereoS3002sat
-Parameter Address = 341
+Parameter Address = 301
 Parameter Value   = 12
 Parameter Data :
 0x0C, 0x00, 0x00, 0x00, 
@@ -5907,7 +5250,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spdif
 Parameter Name    = SuperBassAlgStereoS3002a0
-Parameter Address = 24681
+Parameter Address = 24641
 Parameter Value   = 0.5
 Parameter Data :
 0x00, 0x80, 0x00, 0x00, 
@@ -5916,7 +5259,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spdif
 Parameter Name    = SuperBassAlgStereoS3002xl
-Parameter Address = 342
+Parameter Address = 302
 Parameter Value   = 1.34800612926483
 Parameter Data :
 0x01, 0x59, 0x16, 0xEE, 
@@ -5925,7 +5268,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spdif
 Parameter Name    = SuperBassAlgStereoS3002xoff
-Parameter Address = 340
+Parameter Address = 300
 Parameter Value   = 2.69601231813431
 Parameter Data :
 0x02, 0xB2, 0x2D, 0xDD, 
@@ -5934,7 +5277,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spdif
 Parameter Name    = SuperBassAlgStereoS3002DC
-Parameter Address = 343
+Parameter Address = 303
 Parameter Value   = 0.699999988079071
 Parameter Data :
 0x00, 0xB3, 0x33, 0x33, 
@@ -5943,7 +5286,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spdif
 Parameter Name    = SuperBassAlgStereoS3002a6
-Parameter Address = 24680
+Parameter Address = 24640
 Parameter Value   = 0.699999988079071
 Parameter Data :
 0x00, 0xB3, 0x33, 0x33, 
@@ -5952,7 +5295,7 @@ Parameter Data :
 
 Cell Name         = super_bass_spdif
 Parameter Name    = SuperBassAlgStereoS3002alpha
-Parameter Address = 338
+Parameter Address = 298
 Parameter Data :
 0x00, 0xFF, 0xE4, 0xB3, 
 0x00, 0x00, 0x1B, 0x4D, 
