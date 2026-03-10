@@ -1,7 +1,7 @@
 /*
  * File:           C:\src\tyefi\dsp\projects\output\tyefi_IC_1_REG.h
  *
- * Created:        Tuesday, March 10, 2026 7:11:30 PM
+ * Created:        Tuesday, March 10, 2026 7:27:14 PM
  * Description:    tyefi:IC 1 control register definitions.
  *
  * This software is distributed in the hope that it will be useful,
