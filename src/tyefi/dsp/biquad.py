@@ -40,7 +40,7 @@ from .datatools import parse_decibel, parse_frequency
 class Biquad():
 
     def __init__(self, a0, a1, a2, b0, b1, b2, description,
-                filtertype=None, f0=None, q=None, gain_db=None):
+                filtertype=None, f0=None, q=None, gain_db=None, boost=None):
         self.a0 = a0
         self.a1 = a1
         self.a2 = a2
@@ -53,6 +53,7 @@ class Biquad():
         self.f0 = f0
         self.q = q
         self.gain_db = gain_db
+        self.boost = boost
 
     def normalized(self):
         return Biquad(1,
@@ -65,7 +66,8 @@ class Biquad():
                     self.filtertype,
                     self.f0,
                     self.q,
-                    self.gain_db)
+                    self.gain_db,
+                    self.boost)
 
     def coefficients_a(self, a0=False):
         if a0:
@@ -105,6 +107,7 @@ class Biquad():
             "f0": self.f0,
             "q": self.q,
             "gain_db": self.gain_db,
+            "boost": self.boost,
         }
         
     def apply_gain(self, gain_db):
@@ -126,7 +129,8 @@ class Biquad():
             data.get("filtertype", None),
             data.get("f0", None),
             data.get("q", None),
-            data.get("db", None),
+            data.get("gain_db", None),
+            data.get("boost", None),
         )
 
     def is_empty(self):
@@ -151,8 +155,8 @@ class Biquad():
         a1 = -2 * math.cos(w0)
         a2 = 1 - alpha
         return Biquad(a0, a1, a2, b0, b1, b2,
-                    "Low pass {}Hz".format(f0),
-                    "lp", f0, q)
+                    "Low pass F0={}Hz, Gain={}dB".format(f0, gain_db),
+                    "lp", f0, q, gain_db)
 
     @classmethod
     def high_pass(cls, f0, q, gain_db, fs):
@@ -166,8 +170,8 @@ class Biquad():
         a1 = -2 * math.cos(w0)
         a2 = 1 - alpha
         return Biquad(a0, a1, a2, b0, b1, b2,
-                    "High pass {}Hz".format(f0),
-                    "hp", f0, q)
+                    "High pass F0={}Hz, Gain={}dB".format(f0, gain_db),
+                    "hp", f0, q, gain_db)
 
     @classmethod
     def band_pass_peak_q(cls, f0, q, gain_db, fs):
@@ -181,8 +185,8 @@ class Biquad():
         a1 = -2 * math.cos(w0)
         a2 = 1 - alpha
         return Biquad(a0, a1, a2, b0, b1, b2,
-                    "Band pass peak {}Hz".format(f0),
-                    "bandpasspeak", f0, q)
+                    "Band pass peak F0={}Hz, Gain={}dB".format(f0, gain_db),
+                    "bandpasspeak", f0, q, gain_db)
 
     @classmethod
     def band_pass(cls, f0, q, gain_db, fs):
@@ -196,8 +200,8 @@ class Biquad():
         a1 = -2 * math.cos(w0)
         a2 = 1 - alpha
         return Biquad(a0, a1, a2, b0, b1, b2,
-                    "Band pass {}Hz".format(f0),
-                    "bp", f0, q)
+                    "Band pass F0={}Hz, Gain={}dB".format(f0, gain_db),
+                    "bp", f0, q, gain_db)
 
     @classmethod
     def notch(cls, f0, q, gain_db, fs):
@@ -211,8 +215,8 @@ class Biquad():
         a1 = -2 * math.cos(w0)
         a2 = 1 - alpha
         return Biquad(a0, a1, a2, b0, b1, b2,
-                    "Notch pass {}Hz".format(f0),
-                    "notch", f0, q)
+                    "Notch F0={}Hz, Gain={}dB".format(f0, gain_db),
+                    "notch", f0, q, gain_db)
 
     @classmethod
     def all_pass(cls, f0, q, gain_db, fs):
@@ -226,8 +230,8 @@ class Biquad():
         a1 = -2 * math.cos(w0)
         a2 = 1 - alpha
         return Biquad(a0, a1, a2, b0, b1, b2,
-                    "All pass {}Hz".format(f0),
-                    "allpass", f0, q)
+                    "All pass F0={}Hz, Gain={}dB".format(f0, gain_db),
+                    "allpass", f0, q, gain_db)
 
     @classmethod
     def peaking_eq(self, f0, q, gain_db, fs):
@@ -241,8 +245,8 @@ class Biquad():
         a1 = -2 * math.cos(w0)
         a2 = 1 - alpha
         return Biquad(a0, a1, a2, b0, b1, b2,
-                    "Peaking Eq {}Hz {}dB".format(f0, boost),
-                    "eq", f0, q, boost)
+                    "Peaking Eq F0={}Hz, Gain={}dB".format(f0, gain_db),
+                    "eq", f0, q, gain_db)
         
     @classmethod
     def parametric_eq(self, f0, q, boost, gain_db, fs):
@@ -257,7 +261,7 @@ class Biquad():
         a1 = -2 * math.cos(w0)
         a2 = 1 - alpha / a
         return Biquad(a0, a1, a2, b0, b1, b2,
-                    "Parametric Eq {}Hz {}dB".format(f0, boost),
+                    "Parametric Eq {}Hz, Boost={}dB, Gain={}dB".format(f0, boost, gain_db),
                     "eq", f0, q, boost)
 
     @classmethod
@@ -273,8 +277,8 @@ class Biquad():
         a1 = -2 * ((a - 1) + (a + 1) * math.cos(w0))
         a2 = (a + 1) + (a - 1) * math.cos(w0) - 2 * math.sqrt(a) * alpha
         return Biquad(a0, a1, a2, b0, b1, b2,
-                    "Low shelf {}Hz {}dB".format(f0, boost),
-                    "ls", f0, q, boost)
+                    "Low shelf F0={}Hz, Gain={}dB, Boost={}dB".format(f0, gain_db, boost),
+                    "ls", f0, q, gain_db, boost)
 
     @classmethod
     def high_shelf(cls, f0, q, boost, gain_db, fs):
@@ -289,8 +293,8 @@ class Biquad():
         a1 = 2 * ((a - 1) - (a + 1) * math.cos(w0))
         a2 = (a + 1) - (a - 1) * math.cos(w0) - 2 * math.sqrt(a) * alpha
         return Biquad(a0, a1, a2, b0, b1, b2,
-                    "High shelf {}Hz {}dB".format(f0, boost),
-                    "hs", f0, q, boost)
+                    "High shelf F0={}Hz, Gain={}dB, Boost={}dB".format(f0, gain_db, boost),
+                    "hs", f0, q, gain_db, boost)
 
     @classmethod
     def plain(self):

@@ -210,8 +210,11 @@ class EqScene(TyefiScene):
                 )
             ))
             ctrl_params.append(MixerToggleParams(
+                cb_params = CheckbuttonParams(
+                    bootstyle="danger"
+                ),
                 base_params = MixerControlParams(
-                    name="Enabled",
+                    name="Remove Filter",
                     dsp_param=filter_ch.get_field("FilterEnable"),
                     value=filter_ch.get_field_bool("FilterEnable"),
                     pack_params={"pady": 10},
@@ -249,24 +252,38 @@ class EqScene(TyefiScene):
         
     def on_add_filter_clicked(self, ctrl):
         # enable the first available filter channel that isn't already enabled
+        # TODO: reset channel to a default state when enabling it, otherwise it might be in a weird state from before that could cause issues when applying the profile to the DSP
+        ich = 0
         for ch in self.__algo.channels:
             if not ch.is_enabled:
-                self.dsprest.begin_transaction(mute_during=True)
+                mixer_ch = self.__mixer.channels[ich]
+                mixer_ch.suppress_changes = True
+                transaction = self.dsprest.begin_transaction(mute_during=True)
+
+                try:
+                    self.log.info(f"Enabling EQ channel: {ch.name}")
+                    filter_ch: DspFilterChannel = ch
+                    filter_ch.set_param(DspFilterChannelField.FILTER_ENABLE, True)
+                    result = self.dsprest.set_filter_enabled(filter_ch, True)
                     
-                self.log.info(f"Enabling EQ channel: {ch.name}")
-                filter_ch: DspFilterChannel = ch
-                filter_ch.set_param(DspFilterChannelField.FILTER_ENABLE, True)
-                result = self.dsprest.set_filter_enabled(filter_ch, True)
-                
-                if not self.ui.handle_dsp_api_result(result, success_msg=f"Enabled EQ channel: {ch.name}", failure_msg=f"Failed to enable EQ channel: {ch.name}"):
-                    self.log.warn(f"EqScene: on_add_filter_clicked: Failed to enable filter channel: {ch.name}")
-                
-                result = self.dsprest.commit_transaction()
-                self.ui.handle_dsp_api_result(result, success_msg=f"Committed transaction: {ch.name}", failure_msg=f"Failed to commit transaction: {ch.name}")
-            
-                self.__mixer.resize()
-                self.__mixer.refresh(force=True)
+                    if not self.ui.handle_dsp_api_result(result, success_msg=f"Enabled EQ channel: {ch.name}", failure_msg=f"Failed to enable EQ channel: {ch.name}"):
+                        self.log.warn(f"EqScene: on_add_filter_clicked: Failed to enable filter channel: {ch.name}")
+                    
+                    result = self.dsprest.commit_transaction()
+                    self.ui.handle_dsp_api_result(result, success_msg=f"Committed transaction: {ch.name}", failure_msg=f"Failed to commit transaction: {ch.name}")
+                    self.__mixer.resize()
+                    self.__mixer.refresh(force=True)
+                except Exception as ex:
+                    self.log.error(f"EqScene: on_add_filter_clicked: Exception while enabling filter channel: {ch.name}: {ex}")
+
+                    if transaction is not None:
+                        result = self.dsprest.rollback_transaction()
+                        self.ui.handle_dsp_api_result(result, success_msg=f"Rolled back transaction: {ch.name}", failure_msg=f"Failed to roll back transaction: {ch.name}")
+                finally:
+                    mixer_ch.suppress_changes = False
                 return
+            
+            ich += 1
         
         # if all channels are enabled, show a message
         self.ui.show_message(message="All available filter channels are already enabled.", 

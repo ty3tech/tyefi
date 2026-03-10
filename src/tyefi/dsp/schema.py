@@ -574,6 +574,9 @@ class DspModuleChannel(DspSchemaNode):
         self._verify_writeable()
         if field.value is not None:    
             setattr(self, field.name, field.value)
+        elif hasattr(self, field.name):
+            # TODO: or just set it to None?
+            delattr(self, field.name)
     
     def set_field(self, field_name: str | DspModuleField, value: float | int | bool):
         self._verify_writeable()
@@ -865,7 +868,21 @@ class DspFilterChannel(DspModuleChannel):
                 return enabled
             else:
                 return not self.biquad.is_empty()
-            
+
+    @property
+    def is_bypassed(self):
+        if self.filter is not None:
+            return self.filter.is_bypassed
+        else:
+            error(f"Cannot set bypassed state for channel {self.full_name} because filter is not initialized.")
+            return self.is_enabled
+    @is_bypassed.setter
+    def is_bypassed(self, value: bool):
+        if self.filter is not None:
+            self.filter.is_bypassed = value
+        else:
+            error(f"Cannot set bypassed state for channel {self.full_name} because filter is not initialized.")
+
     @property
     def has_subtype(self):
         return self.filter_type in [

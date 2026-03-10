@@ -664,13 +664,21 @@ def get_one(*args):
 
 
 
+class CheckbuttonParams(Params):
+    def __init__(self, bootstyle: str=None, textvariable: ttk.StringVar=None, text: str=None, variable: ttk.BooleanVar=None, **kwargs):
+        super().__init__(self, **kwargs)
+        self.bootstyle = bootstyle
+        self.textvariable=textvariable
+        self.text = text
+        self.variable = variable
 
 class MixerToggleParams(MixerControlParams):
-    def __init__(self, base_params: MixerControlParams = None, active_text: str = None, inactive_text: str=None,
+    def __init__(self, base_params: MixerControlParams = None, cb_params: CheckbuttonParams = None, active_text: str = None, inactive_text: str=None,
                 invert_value=False):
         base_params = base_params if base_params else MixerControlParams()
         base_params.ctrl_type = MixerControlType.TOGGLE
         super().__init__(**base_params.kwargs)
+        self.cb_params = cb_params
         self.active_text = active_text
         self.inactive_text = inactive_text
         self.invert_value = invert_value
@@ -683,11 +691,12 @@ class MixerToggle(MixerControl):
         super().__init__(parent, params)
         
         # TODO: implement invert_value
+        cb_params = params.cb_params.clone() if params.cb_params is not None else CheckbuttonParams()
+        cb_params.set("textvariable", self.value_text_var if params.show_field_label else None)
+        cb_params.set("variable", self.value_var)
+        cb_params.set("bootstyle", "success-outline-toolbutton")
         
-        self.__toggle_btn = ttk.Checkbutton(self, 
-                                            textvariable=self.value_text_var if params.show_field_label else None, 
-                                            variable=self.value_var, 
-                                            bootstyle="success-outline-toolbutton")
+        self.__toggle_btn = ttk.Checkbutton(self, **cb_params.kwargs)
         self.__toggle_btn.pack(side=TOP, padx=5, pady=5)
     
     @property
@@ -1637,7 +1646,7 @@ class EqMixerChannel(MixerChannel):
             
     def __on_filter_type_changed(self, event):
         self.log.info(f"EQ MixerChannel[{self.name}] filter type changed to {self.__type_dropdown.get()}")
-        self.__suppress_changes = True
+        self.suppress_changes = True
         self.suppress_refresh()
         
         try:
@@ -1668,12 +1677,12 @@ class EqMixerChannel(MixerChannel):
         except Exception as ex:
             self.log.warn(f"Failed to change filter type: {ex}")
         finally:
-            self.__suppress_changes = False
+            self.suppress_changes = False
             self.resume_refresh(force_refresh=True)
 
     def __on_filter_subtype_changed(self, event):
         self.log.info(f"EQ MixerChannel[{self.name}] filter subtype changed to {self.__subtype_dropdown.get()}")
-        self.__suppress_changes = True
+        self.suppress_changes = True
         self.suppress_refresh()
         
         try:
@@ -1706,7 +1715,7 @@ class EqMixerChannel(MixerChannel):
         except Exception as ex:
             self.log.warn(f"Failed to change filter subtype: {ex}")
         finally:
-            self.__suppress_changes = False
+            self.suppress_changes = False
             self.resume_refresh(force_refresh=True)
 
     def _create_header(self):
@@ -1751,6 +1760,13 @@ class EqMixerChannel(MixerChannel):
             self.__filter_response.pack(side=TOP, fill=tk.X, expand=True)
         else:
             self.__filter_response.pack_forget()
+
+    @property
+    def suppress_changes(self):
+        return self.__suppress_changes
+    @suppress_changes.setter
+    def suppress_changes(self, value: bool):
+        self.__suppress_changes = value
             
     def update_value(self, ctrl: MixerControl):
         try:
@@ -1758,7 +1774,7 @@ class EqMixerChannel(MixerChannel):
             # so we don't want to trigger another update from the control change event that 
             # is triggered when we update the control values to reflect the new filter settings. 
             # This can lead to redundant updates or an infinite loop of updates if not handled properly.
-            if self.__suppress_changes:
+            if self.suppress_changes:
                 return True
             
             if not self.filter_ch.set_param(ctrl.dsp_param.name, ctrl.value, regen_filter=True):

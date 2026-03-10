@@ -21,14 +21,13 @@ def main():
     eq_master = EqScene(ui, "EQ", "master_eq.master_eq", parent_scene=main_scene)
     eq_speakers12 = EqScene(ui, "sp12", "speaker_eq.speaker12_eq", parent_scene=main_scene)
     eq_speakers34 = EqScene(ui, "sp34", "speaker_eq.speaker34_eq", parent_scene=main_scene)
-    eq_spdif1 = EqScene(ui, "mid", "spdif_eq.spdif1_eq", parent_scene=main_scene)
-    eq_spdif2 = EqScene(ui, "low", "spdif_eq.spdif2_eq", parent_scene=main_scene)
+    eq_spdif2 = EqScene(ui, "mid", "spdif_eq.spdif2_eq", parent_scene=main_scene)
+    eq_spdif1 = EqScene(ui, "low", "spdif_eq.spdif1_eq", parent_scene=main_scene)
     delay = DelayScene(ui, parent_scene=main_scene)
     fx = FxScene(ui, parent_scene=main_scene)
     
     
     # EQ_TARGET_MASTER = "master_eq.master_eq"
-    # EQ_TARGET_ROOM_COMP = "room_compensation.room_comp"
     # EQ_TARGET_SPEAKER12_EQ = "speaker_eq.speaker12_eq"
     # EQ_TARGET_SPEAKER34_EQ = "speaker_eq.speaker34_eq"
     # EQ_TARGET_SPDIF1_EQ = "spdif_eq.spdif1_eq"

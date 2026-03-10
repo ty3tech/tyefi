@@ -746,7 +746,6 @@ class TyefiMeter(ttk.Frame):
 
     def _on_dial_interact(self, e: tk.Event):
         """Callback for mouse drag motion on meter indicator"""
-        info(f"_on_dial_interact: {e}")
         dx = e.x - self._metersize / 2
         dy = e.y - self._metersize / 2
         rads = math.atan2(dy, dx)
@@ -793,7 +792,7 @@ class TyefiMeter(ttk.Frame):
         
         # if the number is the name, then do not redraw
         if lastused == amountused:
-            return
+            return "break"
         # set the amount used variable
         if amountused < amountmin:
             self.amountusedvar.set(amountmin)
@@ -801,6 +800,8 @@ class TyefiMeter(ttk.Frame):
             self.amountusedvar.set(amounttotal)
         else:
             self.amountusedvar.set(amountused)
+        
+        return "break"  # prevent default handling of the event
 
     def _lookup_style_option(self, style: str, option: str):
         """Wrapper around the tcl style lookup command"""
