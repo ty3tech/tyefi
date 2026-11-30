@@ -3,16 +3,16 @@
 	url = https://github.com/hifiberry/dspprofiles.git
 [submodule "lib/hifiberry-dsp"]
 	path = lib/hifiberry-dsp
-	url = git@github.com:tye-begotten/hifiberry-dsp.git
+	url = git@github.com:ty3tech/hifiberry-dsp.git
 [submodule "lib/ty3"]
 	path = lib/ty3
-	url = git@github.com:tye-begotten/ty3_py.git
+	url = git@github.com:ty3tech/ty3_py.git
 [submodule "lib/utils"]
 	path = lib/utils
-	url = git@github.com:tye-begotten/utils-bash.git
+	url = git@github.com:ty3tech/utils-bash.git
 [submodule "lib/ty3_pi"]
 	path = lib/ty3_pi
-	url = git@github.com:tye-begotten/ty3_pi.git
+	url = git@github.com:ty3tech/ty3_pi.git
 [submodule "lib/audio_dspy"]
 	path = lib/audio_dspy
-	url = git@github.com:tye-begotten/audio_dspy.git
+	url = git@github.com:ty3tech/audio_dspy.git
