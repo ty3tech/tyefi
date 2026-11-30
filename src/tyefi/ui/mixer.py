@@ -149,12 +149,56 @@ def get_mixer_value_text(value: float | int | bool | str | tk.Variable, unit: Mi
         return str(value)
 
 
+class MixerComponent:
+    def __init__(self, parent: "MixerComponent", *args, **kwargs):
+        self.__parent = parent
+        super().__init__(*args, **kwargs)
+    
+    @property
+    def parent(self) -> "MixerComponent":
+        if not hasattr(self, "_MixerComponent__parent"):
+            raise ValueError(f"{self.__class__.__name__} has no parent set.")
+        return self.__parent
+
+    @property
+    def mixer(self):
+        return self.parent.mixer
+    
+    @property
+    def schema(self):
+        return self.parent.dspschema
+    
+    @property
+    def dsprest(self):
+        return self.parent.dsprest
+    
+    @property
+    def orientation(self):
+        return self.parent.orientation
+
+    @property
+    def ui(self):
+        return self.parent.ui
+
+    @property
+    def schema(self):
+        return self.parent.dspschema
+    
+    @property
+    def dsprest(self):
+        return self.parent.dsprest
+    
+    @property
+    def dsp_profile(self):
+        return self.parent.dsp_profile
+    
+
 
 class MixerControlParams(Params):
     def __init__(self, ctrl_type: MixerControlType = MixerControlType.UNKNOWN, name: str = None, names: list[str]=None, dsp_param: DspValueNode | DspParamRef = None,
                 param_type: MixerParamType = MixerParamType.GENERIC, size: int = None, curve: MixerCurve = MixerCurve.LIN, on_change: callable = None, 
                 bootstyle: str = DEFAULT, get_param_value: callable = None, value=None, unit: MixerUnit = MixerUnit.NONE, frame_params: dict = None, 
-                auto_pack=False, pack_params: dict = None, use_dsp_param_value = True, sync_dsp_param = False, ctrl_index: int = -1, log: LogWriter = None, label: str=None, 
+                pack_params: dict = None, use_dsp_param_value = True, sync_dsp_param = False, ctrl_index: int = -1, log: LogWriter = None, label: str=None, 
                 show_field_label=True, is_visible: bool | Callable[["MixerControl"], bool]=True, require_transaction=False, update_dsp=True,
                 refresh_channel=False, **kwargs):
         super().__init__(**kwargs)
@@ -168,7 +212,6 @@ class MixerControlParams(Params):
         self.bootstyle = bootstyle
         self.size = size
         self.curve = curve
-        self.auto_pack = auto_pack
         self.frame_params = frame_params
         self.unit = unit
         self.get_param_value = get_param_value
@@ -204,7 +247,7 @@ class MixerControlParams(Params):
 
         
         
-class MixerControl(tk.Frame):
+class MixerControl(MixerComponent, TyefiWidget):
     def __init__(self, channel: "MixerChannel", params: MixerControlParams):
         self.__channel = channel
         self.__dsp_param = params.dsp_param
@@ -216,21 +259,11 @@ class MixerControl(tk.Frame):
         self.__ctrl_index = params.ctrl_index
         self.__ctrl_type = params.ctrl_type
         self.__unit = params.unit
-        self.__auto_pack = params.auto_pack
         self.__label = params.label if params.label else params.name
         self.__refresh_channel = params.refresh_channel
         self.__sync_dsp_param = params.sync_dsp_param
         self.__require_transaction = params.require_transaction
         self.__update_dsp = params.update_dsp
-        if isinstance(params.is_visible, bool):
-            self.__is_visible = params.is_visible
-            self.__is_visible_callback = None
-        else:
-            self.__is_visible_callback = params.is_visible
-            self.__is_visible = self.__is_visible_callback(self)
-            
-        self.__on_visible_changed = Event("on_visible_changed")
-        self.__on_value_changed_event = Event("on_value_changed")
 
         if self.ctrl_index is not None:
             if params.names is not None and len(params.names) > self.ctrl_index:
@@ -247,21 +280,24 @@ class MixerControl(tk.Frame):
             else:
                 self.__name = self.dsp_param.parent.parent.name if self.dsp_param else f"<{self.__class__.__name__}>"
 
-
         if params.frame_params is None:
             params.frame_params = {}
         params.frame_params["name"] = self.name.lower()
         
-        super().__init__(channel.body, **(params.frame_params if params.frame_params else {}))
+        super().__init__(channel, channel.body, **(params.frame_params if params.frame_params else {}))
+        
+        if isinstance(params.is_visible, bool):
+            self.__is_visible = params.is_visible
+            self.__is_visible_callback = None
+        else:
+            self.__is_visible_callback = params.is_visible
+            self.__is_visible = self.__is_visible_callback(self)
             
+        self.__on_visible_changed = Event("on_visible_changed")
+        self.__on_value_changed_event = Event("on_value_changed")
+
         self.__ctrl = MixerControlRef(channel, self.name, self.ctrl_type, self)
         self.__log = params.log
-
-        # if self.is_visible and self.auto_pack:
-        #     if self.orientation == LayoutOrientation.VERTICAL:
-        #         self.pack(side=LEFT, fill=Y, padx=0, pady=0, **(params.pack_params if params.pack_params else {}))
-        #     else:
-        #         self.pack(side=TOP, fill=X, padx=0, pady=0, **(params.pack_params if params.pack_params else {}))
 
         if params.get_param_value:
             self._value = params.get_param_value(use_dsp_param_value=params.use_dsp_param_value)
@@ -277,11 +313,6 @@ class MixerControl(tk.Frame):
                 self.log.warn(f"Failed to find DSP parameter {self.dsp_param.module_name}.{self.dsp_param.param_name}, defaulting to 0.")   
                 self.__dsp_param = None 
                 
-        # if self.dsp_param is not None:
-        #     # restore any saved params from the active dsp profile
-        #     if self.dsp_profile.update_dsp_param(self.dsp_param):
-        #         self.log.info(f"MixerControl[{self.name}]: Restored DSP param {self.dsp_param.name} value={self.dsp_param.value} from profile {self.dsp_profile.name}")
-        
         if self._value is None and self.dsp_param is not None:
             if params.use_dsp_param_value:
                 self._value = self.dsp_param.value
@@ -352,30 +383,6 @@ class MixerControl(tk.Frame):
     @property
     def curve(self):
         return self.__curve
-    
-    @property
-    def mixer(self):
-        return self.channel.mixer
-    
-    @property
-    def schema(self):
-        return self.mixer.dspschema
-    
-    @property
-    def dsprest(self):
-        return self.mixer.dsprest
-    
-    @property
-    def orientation(self):
-        return self.mixer.orientation
-    
-    @property
-    def auto_pack(self):
-        return self.__auto_pack
-    
-    @property
-    def parent(self):
-        return self.channel
     
     @property
     def log(self):
@@ -503,22 +510,6 @@ class MixerControl(tk.Frame):
     @property
     def size(self):
         return self.__size if self.__size is not None else 0
-    
-    @property
-    def ui(self):
-        return self.mixer.ui
-
-    @property
-    def schema(self):
-        return self.ui.dspschema
-    
-    @property
-    def dsprest(self):
-        return self.ui.dsprest
-    
-    @property
-    def dsp_profile(self):
-        return self.ui.dsp_profile
     
     @property
     def sync_dsp_param(self):
@@ -710,21 +701,43 @@ class MixerToggle(MixerControl):
 
 
 
+
 class MixerButtonParams(MixerControlParams):
     def __init__(self, base_params: MixerControlParams = MixerControlParams(ctrl_type=MixerControlType.BUTTON), 
-                command: Callable[["MixerButton"], None]=None):
+                command: Callable[["MixerButton"], None]=None, btn_params: ButtonParams=None):
         base_params.ctrl_type = MixerControlType.BUTTON
         super().__init__(**base_params.kwargs)
         self.command = command
+        self.btn_params = btn_params
 
 class MixerButton(MixerControl):
     def __init__(self, parent: "MixerChannel", params: MixerButtonParams = MixerButtonParams()):
         super().__init__(parent, params)
+        self.__command = params.command
+
+        btn_params = params.btn_params.clone() if params.btn_params is not None else ButtonParams()
+        btn_params.set("text", self.label if params.show_field_label else None)
+        btn_params.set("textvariable", self.value_text_var if params.show_field_label else None)
+        btn_params.set("bootstyle", "default")
+        btn_params.set("command", self._on_btn_clicked)
         
-        self.__button = ttk.Button(self, text=self.label if params.show_field_label else "", 
-                                command=lambda: params.command(self) if params.command else None, 
-                                bootstyle="success")
+        self.__button = ttk.Button(self, **btn_params.kwargs)
         self.__button.pack(side=TOP, padx=5, pady=5)
+    
+    def _on_btn_clicked(self, *args):
+        if self.__command is not None:
+            if self.__command(self) == "break":
+                return
+
+        if self.on_change_handler is not None:
+            if self.on_change_handler(self):
+                return
+
+        if self.value_var is not None:
+            # toggle boolean value if no handler provided
+            current_value = self.value_var.get()
+            if isinstance(current_value, bool):
+                self.value_var.set(not current_value)
 
     def _on_no_value_detected(self):
         # button has no value, only an action so don't raise error here
@@ -735,13 +748,14 @@ class MixerButton(MixerControl):
 class MixerLabelParams(MixerControlParams):
     def __init__(self, base_params: MixerControlParams = MixerControlParams(ctrl_type=MixerControlType.LABEL), 
                 text: str = None, command: Callable[["MixerLabel"], None]=None, trigger_ctrl: MixerControl | list[MixerControl] | str | list[str] = None,
-                trigger_event: Event | list[Event] = None, label_params: dict = None):
+                trigger_event: Event | list[Event] = None, label_params: LabelParams = None):
         base_params.ctrl_type = MixerControlType.LABEL
         super().__init__(**base_params.kwargs)
         self.text = text
         self.command = command
         self.trigger_ctrl = trigger_ctrl
         self.trigger_event = trigger_event
+        self.label_params = label_params
 
 class MixerLabel(MixerControl):
     def __init__(self, parent: "MixerChannel", params: MixerLabelParams = MixerLabelParams()):
@@ -891,6 +905,8 @@ class MixerSpinbox(MixerControl):
     def __on_sub_clicked(self):
         self.__modify_value(-self.step)
 
+
+
 class MixerKnobParams(MixerControlParams):
     def __init__(self, base_params: MixerControlParams = None, min_value: float = None, max_value: float = None,
                 update_on_release=None, meter_params: MeterParams = None):
@@ -1003,6 +1019,7 @@ class MixerKnob(MixerControl):
             return
         
         super()._on_value_changed()
+
 
 
 class MixerOptionsParams(MixerControlParams):
@@ -1201,6 +1218,62 @@ class MixerControlRef:
 
 
 
+class MixerToolbuttonParams(Params):
+    def __init__(self, name: str=None, icon: str | ImageTk.PhotoImage=None, command: Callable[["MixerToolbutton"], None]=None,
+                    layout: LayoutParams=None):
+        super().__init__()
+        self.name = name
+        self.icon = icon
+        self.command = command
+        self.layout = layout
+
+
+class MixerToolbutton(TyefiWidget):
+    def __init__(self, parent: "MixerChannel", params: MixerToolbuttonParams):
+        super().__init__(parent, name=params.name)
+        self.__icon = params.icon
+        self.__command = params.command
+
+        if params.icon is None:
+            # default to a generic icon if none provided
+            self.__icon = fa("cog", fill="white", scale_to_width=24)
+        elif isinstance(params.icon, str):
+            self.__icon = fa(params.icon, fill="white", scale_to_width=24)
+        elif isinstance(params.icon, ImageTk.PhotoImage):
+            self.__icon = params.icon
+        else:
+            raise ValueError(f"Invalid icon type for MixerToolbutton: {type(params.icon)}. Must be a string (FontAwesome icon name) or a PhotoImage.")
+        
+        self.__btn = ttk.Button(self, image=self.__icon, bootstyle="toolbutton", command=lambda: self.__command(self) if self.__command else None)
+        self.__btn.pack(side=LEFT, padx=5, pady=5)
+
+
+class MixerToolbarParams(Params):
+    def __init__(self, align: HorizontalAlignment=None, buttons: list[WidgetParams]=None, layout: LayoutParams=None):
+        super().__init__()
+        self.align = align
+        self.buttons = buttons
+        self.layout = layout
+
+class MixerToolbar(TyefiWidget):
+    def __init__(self, parent: "MixerChannel | Mixer", params: MixerToolbarParams=None):
+        super().__init__(parent)
+        self.__align = params.align if params and params.align else HorizontalAlignment.RIGHT
+        self.__buttons: list[MixerToolbutton] = []
+
+        params = params.clone() if params else MixerToolbarParams()
+
+        self.__frame = ttk.TyefiWidget(self)
+
+        if params.layout:
+            self.__frame.perform_layout(params.layout)
+        else:
+            # default layout
+            pass
+
+    def add_button(self, btn_params: MixerToolbuttonParams):
+        pass
+
 
 
 class MixerChannelParams(Params):
@@ -1225,12 +1298,20 @@ class MixerChannelParams(Params):
 
 
 
-class MixerChannel(TyefiWidget):
+class MixerChannel(MixerComponent, TyefiWidget):
     CH_SIZE = 240
     
     def __init__(self, parent: "Mixer", ch_params: MixerChannelParams = None):
         ch_params = ch_params if ch_params else MixerChannelParams()
         self.__parent = parent
+
+        scroll_dir = ScrollDir.NONE
+        width = ch_params.size if ch_params.size is not None else (MixerChannel.CH_SIZE if parent.orientation == LayoutOrientation.VERTICAL else None)
+        height = None if parent.orientation == LayoutOrientation.VERTICAL else ch_params.size if ch_params.size is not None else MixerChannel.CH_SIZE
+
+        super().__init__(parent, parent.body, name=ch_params.name, bg=ch_params.body_bg, 
+                        width=width, height=height, borderwidth=2, relief=ttk.RIDGE)
+        
         self.__name = ch_params.name
         self.__ctrl_orient = ch_params.ctrl_orient
         self.__log = LogWriter(source=self, name=f"{parent.log.name}.{self.name}")
@@ -1255,16 +1336,16 @@ class MixerChannel(TyefiWidget):
         self.__on_visible_changed = Event("on_visible_changed")
         
         if self.ctrl_orient is None:
-            self.__ctrl_orient = self.orientation
+            self.__ctrl_orient = parent.orientation
         
         scroll_dir = ScrollDir.NONE
-        width = ch_params.size if ch_params.size is not None else (MixerChannel.CH_SIZE if self.orientation == LayoutOrientation.VERTICAL else None)
-        height = None if self.orientation == LayoutOrientation.VERTICAL else ch_params.size if ch_params.size is not None else MixerChannel.CH_SIZE
+        width = ch_params.size if ch_params.size is not None else (MixerChannel.CH_SIZE if parent.orientation == LayoutOrientation.VERTICAL else None)
+        height = None if parent.orientation == LayoutOrientation.VERTICAL else ch_params.size if ch_params.size is not None else MixerChannel.CH_SIZE
 
         # if ch_params.scrollable:
-        #     if self.orientation == LayoutOrientation.VERTICAL:
+        #     if parent.orientation == LayoutOrientation.VERTICAL:
         #         scroll_dir = ScrollDir.VERTICAL
-        #     elif self.orientation == LayoutOrientation.HORIZONTAL:
+        #     elif parent.orientation == LayoutOrientation.HORIZONTAL:
         #         scroll_dir = ScrollDir.HORIZONTAL
 
         # ph = parent.parent.winfo_height()
@@ -1274,8 +1355,8 @@ class MixerChannel(TyefiWidget):
         # super().__init__(parent.body, name=ch_params.name, bg=ch_params.body_bg, show_scrollbar=False,
         #                 width=width, height=height, scroll_dir=scroll_dir, borderwidth=2, relief=ttk.RIDGE)
         
-        super().__init__(parent.body, name=ch_params.name, bg=ch_params.body_bg, 
-                        width=width, height=height, borderwidth=2, relief=ttk.RIDGE)
+        # super().__init__(parent, parent.body, name=ch_params.name, bg=ch_params.body_bg, 
+        #                 width=width, height=height, borderwidth=2, relief=ttk.RIDGE)
         self._create_header()
         
     @property
@@ -1296,26 +1377,6 @@ class MixerChannel(TyefiWidget):
     @property
     def ctrl_orient(self):
         return self.__ctrl_orient
-
-    @property
-    def mixer(self):
-        return self.__parent
-    
-    @property
-    def schema(self):
-        return self.mixer.dspschema
-    
-    @property
-    def dsp_profile(self):
-        return self.ui.dsp_profile
-    
-    @property
-    def dsprest(self):
-        return self.mixer.dsprest
-
-    @property
-    def orientation(self):
-        return self.mixer.orientation
     
     @property
     def ctrl_spacing(self):
@@ -1980,27 +2041,30 @@ class EqFilterResponse(TyefiWidget):
 
 
 
-class Mixer(ScrollFrame):
+class Mixer(MixerComponent, ScrollFrame):
     HUD_WIDTH = 400
     HUD_HEIGHT = 300
 
     def __init__(self, parent: TyefiScene, orientation: LayoutOrientation = LayoutOrientation.VERTICAL,
                 layout_mode: MixerLayoutModes=MixerLayoutModes.DEFAULT, channel_padding=0, channel_spacing=0):
-        super().__init__(parent, 
+        self.__scene = parent
+        super().__init__(
+                        self,
+                        parent, 
                         "mixer",
                         show_scrollbar=False,
                         scroll_dir=ScrollDir.BOTH,
                         # scroll_dir=ScrollDir.HORIZONTAL if orientation == LayoutOrientation.VERTICAL else ScrollDir.VERTICAL, 
                         borderwidth=0,
                         relief=ttk.RIDGE)
-        self.__parent = parent
+        # self.__parent = parent
         self.__channels: list[MixerChannel] = []
         self.__orientation = orientation
         self.__channel_padding = channel_padding
         self.__channel_spacing = channel_spacing
         self.__layout_mode = layout_mode
         
-        self.log.info(f"mixer width: {self.parent.winfo_width()}px, height: {self.parent.winfo_height()}px")
+        self.log.info(f"mixer width: {self.scene.winfo_width()}px, height: {self.scene.winfo_height()}px")
         
         self.pack(
             anchor="nw",
@@ -2039,12 +2103,20 @@ class Mixer(ScrollFrame):
         self.__hud_value_label.place(relx=0.5, rely=0.7, anchor=CENTER)
 
     @property
+    def scene(self):
+        return self.__scene
+
+    @property
+    def mixer(self):
+        return self
+
+    @property
     def ui(self):
-        return self.__parent.ui
+        return self.scene.ui
     
     @property
     def parent(self):
-        return self.__parent
+        return None
 
     @property
     def schema(self):
@@ -2122,8 +2194,8 @@ class Mixer(ScrollFrame):
         hud_y = cy
         if hud_y - (Mixer.HUD_HEIGHT / 2) < 50:
             hud_y = Mixer.HUD_HEIGHT / 2 + 50
-        elif hud_y + (Mixer.HUD_HEIGHT / 2) > self.parent.winfo_screenheight() - 50:
-            hud_y = self.parent.winfo_screenheight() - (Mixer.HUD_HEIGHT / 2) - 50
+        elif hud_y + (Mixer.HUD_HEIGHT / 2) > self.scene.winfo_screenheight() - 50:
+            hud_y = self.scene.winfo_screenheight() - (Mixer.HUD_HEIGHT / 2) - 50
         
         self.__hud_ctrl = ctrl
         self.__hud_name_label.configure(text=f"{ctrl.label}")

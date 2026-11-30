@@ -211,7 +211,7 @@ class EqScene(TyefiScene):
             ))
             ctrl_params.append(MixerToggleParams(
                 cb_params = CheckbuttonParams(
-                    bootstyle="danger"
+                    bootstyle="danger-outline-toolbutton"
                 ),
                 base_params = MixerControlParams(
                     name="Remove Filter",

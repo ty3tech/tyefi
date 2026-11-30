@@ -15,6 +15,10 @@ from tyefi.dsp.dsprest import *
 from tyefi.dsp.schema import DspSchema
 import customtkinter as ctk
 from tyefi.dsp.profile import DspProfile
+# TODO: this module should be importing widgets, not the other way around and we should move
+# the base Widget and Scene class into the widgets module, but for now we need to avoid circular imports 
+# so we put the base Widget/Scene class here and import main from the widgets module
+from tyefi.ui.widgets import *
 from tyefi.ui.gestures import *
 from tyefi.controls import TyefiControls
 
@@ -43,37 +47,14 @@ class TyefiSceneState(Enum):
     ACTIVE = 4,
     DESTROYED = 5
 
-    
-class TyefiWidget(tk.Frame):
+
+
+
+class TyefiWidget(TFWidget):
     def __init__(self, parent: "TyefiWidget | ttk.Widget", name: str=None, 
                  log: LogWriter = None, log_level=DEF_LOG_LEVEL, **kwargs):
-        self.__parent = parent
-        self.__log = log if log is not None else LogWriter(source=self, name=name, min_sev=log_level)
-        
-        if is_null_or_empty(name):
-            name = f"widget_{id(self)}"
-        # elif name[0].isupper():
-        #     name = name[0].lower() + name[1:]
-        elif name[0].isnumeric():
-            name = f"widget_{name}"
-            
-        self.__name = name.lower()
-        super().__init__(parent, name=self.__name, **kwargs)
-        
-    @property
-    def parent(self) -> "TyefiWidget | ttk.Widget":
-        """Get the parent TyefiWidget instance."""
-        return self.__parent
+        super().__init__(parent, name=name, log=log, log_level=log_level, **kwargs)
     
-    @property
-    def log(self):
-        return self.__log
-
-    @property
-    def name(self) -> str | None:
-        """Get the name of the widget."""
-        return self.__name
-
     @property
     def scene(self) -> "TyefiScene | None":
         """Get the TyefiScene instance associated with this widget."""
@@ -96,14 +77,98 @@ class TyefiWidget(tk.Frame):
         if scene is not None:
             return scene.ui
         return None
+    
+# class TyefiWidget(tk.Frame):
+#     @classmethod
+#     def perform_layout(cls, widget: tk.Widget, layout_params: LayoutParams, forget_existing: bool=False):
+#         if widget is None or layout_params is None:
+#             raise ValueError("TyefiWidget.perform_layout: widget and layout_params are required.")
 
-    def event_emit(self, eargs: "TyefiEventArgs"):
-        """Emit an event to the TyefiUI event manager."""
-        ui = self.ui
-        if ui is not None:
-            ui.event_mgr.handle_event(eargs)
-        else:
-            self.log.error("TyefiWidget.event_emit: No TyefiUI instance found, cannot emit event.")
+#         if forget_existing and widget.winfo_ismapped():
+#             if widget.winfo_manager() == "pack":
+#                 widget.pack_forget()
+#             if widget.winfo_manager() == "grid":
+#                 widget.grid_forget()
+#             if widget.winfo_manager() == "place":
+#                 widget.place_forget()
+
+#         if layout_params.layout_type == LayoutType.PACK:
+#             if not isinstance(layout_params, PackParams):
+#                 raise ValueError(f"layout_params.layout_type is PACK but is not an instance of PackParams: {type(layout_params)}")
+            
+#             widget.pack(**layout_params.kwargs)
+#         elif layout_params.layout_type == LayoutType.GRID:
+#             if not isinstance(layout_params, PackParams):
+#                 raise ValueError(f"layout_params.layout_type is GRID but is not an instance of GridParams: {type(layout_params)}")
+            
+#             widget.grid(**layout_params.kwargs)
+#         elif layout_params.layout_type == LayoutType.PLACE:
+#             if not isinstance(layout_params, PackParams):
+#                 raise ValueError(f"layout_params.layout_type is PLACE but is not an instance of PlaceParams: {type(layout_params)}")
+            
+#             widget.place(**layout_params.kwargs)
+#         else:
+#             raise ValueError(f"Invalid or unknown LayoutType: {widget.layout_type}")
+    
+#     def __init__(self, parent: "TyefiWidget | ttk.Widget", name: str=None, 
+#                  log: LogWriter = None, log_level=DEF_LOG_LEVEL, **kwargs):
+#         self.__parent = parent
+#         self.__log = log if log is not None else LogWriter(source=self, name=name, min_sev=log_level)
+        
+#         if is_null_or_empty(name):
+#             name = f"widget_{id(self)}"
+#         # elif name[0].isupper():
+#         #     name = name[0].lower() + name[1:]
+#         elif name[0].isnumeric():
+#             name = f"widget_{name}"
+            
+#         self.__name = name.lower()
+#         super().__init__(parent, name=self.__name, **kwargs)
+        
+#     @property
+#     def parent(self) -> "TyefiWidget | ttk.Widget":
+#         """Get the parent TyefiWidget instance."""
+#         return self.__parent
+    
+#     @property
+#     def log(self):
+#         return self.__log
+
+#     @property
+#     def name(self) -> str | None:
+#         """Get the name of the widget."""
+#         return self.__name
+
+#     @property
+#     def scene(self) -> "TyefiScene | None":
+#         """Get the TyefiScene instance associated with this widget."""
+#         current = self
+#         while current is not None:
+#             if isinstance(current, TyefiScene):
+#                 return current
+#             if hasattr(current, "parent"):
+#                 current = current.parent
+#             else:
+#                 current = current.master  # fallback to master if no parent attribute
+#                 # error("TyefiWidget.scene: parent has no 'parent' attribute, cannot traverse up to TyefiScene.")
+#                 # current = None
+#         return None
+    
+#     @property
+#     def ui(self) -> "TyefiUI | None":
+#         """Get the TyefiUI instance associated with this widget."""
+#         scene = self.scene
+#         if scene is not None:
+#             return scene.ui
+#         return None
+
+#     def event_emit(self, eargs: "TyefiEventArgs"):
+#         """Emit an event to the TyefiUI event manager."""
+#         ui = self.ui
+#         if ui is not None:
+#             ui.event_mgr.handle_event(eargs)
+#         else:
+#             self.log.error("TyefiWidget.event_emit: No TyefiUI instance found, cannot emit event.")
 
 
 
@@ -775,7 +840,7 @@ class TyefiUI(TyefiEngine):
         self.__client_id = TyefiEventClient.UI
         self.__log = LogWriter(source=self, name="tyefi_ui")
         self.__event_mgr = TyefiEventManager(self.__client_id)
-        self.__ipc = TyefiIpc(self.__client_id, event_mgr=self.__event_mgr)
+        self.__ipc = TyefiIpc(self.__client_id, event_mgr=self.__event_mgr) if ENV.get_bool("IPC_ENABLED", False) else None
         self.__is_running = False
         self.__settings = TyefiUISettings.load(auto_save=True, event_mgr=self.__event_mgr)
         self.__timed_actions: list[TimedAction] = []
@@ -1265,6 +1330,8 @@ class TyefiUI(TyefiEngine):
         while event is not None:
             try:
                 if event.event_type == TyefiEvents.PING:
+                    if self.__ipc is None:
+                        raise Exception(f"Received PING event but IPC is not enabled!")
                     pong = TyefiEventArgs(event.source_client, TyefiEvents.PONG, response_id=event.id)
                     self.__event_mgr.log.info(f"Received PING[{event.id}] event from {event.source_client.name}, sending PONG[{pong.id}] response.")
                     self.__ipc.publish(pong)
@@ -1278,14 +1345,6 @@ class TyefiUI(TyefiEngine):
                 elif event.event_type == TyefiEvents.VOLUME_CHANGED:
                     if self.settings.remember_volume:
                         self.settings.initial_volume = self.volume.pct
-                        
-                    # volume: VolumeValues = event.get("volume")
-                    # if volume is None:
-                    #     self.__event_mgr.log.error("Volume changed event received with no volume data.")
-                    #     volume = self.__dsprest.get_volume(VolumeFormat.ALL)
-                    #     if volume is None:
-                    #         self.__event_mgr.log.error("Failed to get current volume after volume changed event.")
-                    # self.volume = volume
                 elif event.event_type == TyefiEvents.MUTE_CHANGED:
                     mute: bool = event.get_or_fail("is_muted")
                     self.settings.muted = mute
@@ -1304,8 +1363,6 @@ class TyefiUI(TyefiEngine):
                     old_value = event.get("old_value")
                     new_value = event.get("new_value")
                     self.log.info(f"Settings changed event received for setting: {setting}, old_value: {old_value}, new_value: {new_value}")
-                    # if setting == TyefiUISettings.REMEMBER_VOLUME and self.settings.remember_volume:
-                    #     self.volume = self.__last_volume
                 elif event.event_type == TyefiEvents.SETTINGS_SAVED:
                     self.log.info("settings saved")
                 elif event.event_type == TyefiEvents.UI_INVOKE:
@@ -1337,6 +1394,9 @@ class TyefiUI(TyefiEngine):
         
     def __send_ping(self):
         """Send a ping message to the SERVICE to keep it alive."""
+        if self.__ipc is None:
+            error("send_ping: IPC is not enabled")
+            return
         if self.__current_ping is not None:
             self.log.warn("Previous ping still outstanding, not sending another ping.")
             return
@@ -1358,11 +1418,15 @@ class TyefiUI(TyefiEngine):
         try:
             self.event_mgr.subscribe(on_log_write_event, TyefiEvents.LOG_WRITTEN, TyefiEventClient.UI)
             
-            self.__ipc.subscribe(TyefiEventClient.SERVICE)
-            self.__ipc.start_publishing()
-        
-            self.__ipc.publish(TyefiEventArgs(self.__client_id, TyefiEvents.UI_STARTED))
-        
+            if self.__ipc is not None:
+                self.__ipc.subscribe(TyefiEventClient.SERVICE)
+                self.__ipc.start_publishing()
+            
+                self.__ipc.publish(TyefiEventArgs(self.__client_id, TyefiEvents.UI_STARTED))
+
+                if self.env.get_bool("SEND_PING", default=False):
+                    self.__timed_actions.append(TimedAction(self.__send_ping, self.env.get_float("SEND_PING_INTERVAL", default=5.0), executor=self.__executor))
+
             now_time = now()
             prev_frame = now_time
             self.__idle_tasks_timer.start(now_time)
@@ -1370,10 +1434,6 @@ class TyefiUI(TyefiEngine):
             self.__tyefi_events_timer.start(now_time)
             self.__tyefi_components_timer.start(now_time)
             
-            
-            if self.env.get_bool("SEND_PING", default=False):
-                self.__timed_actions.append(TimedAction(self.__send_ping, self.env.get_float("SEND_PING_INTERVAL", default=5.0), executor=self.__executor))
-
             if self.__current_scene is None:
                 try:
                     self.load_scene(self.__scenes.get(self.settings.default_scene))
@@ -1442,15 +1502,16 @@ class TyefiUI(TyefiEngine):
             except Exception as ex:
                 self.log.error(f"Failed to run shutdown script, shutting down manually: {ex}", ex)
                 
-                try:
-                    self.__ipc.publish(TyefiEventArgs(self.__client_id, TyefiEvents.UI_EXIT))
-                except Exception as ex:
-                    self.log.error(f"Failed to publish UI_EXIT event: {ex}", ex)
-                
-                try:
-                    self.__ipc.shutdown()
-                except Exception as ex:
-                    self.log.error(f"Failed to shutdown IPC: {ex}", ex)
+                if self.__ipc is not None:
+                    try:
+                        self.__ipc.publish(TyefiEventArgs(self.__client_id, TyefiEvents.UI_EXIT))
+                    except Exception as ex:
+                        self.log.error(f"Failed to publish UI_EXIT event: {ex}", ex)
+                    
+                    try:
+                        self.__ipc.shutdown()
+                    except Exception as ex:
+                        self.log.error(f"Failed to shutdown IPC: {ex}", ex)
                 
                 try:
                     self.__root.quit()

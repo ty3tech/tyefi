@@ -1,17 +1,170 @@
 from tyefi.ui.__init__ import *
-from tyefi.ui.main import TyefiWidget
+# TODO: this module shouldn't be importing main, it should be the other way around and we should move
+# the base Widget and Scene class into this module, but for now we need to avoid circular imports 
+# so we put the base Widget class here and import main at the end of this file
+# from tyefi.ui.main import *
 from tyefi.ui.gestures import *
 from tyefi.ui.styling import *
 import platform
+from PIL import ImageTk, Image
 
 
+# https://docs.python.org/3/library/tkinter.ttk.html#tkinter.ttk.Widget
+# /usr/lib/python3.11/tkinter/constants.py
 
 
+class HorizontalAlignment(Enum):
+    LEFT = "left"
+    CENTER = "center"
+    RIGHT = "right"
+
+class VerticalAlignment(Enum):
+    TOP = "top"
+    CENTER = "center"
+    BOTTOM = "bottom"
+
+
+class LayoutType(Enum):
+    PACK = "pack"
+    GRID = "grid"
+    PLACE = "place"
+
+class LayoutSide(Enum):
+    LEFT='left'
+    TOP='top'
+    RIGHT='right'
+    BOTTOM='bottom'
+
+class LayoutFill(Enum):
+    NONE='none'
+    X='x'
+    Y='y'
+    BOTH='both'
+
+class LayoutAnchor(Enum):
+    N='n'
+    S='s'
+    W='w'
+    E='e'
+    NW='nw'
+    SW='sw'
+    NE='ne'
+    SE='se'
+    NS='ns'
+    EW='ew'
+    NSEW='nsew'
+    CENTER='center'
+
+class LayoutParams(Params):
+    def __init__(self, layout_type: LayoutType = None, **kwargs):
+        super().__init__(**kwargs)
+        self.layout_type = layout_type
+
+class PackParams(LayoutParams):
+    """Pack a widget in the parent widget. Use as options:
+    after=widget - pack it after you have packed widget
+    anchor=NSEW (or subset) - position widget according to
+                                given direction
+    before=widget - pack it before you will pack widget
+    expand=bool - expand widget if parent size grows
+    fill=NONE or X or Y or BOTH - fill widget if widget grows
+    in=master - use master to contain this widget
+    in_=master - see 'in' option description
+    ipadx=amount - add internal padding in x direction
+    ipady=amount - add internal padding in y direction
+    padx=amount - add padding in x direction
+    pady=amount - add padding in y direction
+    side=TOP or BOTTOM or LEFT or RIGHT -  where to add this widget.
+    """
+    def __init__(self, side: LayoutSide = None, fill: LayoutFill = None, expand: bool = None, padx: int=None, pady: int=None, **kwargs):
+        
+        super().__init__(LayoutType.PACK, **kwargs)
+        self.side = side
+        self.fill = fill
+        self.expand = expand
+        self.padx = padx
+        self.pady = pady
+
+class GridParams(LayoutParams):
+    """Position a widget in the parent widget in a grid. Use as options:
+    column=number - use cell identified with given column (starting with 0)
+    columnspan=number - this widget will span several columns
+    in=master - use master to contain this widget
+    in_=master - see 'in' option description
+    ipadx=amount - add internal padding in x direction
+    ipady=amount - add internal padding in y direction
+    padx=amount - add padding in x direction
+    pady=amount - add padding in y direction
+    row=number - use cell identified with given row (starting with 0)
+    rowspan=number - this widget will span several rows
+    sticky=NSEW - if cell is larger on which sides will this
+                    widget stick to the cell boundary
+    """
+    def __init__(self, row: int=None, column: int=None, rowspan: int=None, columnspan: int=None, sticky: LayoutAnchor = None, padx: int=None, pady: int=None, **kwargs):
+        super().__init__(LayoutType.GRID, **kwargs)
+        tk.BOTTOM
+        self.row = row
+        self.column = column
+        self.rowspan = rowspan
+        self.columnspan = columnspan
+        self.sticky = sticky
+        self.padx = padx
+        self.pady = pady
+
+class PlaceParams(LayoutParams):
+    """Place a widget in the parent widget. Use as options:
+    in=master - master relative to which the widget is placed
+    in_=master - see 'in' option description
+    x=amount - locate anchor of this widget at position x of master
+    y=amount - locate anchor of this widget at position y of master
+    relx=amount - locate anchor of this widget between 0.0 and 1.0
+                    relative to width of master (1.0 is right edge)
+    rely=amount - locate anchor of this widget between 0.0 and 1.0
+                    relative to height of master (1.0 is bottom edge)
+    anchor=NSEW (or subset) - position anchor according to given direction
+    width=amount - width of this widget in pixel
+    height=amount - height of this widget in pixel
+    relwidth=amount - width of this widget between 0.0 and 1.0
+                        relative to width of master (1.0 is the same width
+                        as the master)
+    relheight=amount - height of this widget between 0.0 and 1.0
+                        relative to height of master (1.0 is the same
+                        height as the master)
+    bordermode="inside" or "outside" - whether to take border width of
+                                        master widget into account
+    """
+    def __init__(self, x: int=None, y: int=None, relx: float=None, rely: float=None, anchor: LayoutAnchor = None, **kwargs):
+        super().__init__(LayoutType.PLACE, **kwargs)
+        self.x = x
+        self.y = y
+        self.relx = relx
+        self.rely = rely
+        self.anchor = anchor
         
 
+class WidgetParams(Params):
+    def __init__(self, name: str=None, **kwargs):
+        super().__init__(**kwargs)
+        self.name = name
+
+class LabelParams(WidgetParams):
+    def __init__(self, text: str=None, textvariable: ttk.StringVar=None, underline: int=None, 
+                    image: str | ImageTk.PhotoImage=None, compound: str=None, width: int=None, **kwargs):
+        super().__init__(**kwargs)
+
+class RadiobuttonParams(WidgetParams):
+    pass
+
+class ButtonParams(WidgetParams):
+    def __init__(self, bootstyle: str=None, textvariable: ttk.StringVar=None, text: str=None, variable: ttk.BooleanVar=None, **kwargs):
+        super().__init__(**kwargs)
+        self.bootstyle = bootstyle
+        self.textvariable=textvariable
+        self.text = text
+        self.variable = variable
 
 
-class ScaleParams(Params):
+class ScaleParams(WidgetParams):
     def __init__(self,
             bootstyle=None, class_: str = None, command: str | Callable = None,
             cursor = None, from_: float = None, length = None, name: str = None,
@@ -35,9 +188,81 @@ class ScaleParams(Params):
         self.variable = variable
         
         
-class LabelParams(Params):
+class LabelParams(WidgetParams):
     def __init__(self,  **kwargs):
         super().__init__(**kwargs)
+
+
+
+class TFWidget(tk.Frame):
+    @classmethod
+    def perform_layout(cls, widget: tk.Widget, layout_params: LayoutParams, forget_existing: bool=False):
+        if widget is None or layout_params is None:
+            raise ValueError("TFWidget.perform_layout: widget and layout_params are required.")
+
+        if forget_existing and widget.winfo_ismapped():
+            if widget.winfo_manager() == "pack":
+                widget.pack_forget()
+            if widget.winfo_manager() == "grid":
+                widget.grid_forget()
+            if widget.winfo_manager() == "place":
+                widget.place_forget()
+
+        if layout_params.layout_type == LayoutType.PACK:
+            if not isinstance(layout_params, PackParams):
+                raise ValueError(f"layout_params.layout_type is PACK but is not an instance of PackParams: {type(layout_params)}")
+            
+            widget.pack(**layout_params.kwargs)
+        elif layout_params.layout_type == LayoutType.GRID:
+            if not isinstance(layout_params, PackParams):
+                raise ValueError(f"layout_params.layout_type is GRID but is not an instance of GridParams: {type(layout_params)}")
+            
+            widget.grid(**layout_params.kwargs)
+        elif layout_params.layout_type == LayoutType.PLACE:
+            if not isinstance(layout_params, PackParams):
+                raise ValueError(f"layout_params.layout_type is PLACE but is not an instance of PlaceParams: {type(layout_params)}")
+            
+            widget.place(**layout_params.kwargs)
+        else:
+            raise ValueError(f"Invalid or unknown LayoutType: {widget.layout_type}")
+    
+    def __init__(self, parent: "TyefiWidget | ttk.Widget", name: str=None, 
+                 log: LogWriter = None, log_level=DEF_LOG_LEVEL, **kwargs):
+        self.__parent = parent
+        self.__log = log if log is not None else LogWriter(source=self, name=name, min_sev=log_level)
+        
+        if is_null_or_empty(name):
+            name = f"widget_{id(self)}"
+        # elif name[0].isupper():
+        #     name = name[0].lower() + name[1:]
+        elif name[0].isnumeric():
+            name = f"widget_{name}"
+            
+        self.__name = name.lower()
+        super().__init__(parent, name=self.__name, **kwargs)
+        
+    @property
+    def parent(self) -> "TyefiWidget | ttk.Widget":
+        """Get the parent TyefiWidget instance."""
+        return self.__parent
+    
+    @property
+    def log(self):
+        return self.__log
+
+    @property
+    def name(self) -> str | None:
+        """Get the name of the widget."""
+        return self.__name
+
+    def event_emit(self, eargs: "TyefiEventArgs"):
+        """Emit an event to the TyefiUI event manager."""
+        ui = self.ui
+        if ui is not None:
+            ui.event_mgr.handle_event(eargs)
+        else:
+            self.log.error("TyefiWidget.event_emit: No TyefiUI instance found, cannot emit event.")
+
 
 
 
@@ -67,7 +292,7 @@ class BackButton(ttk.Button):
 
 
 
-class ScrollFrame(TyefiWidget):
+class ScrollFrame(TFWidget):
     def __init__(self, parent: "TyefiWidget | ttk.Widget", name: str=None, 
                 scroll_dir: ScrollDir = ScrollDir.VERTICAL, show_scrollbar=False, scroll_increment=1,
                 log: LogWriter = None, log_level=DEF_LOG_LEVEL, **kwargs):

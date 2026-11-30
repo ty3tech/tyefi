@@ -35,6 +35,7 @@ class LayoutOrientation(Enum):
     HORIZONTAL = "horizontal"
 
 
+
 class TyefiUISetting(TyefiSetting):
     def __init__(self, settings: "TyefiUISettings", name, getter, setter, readonly=None):
         super().__init__(settings, name, getter, setter, readonly)
