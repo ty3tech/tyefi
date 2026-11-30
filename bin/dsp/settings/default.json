@@ -6,7 +6,7 @@
         "sha1": "AE20C85C068E22219A38B6CCFA4371C2629944EF"
     },
     "params": {
-        "tyefi.IC 1.speaker_channel.speaker1_channel.ALG0.index": 3,
+        "tyefi.IC 1.speaker_channel.speaker1_channel.ALG0.index": 0,
         "tyefi.IC 1.speaker_channel.speaker2_channel.ALG0.index": 1,
         "tyefi.IC 1.speaker_levels.ALG2.target": 0.4814445609286352,
         "tyefi.IC 1.speaker_levels.ALG3.target": 0.5003339452670719,
@@ -31,58 +31,57 @@
             "fs": 48000,
             "type": "LowPass",
             "biquad": {
-                "a0": 1,
-                "a1": 0,
-                "a2": 0,
-                "b0": 1,
-                "b1": 0,
-                "b2": 0
+                "a0": 1.1222288738034063,
+                "a1": -1.877436505872144,
+                "a2": 0.8777711261965937,
+                "b0": 0.030640873531963986,
+                "b1": 0.06128174706392797,
+                "b2": 0.030640873531963986
             },
             "gain_db": 0.0,
-            "is_enabled": 0,
+            "is_enabled": 1,
             "subtype": null,
             "freq1": 2688.345876571554,
             "q": 1.41
         },
         "tyefi.IC 1.spdif_eq.spdif2_eq.ALG0.Channel1": {
-            "fs": 0.0,
+            "fs": -4.0,
             "type": "LowShelf",
             "biquad": {
-                "a0": 1,
-                "a1": 0,
-                "a2": 0,
-                "b0": 1,
-                "b1": 0,
-                "b2": 0
+                "a0": 2.2712367361475714,
+                "a1": -3.4687746160042314,
+                "a2": 1.513853992062851,
+                "b0": 1.4142614235366113,
+                "b1": -2.199500996542746,
+                "b2": 0.963117194723223
             },
-            "gain_db": 0.0,
-            "is_enabled": 0,
+            "gain_db": -4.0,
+            "is_enabled": 1,
             "subtype": null,
             "freq1": 167.74512328072825,
-            "boost": 0.0,
+            "boost": -1.0,
             "slope": 1.0
         },
-        "tyefi.IC 1.speaker_channel.speaker3_channel.ALG0.index": 0,
-        "tyefi.IC 1.speaker_channel.speaker4_channel.ALG0.index": 1,
+        "tyefi.IC 1.speaker_channel.speaker3_channel.ALG0.index": 3,
+        "tyefi.IC 1.speaker_channel.speaker4_channel.ALG0.index": 3,
         "tyefi.IC 1.master_eq.master_eq.ALG0.Channel0": {
             "fs": 48000,
             "type": "LowPass",
             "biquad": {
-                "a0": 1,
-                "a1": 0,
-                "a2": 0,
-                "b0": 1,
-                "b1": 0,
-                "b2": 0
+                "a0": 1.2105358813167588,
+                "a1": -1.6093564284320914,
+                "a2": 0.7894641186832413,
+                "b0": 0.09766089289197716,
+                "b1": 0.19532178578395432,
+                "b2": 0.09766089289197716
             },
             "gain_db": 0.0,
-            "is_enabled": 0,
+            "is_enabled": 1,
             "subtype": null,
-            "freq1": 770.7438709015282,
+            "freq1": 4856.107981021919,
             "q": 1.41
         },
         "tyefi.IC 1.master_limits.ALG0.target": 0.5403651557326679,
-        "tyefi.IC 1.bass.spdif1_subharm.ALG0.index": 1.0,
         "tyefi.IC 1.spdif2_level.ALG0.target": 1.0,
         "tyefi.IC 1.spdif1_level.ALG0.target": 0.3971713056606347,
         "tyefi.IC 1.bass.spdif1_dyn_bass.ALG0.index": 1.0,
@@ -90,7 +89,42 @@
         "tyefi.IC 1.bass.spdif2_dyn_bass.ALG0.index": 1.0,
         "tyefi.IC 1.super_bass_spdif.ALG0.bypass": 1.0,
         "tyefi.IC 1.spk12_stereo.ALG0.index": 1.0,
+        "tyefi.IC 1.super_bass_spk.ALG0.bypass": 1.0,
+        "tyefi.IC 1.bass.spdif1_subharm.ALG0.index": 1.0,
         "tyefi.IC 1.spk34_stereo.ALG0.index": 1.0,
-        "tyefi.IC 1.super_bass_spk.ALG0.bypass": 1.0
+        "tyefi.IC 1.spdif_eq.spdif2_eq.ALG0.Channel2": {
+            "fs": 48000,
+            "type": "ParametricEq",
+            "biquad": {
+                "a0": 1.0010691774700264,
+                "a1": -1.9998903387310243,
+                "a2": 0.9989308225299737,
+                "b0": 1.4144388409033797,
+                "b1": -2.8249201885858897,
+                "b2": 1.4106362483421289
+            },
+            "gain_db": 3.0,
+            "is_enabled": 1,
+            "freq1": 80.0,
+            "boost": 2.0,
+            "q": 4.364564199668354
+        },
+        "tyefi.IC 1.spdif_eq.spdif2_eq.ALG0.Channel3": {
+            "fs": 48000,
+            "type": "ParametricEq",
+            "biquad": {
+                "a0": 1.0046865462675338,
+                "a1": -1.9997532649633212,
+                "a2": 0.9953134537324662,
+                "b0": 1.2672594005259175,
+                "b1": -2.5175402025806797,
+                "b2": 1.250591423062417
+            },
+            "gain_db": 2.0,
+            "is_enabled": 1,
+            "freq1": 120.0,
+            "boost": 3.0,
+            "q": 1.41
+        }
     }
 }
